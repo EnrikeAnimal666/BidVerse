@@ -11,7 +11,7 @@ scaleNote:'Escala de 0 a 1000 basada en lo que cada personaje demuestra en el ca
 scaleNoteUfc:'Las puntuaciones de 0 a 1000 reflejan el nivel máximo de cada peleador (títulos, defensas, calidad de los rivales, capacidad de finalizar), no la fama. Los combates son siempre dentro de la misma categoría de peso y la probabilidad de ganar es 1 / (1 + 10^(diferencia / 250)), así que puede haber sorpresas. Las fotos se descargan de Wikipedia la primera vez (puede tardar un minuto).',
 rating:'Puntuación',fightWipe:'¡Combate!',
 trLoading:'Preparando traducción…',trUnavailable:'Traducción no disponible',
-player:'Jugador {0}',bidPh:'tu puja',bidBtn:'Pujar',takeBtn:'Quedármelo',free:'gratis',
+player:'Jugador {0}',bidPh:'tu puja',bidBtn:'Pujar',takeBtn:'Quedármelo',takeBtnM:'Coger',free:'gratis',
 skipLbl:'Saltar este lote',noSkips:'Sin saltos',passFree:'Pasar · cuesta 1 salto',autoPass:'Pasas automáticamente',passed:'Has pasado',
 concede:'Saltar · se lo lleva el Jugador {0}',noBids:'Sin pujas',freeLot:'Lote gratis',paid:'pagó ${0}',random:'asignado al azar',
 errValid:'Escribe una cantidad válida',errOver:'Tiene que superar ${0}',errMoney:'Solo tienes ${0}',

@@ -11,7 +11,7 @@ scaleNote:'Scale from 0 to 1000 based on what each character shows in canon (man
 scaleNoteUfc:"Ratings from 0 to 1000 reflect each fighter's peak level (titles, defenses, quality of opposition, finishing ability), not hype. Bouts always happen inside the same weight class and the chance to win is 1 / (1 + 10^(rating gap / 250)), so upsets can happen. Photos are downloaded from Wikipedia the first time (this can take a minute).",
 rating:'Rating',fightWipe:'Fight!',
 trLoading:'Preparing translation…',trUnavailable:'Translation not available',
-player:'Player {0}',bidPh:'your bid',bidBtn:'Bid',takeBtn:'Take it',free:'free',
+player:'Player {0}',bidPh:'your bid',bidBtn:'Bid',takeBtn:'Take it',takeBtnM:'Take',free:'free',
 skipLbl:'Skip this lot',noSkips:'No skips left',passFree:'Pass · costs 1 skip',autoPass:'You pass automatically',passed:'You passed',
 concede:'Skip · Player {0} takes it',noBids:'No bids',freeLot:'Free lot',paid:'paid ${0}',random:'randomly assigned',
 errValid:'Enter a valid amount',errOver:'Must be higher than ${0}',errMoney:'You only have ${0}',

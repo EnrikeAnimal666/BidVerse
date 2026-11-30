@@ -251,8 +251,11 @@ function render(){
     }
     $('s'+p).innerHTML=h;
     $('g'+p).disabled=$('i'+p).disabled=locked||passed[p];
-    $('u'+p).disabled=locked||passed[p]||free===p||bid+1>P[p].m;
-    $('i'+p).disabled=$('i'+p).disabled||free===p;$('g'+p).textContent=t(free===p?'takeBtn':'bidBtn');$('i'+p).placeholder=t(free===p?'free':'bidPh');
+    // Lote gratis para él (el rival ya está lleno, sin dinero o ha pasado): el botón +$1 se convierte en «Coger» y es el único que se ve.
+    // Antes se quedaba gris y en el móvil parecía que no se podía coger el personaje.
+    const tk=free===p;$('P'+(p+1)).firstElementChild.classList.toggle('take',tk);
+    $('u'+p).disabled=locked||passed[p]||(!tk&&bid+1>P[p].m);$('u'+p).textContent=tk?t('takeBtnM'):cat==='futbol'?'+1M':'+$1';
+    $('i'+p).disabled=$('i'+p).disabled||tk;$('g'+p).textContent=t(tk?'takeBtn':'bidBtn');$('i'+p).placeholder=t(tk?'free':'bidPh');
     $('k'+p).disabled=locked||leader===p||!(leader>=0)&&(passed[p]||skipLocked(p));
     $('kl'+p).textContent=leader>=0&&leader!==p?t('concede',leader+1):passed[p]?t(out(p)?'autoPass':'passed'):skipLocked(p)?t('noSkips'):t(free!==p?'skipLbl':fp?'passBoth':gives(p)?'passGift':'passFree');
     $('kp'+p).innerHTML=[0,1].map(i=>`<i class="${i<skips[p]?'on':''}"></i>`).join('');
@@ -262,11 +265,11 @@ function render(){
 }
 function err(p,t){$('e'+p).textContent=t;setTimeout(()=>{if($('e'+p).textContent===t)$('e'+p).textContent=''},2500)}
 function place(p){if(net){if(p===net.me)net.send({t:'bid',amount:$('i'+p).value});return}apply(BidEngine.place(G,p,$('i'+p).value))}
-function plus(p){const v=bid+1;if(net){if(p===net.me)net.send({t:'bid',amount:v});return}apply(BidEngine.place(G,p,v))} // puja la última +1 ($1 o 1M)
+function plus(p){if(free===p)return place(p);const v=bid+1;if(net){if(p===net.me)net.send({t:'bid',amount:v});return}apply(BidEngine.place(G,p,v))} // puja la última +1 ($1 o 1M)
 function stamp(t,c){const s=$('stamp');$('st').className=c||'';$('st').innerHTML=t;s.style.display='grid'}
 const skipLocked=p=>skips[p]<=0&&!gives(p);
 function skip(p){if(net){if(p===net.me)net.send({t:'skip'});return}apply(BidEngine.skip(G,p))}
-function again(){if(net){net.send({t:'rematch'});const b=document.querySelector('.res button');if(b){b.disabled=true;b.textContent=u('olAgainWait')}}else start(cat,!!CPU)}
+function again(){if(window.admAgain&&admAgain())return;if(net){net.send({t:'rematch'});const b=document.querySelector('.res button');if(b){b.disabled=true;b.textContent=u('olAgainWait')}}else start(cat,!!CPU)}
 
 /* ---------- ORDEN DE COMBATE (anime): antes de pelear cada jugador decide quién sale primero ----------
    Local: los dos ordenan en la misma pantalla. Online: solo ves tu equipo; el del rival sale sin orden hasta el combate. */

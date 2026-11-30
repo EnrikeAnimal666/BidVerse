@@ -192,14 +192,15 @@
   const shown=c=>(LANGS[lang]&&LANGS[lang].names&&LANGS[lang].names[c.n])||c.n; // Frieza -> Freezer en español
   const local=location.protocol==='file:';
   // ---- sesión ----
-  let tok=ls('bvauth'),me=tok&&ls('bvuser')?{name:ls('bvuser'),av:isAv(ls('bvav'))?ls('bvav'):null,rating:+ls('bvpts')||0}:null,sel='',pend=null,mode='in',busy=false,rkTab='week',rkReq=0;
-  const save=()=>{ls('bvauth',tok||'');ls('bvuser',me?me.name:'');ls('bvname',me?me.name:'');ls('bvav',me&&me.av||'');ls('bvpts',me?String(me.rating):'')};
+  let tok=ls('bvauth'),me=tok&&ls('bvuser')?{name:ls('bvuser'),av:isAv(ls('bvav'))?ls('bvav'):null,rating:+ls('bvpts')||0,admin:ls('bvadm')==='1'}:null,sel='',pend=null,mode='in',busy=false,rkTab='week',rkReq=0;
+  const save=()=>{ls('bvauth',tok||'');ls('bvuser',me?me.name:'');ls('bvname',me?me.name:'');ls('bvav',me&&me.av||'');ls('bvpts',me?String(me.rating):'');ls('bvadm',me&&me.admin?'1':'')};
   const api=(path,body)=>local?Promise.reject(new Error('file')):fetch('/api/'+path,{method:body?'POST':'GET',
       headers:Object.assign({'Content-Type':'application/json'},tok?{Authorization:'Bearer '+tok}:{}),body:body?JSON.stringify(body):undefined})
     .then(r=>r.json().catch(()=>({err:'server'})).then(j=>Object.assign(j,{status:r.status})));
   const dropLocal=()=>{tok='';me=null;save();paint()};
   window.bvAuth=()=>tok||null;
   window.bvAv=()=>me&&me.av||null;
+  window.bvAdmin=()=>!!(me&&me.admin); // modo admin (admin.js): solo las cuentas que el servidor marca como admin
   window.bvLoggedOut=()=>{if(tok)dropLocal()}; // el servidor no reconoce la sesión (caducada o base de datos nueva)
   const avTag=(n,cls)=>`<span class="${cls} pav" data-n="${esc(n)}">${avInner(n)}</span>`;
   window.bvAvTag=avTag;
@@ -209,7 +210,8 @@
     $('hLogin').textContent=me?x.edit:x.login;$('hLogin').className='cta '+(me?'s':'p'); // con sesión, el botón pasa a segundo plano
     const a=$('acct');a.innerHTML=me?(me.av?avTag(me.av,'hav'):'')+`<span>${esc(x.hi+me.name)}</span>`:'';a.style.display=me?'':'none';
     if($('login').classList.contains('open'))paintModal();
-    if($('rank').classList.contains('open'))rankTab(rkTab)}
+    if($('rank').classList.contains('open'))rankTab(rkTab);
+    if(window.admPaint)admPaint()}
   // ---- selector de avatar ----
   function pick(){const x=dict(),c=ANIME.find(c=>c.n===sel);$('avCur').textContent=c?x.avPick+shown(c)+' · '+c.a:x.avPick+x.avNone}
   function grid(){
