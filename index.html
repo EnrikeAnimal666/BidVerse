@@ -13,8 +13,13 @@
 <meta property="og:url" content="{{ORIGIN}}/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="pics/logo-icon.png">
-<link rel="apple-touch-icon" href="pics/logo-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="pics/icon-192.png">
+<link rel="apple-touch-icon" href="pics/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BidVerse">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Big+Shoulders+Display:wght@800;900&display=swap">
 <link rel="stylesheet" href="styles.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -92,6 +97,7 @@
 <button type="button" class="ps-o ps-room" id="psRoom"><i class="ps-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="1.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><path d="M12 14.5v2.5"/></svg></i><span><b data-m="room"></b><small data-m="roomD"></small></span></button>
 </div></div></div>
 <div class="modal" id="credits" onclick="if(event.target===this)closeCredits()"><div class="mbox cr"><div class="mh"><h3 data-x="credits">Credits</h3><button type="button" onclick="closeCredits()" aria-label="Close">✕</button></div><div id="crBody"></div></div></div>
+<div class="modal" id="iosInst" onclick="if(event.target===this)closeIosInst()"><div class="mbox cr"><div class="mh"><h3 data-x="install">Install app</h3><button type="button" onclick="closeIosInst()" aria-label="Close">✕</button></div><ol class="ios-steps"><li data-x="ios1"></li><li data-x="ios2"></li><li data-x="ios3"></li></ol></div></div>
 <div id="netbar"></div>
 <div class="wipe" id="wipe"><span data-i="fightWipe">¡Combate!</span></div>
 <script src="data-anime.js"></script>
