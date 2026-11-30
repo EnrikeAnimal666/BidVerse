@@ -23,6 +23,8 @@ const START = 1000, K = 32, SESSION_DAYS = 60, DAY = 86400000;
 const NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N}._-]{2,15}$/u;  // 3-16 letras o números (también . _ -), sin espacios
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const keyOf = n => n.normalize('NFC').toLowerCase(); // "Goku" y "goku" son el mismo usuario
+// Cuentas con MODO ADMIN (crear combates a medida, sin subasta y sin puntos de ranking). Se puede cambiar con la variable ADMINS="nombre1,nombre2".
+const ADMINS = new Set((process.env.ADMINS || 'Perdedor,pablo').split(',').map(s => keyOf(s.trim())).filter(Boolean));
 
 function cleanUser(s) { if (typeof s !== 'string' || s.length > 40) return null; const n = s.normalize('NFC').trim(); return NAME_RE.test(n) ? n : null; }
 function cleanPass(s) { return typeof s === 'string' && s.length >= 6 && s.length <= 72 ? s : null; }
@@ -125,7 +127,7 @@ const RANK = (week) => `
 
 async function open({ url = process.env.DATABASE_URL, file = process.env.DB_PATH || path.join(__dirname, 'data', 'bidverse.db') } = {}) {
   const db = url ? await postgres(url) : sqlite(file);
-  const pub = u => u && { id: u.id, name: u.name, av: u.av || null, rating: u.rating };
+  const pub = u => u && Object.assign({ id: u.id, name: u.name, av: u.av || null, rating: u.rating }, ADMINS.has(u.name_key || keyOf(u.name)) ? { admin: true } : {});
   const newSession = async uid => { const token = crypto.randomBytes(32).toString('hex'), now = Date.now(); await db.run('INSERT INTO sessions (token_hash, user_id, created_at, last_seen) VALUES (?, ?, ?, ?)', [sha(token), uid, now, now]); return token; };
   const byKey = name => db.get('SELECT * FROM users WHERE name_key = ?', [keyOf(name)]);
   await db.run('DELETE FROM sessions WHERE last_seen < ?', [Date.now() - SESSION_DAYS * DAY]); // limpia sesiones viejas al arrancar

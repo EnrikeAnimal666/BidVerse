@@ -4,7 +4,7 @@
    · three.js (el 3D de combates y partidos) viene de jsDelivr con la versión fija en la URL, así que también va primero de lo guardado:
      con la app instalada se puede jugar contra la IA en 3D sin conexión.
    · Nunca toca /api/ ni /ws (cuentas, ranking y partidas online van siempre por la red), ni otros archivos de fuera (fuentes, fotos de Wikipedia). */
-const V = 'bidverse-v2', SHELL = ['./', 'index.html', 'manifest.webmanifest', 'styles.css', 'engine.js', 'game.js', 'cpu.js', 'online.js', 'extras.js',
+const V = 'bidverse-v2', SHELL = ['./', 'index.html', 'manifest.webmanifest', 'styles.css', 'engine.js', 'game.js', 'cpu.js', 'online.js', 'extras.js', 'admin.js',
   'data-anime.js', 'data-ufc.js', 'data-futbol.js', 'data-imgs.js', 'lang/en.js', 'lang/es.js', 'lang/online.js',
   'f3d/main.js', 'f3d/foot.js', 'f3d/anim.js', 'f3d/face.js', 'f3d/fx.js', 'f3d/hair.js', 'f3d/looks.js', 'f3d/model.js', 'f3d/paint.js', 'f3d/sprite.js', 'f3d/style.js', 'f3d/tech.js',
   'pics/logo-icon.png', 'pics/LogoBidVerse.png', 'pics/icon-192.png', 'pics/icon-512.png', 'pics/icon-maskable-512.png', 'pics/apple-touch-icon.png'];
