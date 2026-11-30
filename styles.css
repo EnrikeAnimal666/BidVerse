@@ -1537,3 +1537,71 @@ button.ps-o:focus-visible,.ps-lv button:focus-visible{outline:3px solid #ffb02e;
 .fm3-rp i{width:9px;height:9px;border-radius:50%;background:#ff3344;animation:fm3rp 1s steps(2) infinite}
 .fm3-rp small{font:800 .75em var(--mono);letter-spacing:.1em;color:#ffd23f}
 @keyframes fm3rp{50%{opacity:.15}}
+
+/* ================= MÓVIL Y TABLETA =================
+   Va al final a propósito: el archivo tiene capas de rediseños y una regla posterior (.board de 3 columnas, en "foto más grande")
+   anulaba la versión de una columna, así que en el móvil la subasta medía 869 px y tu panel de puja se salía por la derecha.
+   · Subasta: el lote arriba, después TU panel (con la puja antes que tu equipo) y al final el del rival.
+   · Teléfono: lote en horizontal (foto a la izquierda, nombre y puja a la derecha), equipo en 2 columnas y botones de 44-48 px. */
+@media(max-width:860px){
+  .board,body.ingame .board{grid-template-columns:minmax(0,1fr);gap:16px}
+  .mid,body.ingame .mid{order:-1;width:100%;max-width:560px;margin:0 auto}
+  #P1,#P2{order:1;min-width:0}
+  #P1:has(.side.me),#P2:has(.side.me){order:0}
+  .side{display:flex;flex-direction:column}
+  .side>header{order:0}
+  .side>.ctl{order:1;margin-top:0}
+  .side>.skip{order:2;margin-top:10px}
+  .side>.msg{order:3}
+  #s0,#s1{order:4;margin-top:6px}
+  .board:has(.side.me) .side:not(.me)>.ctl{display:none} /* el rival no puja desde tu pantalla: sus casillas deshabilitadas solo ocupaban sitio */
+  .mbox{max-height:86dvh}
+  .lu-box{max-height:calc(100dvh - 24px)}
+}
+@media(max-width:560px){
+  /* cabecera de partida en una sola línea: ← Menú y sonido a la izquierda, logo a la derecha */
+  body.ingame .wrap{padding-left:10px;padding-right:10px}
+  body.ingame:not(.inlobby) .brand{position:absolute;top:8px;right:10px;margin:0;z-index:2}
+  body.ingame:not(.inlobby) .logoimg{height:34px}
+  .gbar{min-height:36px;margin-bottom:10px;gap:16px}
+
+  /* lote */
+  .lot{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  .lot>.hd{grid-column:1/-1;padding:8px 12px}
+  body.ingame .lot>.pic,.lot>.pic{grid-column:1;grid-row:2/4;height:clamp(190px,30svh,250px);border-bottom:0}
+  .lot .pic .e{font-size:4.5rem}
+  .lot>.nm,.lot.ufc>.nm{grid-column:2;grid-row:2;align-self:end;padding:12px 12px 4px;font-size:1.65rem;line-height:1;overflow-wrap:anywhere}
+  .lot.ufc>.nm{font-size:1.4rem}
+  .lot>.nm small{margin-top:6px;font-size:.68rem}
+  .lot>.pr{grid-column:2;grid-row:3;flex-direction:column;align-items:flex-start;gap:6px;padding:6px 12px 12px}
+  .lot .pr b{font-size:2.5rem}
+  .lot .who{font-size:.62rem;padding:4px 7px}
+  body.ingame .clock{margin-top:10px}
+  body.ingame .info{margin-top:6px}
+
+  /* paneles de jugador */
+  .side{padding:0 12px 12px}
+  .side header{margin:0 -12px 12px;padding:10px 12px;gap:10px}
+  .side .pad{width:40px;height:40px;font-size:1.15rem}
+  .side h2{font-size:1.05rem}
+  .side .money{font-size:1.25rem;padding:3px 10px}
+  .ctl{gap:8px}
+  .inp{padding:0 10px}
+  .inp input{font-size:1.25rem;padding:9px 0}
+  .side .go{min-height:48px;padding:12px 14px}
+  .side .go.plus{padding:12px 10px}
+  .side .skip{min-height:44px;padding:10px 12px}
+  #s0,#s1{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .slot,.slot:first-child,#game.fut .slot.g0:not(:first-child){margin-top:0}
+  .slot,#game.ufc .slot{grid-template-columns:38px minmax(0,1fr);gap:8px;padding:6px 8px;border-left-width:4px}
+  .slot .av,#game.ufc .slot .av{width:38px;height:50px}
+  .slot b{font-size:.88rem}
+  .slot small{font-size:.66rem}
+
+  /* final, ventanas y alineación */
+  .end{padding:24px 14px;margin-top:20px}
+  .modal{padding:10px}
+  .mbox{padding:14px}
+  .avf #avQ{font-size:1rem} /* por debajo de 16 px el iPhone hace zoom al escribir */
+  .lu-mv button{width:40px;height:32px}
+}
