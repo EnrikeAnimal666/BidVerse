@@ -397,7 +397,7 @@ const AB_T={
   cross:'¡Golpe cruzado! <b>{a}</b> y <b>{d}</b> se golpean a la vez',crossPop:'¡Cruzado!',
   block:['<b>{d}</b> bloquea el golpe de {a}','<b>{d}</b> para el ataque de {a} con la guardia'],guardBreak:'¡<b>{a}</b> rompe la guardia de {d}!',blockPop:'Bloqueo',breakPop:'¡Guardia rota!',
   defi:'¡<b>{a}</b> lo da todo: «{m}»!',defiTag:'Ataque definitivo',defiPop:'¡Definitivo!',
-  ult:{hakai:'Hakai',gates:'Night Guy',mugetsu:'Mugetsu',rumbling:'El Retumbar'}},
+  ult:{hakai:'Hakai',gates:'Night Guy',mugetsu:'Mugetsu',rumbling:'El Retumbar',wood:'Shin Sūsenju'}},
  en:{duel:'Duel',ki:'KI',skip:'Skip animation',special:'Special technique',
   hit:['<b>{a}</b> hits {d}','<b>{a}</b> chains a combo on {d}','<b>{a}</b> lands a straight on {d}','Flying kick by <b>{a}</b>','<b>{a}</b> appears behind {d} and strikes','<b>{a}</b> charges at {d}'],
   crit:['Critical hit by <b>{a}</b>!','<b>{a}</b> finds {d}’s weak spot!'],
@@ -415,7 +415,7 @@ const AB_T={
   cross:'Cross counter! <b>{a}</b> and <b>{d}</b> hit each other at once',crossPop:'Cross counter!',
   block:['<b>{d}</b> blocks {a}’s strike','<b>{d}</b> guards against {a}’s attack'],guardBreak:'<b>{a}</b> breaks {d}’s guard!',blockPop:'Block',breakPop:'Guard break!',
   defi:'<b>{a}</b> goes all out: “{m}”!',defiTag:'Ultimate attack',defiPop:'Ultimate!',
-  ult:{hakai:'Hakai',gates:'Night Guy',mugetsu:'Mugetsu',rumbling:'The Rumbling'}}};
+  ult:{hakai:'Hakai',gates:'Night Guy',mugetsu:'Mugetsu',rumbling:'The Rumbling',wood:'Shin Sūsenju'}}};
 // Rasgos: [nombre, qué hace, frase al activarse, frase alternativa]. Las reglas están en engine.js (RASGOS).
 const TR_T={
  en:{touch:['Touch of God','Acts first and erases anyone with a single touch','<b>{a}</b> reaches out… one touch is enough.'],
@@ -472,14 +472,32 @@ const TR_T={
   roller:['','','“ROAD ROLLER DA!”'],
   heaven:['Made in Heaven','Time accelerates: takes at least 60% of the turns','<b>{a}</b>: “Made in Heaven!” Time accelerates'],
   counter:['Full Counter','Sends the rival’s first technique back at double power','<b>{a}</b>: “Full Counter!”'],
-  arise:['Arise','Opens each duel with the shadow army: 2 shadows +1 per rival defeated','<b>{a}</b>: “Arise.”'],
+  arise:['Arise','Opens each duel with the shadow army: 2 shadows +1 per rival defeated · heals 15% twice per duel below 60%, but not when badly hurt (below 25%)','<b>{a}</b>: “Arise.”'],
   shadow:['','','A shadow soldier strikes {d}'],
   geass:['Geass','One order per person: the rival’s first attack turns against them','<b>{a}</b>: “Lelouch vi Britannia commands you!”'],
   self:['','','<b>{a}</b> obeys the Geass and strikes themselves'],
-  eclipse:['Eclipse','Once, instead of falling, sacrifices the Band of the Hawk and is reborn as Femto at 80%, with +100 to everything for the rest of the battle (no teammate lost)','<b>{a}</b> sacrifices the Band of the Hawk… Femto is born!'],
+  eclipse:['Eclipse','Once, when badly hurt (below 30%) or about to fall: the Eclipse. Sacrifices the Band of the Hawk, is reborn as Femto at 80% with +100 to everything for the rest of the battle, and the apostles wound the rival 10% (no teammate lost)','<b>{a}</b> calls the Eclipse and sacrifices the Band of the Hawk… Femto is born!'],
   femto:['Femto','','<b>{a}</b> is still Femto of the God Hand'],
   dnote:['Death Note','Writes the rival’s name before anyone moves: the rival kills Light with one blow and dies of a heart attack 40 s later. Both always fall','<b>{a}</b> writes {d}’s name in the Death Note…','','Heart attack · 40 s'],
   heart:['','','40 seconds later… {d}’s heart stops.'],
+  sheal:['','','<b>{a}</b> drinks a System healing potion'],
+  noheal:['','','<b>{a}</b> is too badly hurt to heal'],
+  supreme:['Supreme Angel','Cancels the ability of any weaker rival, and rivals miss 30% more (angel instinct)','<b>{a}</b> raises a finger: {d}’s “{s}” has no power here'],
+  creator:['Fragments of Light','Opens each duel with 3 strikes from the Rulers, his fragments of light, that can’t be dodged','<b>{a}</b> releases the Fragments of Light'],
+  light:['','','A Fragment of Light strikes {d}'],
+  forms:['Golden · Black','Below 70% becomes Golden Frieza (+50 to all); below 40%, Black Frieza (+80 more and heals 10%)','<b>{a}</b> shines gold: Golden Frieza!','<b>{a}</b> turns black… Black Frieza!','Golden Frieza','Black Frieza'],
+  sixpaths:['Truth-Seeking Balls','The Truth-Seeking Balls swallow the rival’s first 2 techniques, and each one heals him 6%','The Truth-Seeking Balls swallow {b}’s “{m}”'],
+  phase:['Kamui','25% of the rival’s attacks pass right through him (except ultimates)','{b}’s attack passes right through <b>{a}</b>'],
+  calamity:['The Five Calamities','Each duel brings a random calamity from the Dark Continent: Brion, Ai, Pap, Hellbell or Zobae','<b>{a}</b> brings back a calamity from the Dark Continent…'],
+  cal0:['Brion','','<b>Brion</b>, the living weapon, tears through {d}'],
+  cal1:['Ai','','The gas life form <b>Ai</b> drains {d}’s life and gives it to <b>{a}</b>'],
+  cal2:['Pap','','<b>Pap</b> traps {d}: two turns without moving'],
+  cal3:['Hellbell','','<b>Hellbell</b> sucks out {d}’s ki'],
+  cal4:['Zobae','','{d} catches the <b>Zobae</b> disease'],
+  sick:['','','The Zobae disease eats away at {d}'],
+  gravity:['Gravity Magic','Each duel crushes the rival with gravity: −70 to all stats and −8% HP','<b>{a}</b> crushes {d} under his gravity'],
+  command:['Commandment','Whoever wounds him first breaks the commandment and is cursed: loses a turn and −80 to all stats','{d} broke the Demon King’s commandment… and is cursed'],
+  wood:['Wood Release','Heals without hand signs (like Regeneration) and, once below 50%: Shin Sūsenju, a 40%+ blow that can’t be dodged','<b>{a}</b>: “Sage Art: Wood Release!”'],
   pops:{stun:'Trapped!',adapt:'Adapted',regen:'Regen'}},
  es:{touch:['Toque de Dios','Actúa primero y borra a cualquiera de un solo toque','<b>{a}</b> extiende la mano… basta un toque.'],
   inf:['Infinito','Los 2 primeros ataques no le llegan','El ataque de {b} se frena en el aire: ¡Infinito de <b>{a}</b>!'],
@@ -535,21 +553,40 @@ const TR_T={
   roller:['','','«¡ROAD ROLLER DA!»'],
   heaven:['Made in Heaven','El tiempo se acelera: tiene al menos el 60 % de los turnos','<b>{a}</b>: «¡Made in Heaven!» El tiempo se acelera'],
   counter:['Full Counter','Devuelve la primera técnica del rival con el doble de fuerza','<b>{a}</b>: «¡Full Counter!»'],
-  arise:['Arise','Empieza cada duelo con su ejército de sombras: 2 sombras +1 por cada rival derrotado','<b>{a}</b>: «Arise».'],
+  arise:['Arise','Empieza cada duelo con su ejército de sombras: 2 sombras +1 por cada rival derrotado · se cura un 15 % dos veces por duelo por debajo del 60 %, pero no si está muy tocado (menos del 25 %)','<b>{a}</b>: «Arise».'],
   shadow:['','','Un soldado de las sombras golpea a {d}'],
   geass:['Geass','Una orden por persona: el primer ataque del rival se vuelve contra él','<b>{a}</b>: «¡Lelouch vi Britannia te lo ordena!»'],
   self:['','','<b>{a}</b> obedece el Geass y se golpea'],
-  eclipse:['Eclipse','1 vez, en vez de caer, sacrifica a la Banda del Halcón y renace como Femto al 80 %, con +100 a todo el resto del combate (sin perder a ningún compañero)','<b>{a}</b> sacrifica a la Banda del Halcón… ¡nace Femto!'],
+  eclipse:['Eclipse','1 vez, cuando está muy tocado (menos del 30 %) o a punto de caer: el Eclipse. Sacrifica a la Banda del Halcón, renace como Femto al 80 % con +100 a todo el resto del combate y los apóstoles hieren al rival un 10 % (sin perder a ningún compañero)','<b>{a}</b> desata el Eclipse y sacrifica a la Banda del Halcón… ¡nace Femto!'],
   femto:['Femto','','<b>{a}</b> sigue siendo Femto de la Mano de Dios'],
   dnote:['Death Note','Escribe el nombre del rival antes que nadie: el rival mata a Light de un golpe y 40 s después muere de un ataque al corazón. Caen los dos siempre','<b>{a}</b> escribe el nombre de {d} en el Death Note…','','Ataque al corazón · 40 s'],
   heart:['','','40 segundos después… el corazón de {d} se para.'],
+  sheal:['','','<b>{a}</b> se bebe una poción de curación del Sistema'],
+  noheal:['','','<b>{a}</b> está demasiado tocado para curarse'],
+  supreme:['Ángel Supremo','Anula la habilidad de cualquier rival con menos poder que él, y el rival falla un 30 % más (instinto de ángel)','<b>{a}</b> levanta un dedo: «{s}» de {d} no sirve de nada aquí'],
+  creator:['Fragmentos de Luz','Empieza cada duelo con 3 golpes de los Gobernantes, sus fragmentos de luz, que no se pueden esquivar','<b>{a}</b> libera los Fragmentos de Luz'],
+  light:['','','Un Fragmento de Luz golpea a {d}'],
+  forms:['Golden · Black','Por debajo del 70 % se vuelve Golden Freezer (+50 a todo); por debajo del 40 %, Black Freezer (+80 más y se cura un 10 %)','<b>{a}</b> brilla en oro: ¡Golden Freezer!','<b>{a}</b> se vuelve negro… ¡Black Freezer!','Golden Freezer','Black Freezer'],
+  sixpaths:['Esferas Buscadoras de la Verdad','Las Esferas Buscadoras de la Verdad se tragan las 2 primeras técnicas del rival, y cada una le cura un 6 %','Las Esferas Buscadoras de la Verdad se tragan «{m}» de {b}'],
+  phase:['Kamui','El 25 % de los ataques del rival le atraviesan (menos los definitivos)','El ataque de {b} atraviesa a <b>{a}</b>'],
+  calamity:['Las Cinco Calamidades','Cada duelo trae una calamidad del Continente Oscuro al azar: Brion, Ai, Pap, Hellbell o Zobae','<b>{a}</b> trae una calamidad del Continente Oscuro…'],
+  cal0:['Brion','','<b>Brion</b>, el arma viviente, arrasa a {d}'],
+  cal1:['Ai','','La forma de vida gaseosa <b>Ai</b> le roba la vida a {d} y se la da a <b>{a}</b>'],
+  cal2:['Pap','','<b>Pap</b> atrapa a {d}: dos turnos sin moverse'],
+  cal3:['Hellbell','','<b>Hellbell</b> le chupa el ki a {d}'],
+  cal4:['Zobae','','{d} contrae la enfermedad <b>Zobae</b>'],
+  sick:['','','La enfermedad Zobae consume a {d}'],
+  gravity:['Magia de Gravedad','Cada duelo aplasta al rival con su gravedad: −70 a todo y −8 % de vida','<b>{a}</b> aplasta a {d} con su gravedad'],
+  command:['Mandamiento','El primero que le hiere rompe el mandamiento y queda maldito: pierde un turno y −80 a todo','{d} ha roto el mandamiento del Rey Demonio… y queda maldito'],
+  wood:['Mokuton','Se cura sin sellos (como la Regeneración) y, 1 vez por debajo del 50 %: Shin Sūsenju, un golpe de más del 40 % que no se esquiva','<b>{a}</b>: «¡Arte Sabio: Mokuton!»'],
   pops:{stun:'¡Atrapado!',adapt:'Adaptado',regen:'Regenera'}}};
 const trT=(k,i)=>{const d=TR_T[lang]||TR_T.en,v=d[k];return v?v[i]||'':''};
 // Habilidades únicas (una por personaje icónico) y su color de firma
 const SIGC={touch:'#fff3c4',inf:'#7fd8ff',serious:'#ffd23f',sun:'#ffb02e',ultra:'#dfe7ff',ego:'#b04dff',hakai:'#a43cff',erase:'#ffffff',rewind:'#7ad7ff',copy:'#ff4d6d',
  clones:'#ff9d2e',amaterasu:'#a35cff',meteor:'#ff7a2e',tsukuyomi:'#ff2a3a',kamui:'#8f6bff',gates:'#3dff9e',gear5:'#ffffff',asura:'#7dff8a',quake:'#cfe9ff',haki:'#ff2a2a',
  mugetsu:'#aab2c8',kyoka:'#8affd0',shrine:'#ff1f3d',bflash:'#ff1f3d',jackpot:'#ffd23f',rumbling:'#ffb27a',ackerman:'#c9d6e3',adult:'#ffd23f',rose:'#ff9ec4',steal:'#b07cff',
- chain:'#ffcf5a',hinokami:'#ff6a00',anti:'#9dff6a',zawarudo:'#ffd23f',heaven:'#9be7ff',counter:'#ff3b6b',arise:'#8a7cff',geass:'#ff2a55',eclipse:'#ff1f1f',gate:'#f4efe2',dnote:'#f2f2f2'};
+ chain:'#ffcf5a',hinokami:'#ff6a00',anti:'#9dff6a',zawarudo:'#ffd23f',heaven:'#9be7ff',counter:'#ff3b6b',arise:'#8a7cff',geass:'#ff2a55',eclipse:'#ff1f1f',gate:'#f4efe2',dnote:'#f2f2f2',
+ supreme:'#eaf3ff',creator:'#fff1b8',forms:'#ffd23f',sixpaths:'#cfc6ff',phase:'#ff8a2e',calamity:'#8b5cff',gravity:'#7b3cff',command:'#d4142e',wood:'#5fc46a'};
 const UNQ=new Set(Object.keys(SIGC));
 const trB=k=>k?`<em class="trb${UNQ.has(k)?' u':''}" title="${trT(k,1)}"${UNQ.has(k)?` style="--sc:${SIGC[k]}"`:''}>${UNQ.has(k)?'★':'✦'} ${trT(k,0)}</em>`:'';
 const trBadge=c=>c&&c.tr?trB(c.tr):'';
@@ -682,12 +719,12 @@ const VFX=(()=>{
     chips(x,y,10*k,fl||ch*.9);if(vic!=null)craterAt(vic,70*k,col);stopT=now()+110}
 
   /* ---- AURA de llamas: la silueta se recalcula cada fotograma con ruido, en tres capas (exterior suave → núcleo brillante) ---- */
-  const AURS={aw:[null,1.5],rg:['#ff2a2a',1.3],ego:['#b04dff',1.45],g5:['#ffffff',1.55],emp:['#ff2a3a',1.2],hk:['#ff6a00',1.3],adult:['#ffd23f',1.8],gt:['#3dff9e',1.8],jp:['#ffd23f',1.2],win:[null,.8]};
-  const POW=['aw','rg','ego','g5','emp','hk','adult','gt','jp']; // cuando aparece una de estas: estallido de poder
+  const AURS={aw:[null,1.5],rg:['#ff2a2a',1.3],ego:['#b04dff',1.45],g5:['#ffffff',1.55],emp:['#ff2a3a',1.2],hk:['#ff6a00',1.3],adult:['#ffd23f',1.8],gt:['#3dff9e',1.8],jp:['#ffd23f',1.2],fzg:['#ffd23f',1.6],fzb:['#7a3cc9',1.8],win:[null,.8]};
+  const POW=['aw','rg','ego','g5','emp','hk','adult','gt','jp','fzg','fzb']; // cuando aparece una de estas: estallido de poder
   function auraOf(p){const f=document.getElementById('abf'+p);if(!f)return null;const L=f.classList;if(L.contains('ko')||L.contains('dust')||L.contains('gone'))return null;
     const e=EL(p);let col=e.c,c2=e.c2,lv=.3,dark=null;
     for(const k in AURS)if(L.contains(k)){col=AURS[k][0]||pcol(p);c2='#ffffff';lv=Math.max(lv,AURS[k][1])}
-    if(L.contains('anti'))dark='#050505';if(L.contains('burn'))dark='#14001f';if(L.contains('spent'))lv=.06;if(dark)lv=Math.max(lv,1);
+    if(L.contains('anti'))dark='#050505';if(L.contains('burn'))dark='#14001f';if(L.contains('fzb'))dark='#0a0612';if(L.contains('sick'))dark='#06210c';if(L.contains('spent'))lv=.06;if(dark)lv=Math.max(lv,1);
     if(st.classList.contains('dz'+p))lv+=.35;
     return {col,c2,lv,dark}}
   function auraPts(cx,cy,w,h,k,t,m){const N=46,out=[],rx=w/2+(8+16*k)*m,ry=h/2+(6+10*k)*m,top=(22+52*k)*m;
@@ -1066,6 +1103,7 @@ async function run(tk,script){
     if(h.u==='hakai'){at(d,.45,'ab-orb','',1300);V.hakai(d);sfx('time');await z(750);dmgFx();if(lethal)mark(d,'gone');flash('#a43cff');sfx('boom');await z(900)}
     else if(h.u==='rumbling'){drop(d,'stomp');await z(520);dmgFx();V.boom(d,'#ffb27a',1.2);sfx('quake');await z(520)}
     else if(h.u==='mugetsu'){tmp('<i class="ab-mug"></i>',1300);sfx('beam');await z(520);dmgFx();flash('#000');sfx('boom');await z(1000)}
+    else if(h.u==='wood'){drop(d,'palm');await z(480);dmgFx();crack();V.boom(d,SIGC.wood,1.4);sfx('quake');setTimeout(()=>sfx('boom'),160);await z(800)} // el Buda de Mil Brazos aplasta al rival
     else{lunge(a,1);beam(a,true,SIGC[h.u]);await z(260);dmgFx();flash(SIGC[h.u]);sfx('boom');await z(950)} // Night Guy
   };
   /* ---- FORMAS DE PEGAR (v3): combo aéreo, agarre, golpe cruzado, bloqueo y ataque definitivo (engine.js las elige; aquí se animan) ---- */
@@ -1118,7 +1156,7 @@ async function run(tk,script){
     const sName=h.s?(TR_T.en[h.s]?trT(h.s,0):C(h.s)?dnh(C(h.s)):h.s):'';
     const L=i=>abF(trT(k,i),{a:An,d:Dn,b:dnh(cur[by]),m:h.m!=null?mvOf(cur[by],h.m):'',s:sName});
     const dmgOn=(p,big)=>{if(h.dmg>0){hurt(p);burst(p,big,col);num(p,dmgT(p,h.dmg),big?'crit':'')}};
-    const line=L(2);if(line&&!['erase','haki','chain','rock'].includes(k))say(line);
+    const line=L(2);if(line&&!['erase','haki','chain','rock','forms'].includes(k))say(line);
     switch(k){
       // ---- compartidos ----
       case 'inf':lunge(by);await z(170);shield(a);num(a,'∞','txt');sfx('whiff');pop(nm,'',col);await z(650);break;
@@ -1180,7 +1218,28 @@ async function run(tk,script){
       case 'shadow':shadeHit(a,d);await z(260);dmgOn(d,false);sfx('hit');upd();await z(380);break;
       case 'geass':await sig(a,k);mark(d,'gs');break;
       case 'self':mark(a,'gs',false);hurt(a);burst(a,false,'#ff2a55');num(a,dmgT(a,h.dmg));sfx('hit');upd();await z(700);break;
-      case 'eclipse':stg('ecl');await sig(a,k);flash('#ff1f1f');if(h.heal>0)num(a,healT(a,h.heal),'heal');sfx('awake');upd();await z(700);break;
+      case 'eclipse':stg('ecl');await sig(a,k);flash('#ff1f1f');if(h.heal>0)num(a,healT(a,h.heal),'heal');sfx('awake');
+        if(h.dmg>0){await z(350);V.charge(a,'#ff1f1f');slashes(d,'#ff1f1f',5);hurt(d,true);num(d,dmgT(d,h.dmg),'crit');shake();sfx('slash')}upd();await z(700);break; // los apóstoles caen sobre el rival
+      // ---- únicas nuevas ----
+      case 'sheal':V.charge(a,'#7ad7ff');num(a,healT(a,h.heal||0),'heal');flash('#7ad7ff');sfx('awake');upd();await z(750);break;
+      case 'noheal':num(a,'✕','txt');sfx('whiff');await z(750);break;
+      case 'supreme':await sig(a,k);flash('#eaf3ff');stg('god');badge(d,'',true);if(h.s)num(d,'✕ '+trT(h.s,0),'txt');sfx('time');await z(800);stg('god',false);break;
+      case 'creator':await sig(a,k);flash('#fff1b8');sfx('awake');await z(250);break;
+      case 'light':beam(a,false,'#fff1b8');await z(200);dmgOn(d,false);V.boom(d,'#fff1b8',.9);sfx('hit');upd();await z(380);break;
+      case 'forms':say(L(h.lv>1?3:2));await sig(a,k,trT(k,h.lv>1?5:4));mark(a,'fzg',h.lv<2);mark(a,'fzb',h.lv>1);flash(h.lv>1?'#1b0f2a':'#ffd23f');
+        if(h.heal>0)num(a,healT(a,h.heal),'heal');sfx('awake');upd();await z(450);break;
+      case 'sixpaths':lunge(by,1);await z(170);at(a,.45,'ab-gdo',Array.from({length:9},(_,i)=>`<i style="--a:${i*40}deg"></i>`).join(''),1300);sfx('hum');pop(nm,'',col);if(h.heal>0)num(a,healT(a,h.heal),'heal');upd();await z(1000);break;
+      case 'phase':lunge(by);await z(170);mark(a,'mir');at(a,.42,'ab-vtx','',900);num(a,'Kamui','txt');sfx('whiff');await z(600);mark(a,'mir',false);break;
+      case 'calamity':stg('dark');await sig(a,k,trT('cal'+(h.c||0),0));stg('dark',false);break;
+      case 'cal0':drop(d,'stomp');await z(480);dmgOn(d,true);V.boom(d,col,1.2);shake();imp();sfx('boom');upd();await z(520);break;
+      case 'cal1':at(d,.45,'ab-orb','',1100);sfx('hum');await z(500);dmgOn(d,false);if(h.heal>0)num(a,healT(a,h.heal),'heal');upd();await z(500);break;
+      case 'cal2':flash('#ff9ec4');stg('gen');num(d,pops().stun,'txt');sfx('charge');await z(1000);stg('gen',false);break;
+      case 'cal3':at(d,.45,'ab-vtx','',1000);sfx('time');await z(400);dmgOn(d,false);upd();await z(500);break;
+      case 'cal4':mark(d,'sick');flash('#3dff6a');sfx('hum');await z(800);break;
+      case 'sick':hurt(d);num(d,dmgT(d,h.dmg));sfx('hum');upd();await z(450);break;
+      case 'gravity':await sig(a,k);stg('hki');shake();crack();hurt(d,true);if(h.dmg)num(d,dmgT(d,h.dmg),'crit');num(d,'−70','txt');sfx('quake');upd();await z(900);stg('hki',false);break;
+      case 'command':at(d,.45,'ab-ring','',1100);flash('#d4142e');pop(nm,'',col);num(d,pops().stun,'txt');sfx('haki');await z(950);break;
+      case 'wood':await sig(a,k);break;
       case 'femto':stg('ecl');V.charge(a,'#ff1f1f');pop(nm,'','#ff1f1f');sfx('awake');await z(700);break;
       case 'dnote':note(d);sfx('write');await z(2100);mark(d,'dn');break;
       case 'heart':stg('dark');ecg();sfx('heart');await z(1750);mark(d,'dn',false);hurt(d);num(d,'♥','crit');flash('#ff2a3a');upd();await z(800);stg('dark',false);break;
@@ -1272,7 +1331,7 @@ async function run(tk,script){
       $('ablog').insertAdjacentHTML('beforeend',`<div><i>${dno}.</i>${abF(abT('dkoLog'),{0:dnh(C(e.a)),1:dnh(C(e.b))})}</div>`);
       await say(abF(abT('dkoLog'),{0:dnh(C(e.a)),1:dnh(C(e.b))}),1500);
     }else if(e.t==='stands'){
-      [0,1].forEach(p=>$('abf'+p).classList.remove('aw','rg'));if(e.e!=null)setB(e.p,null,e.e);mark(e.p,'win');
+      [0,1].forEach(p=>$('abf'+p).classList.remove('aw','rg','fzg','fzb','sick'));if(e.e!=null)setB(e.p,null,e.e);mark(e.p,'win');
       const W=C(e.n);let cm='';
       if(e.pct>=100)cm='flawless';else if(lastL&&lastL.pw-W.pw>=120)cm='upset';else if(behind[e.p]>=.35)cm='comeback';else if(e.pct<=10)cm='close';
       if(cm)com(abF(comT(cm),{a:dnh(W)}));

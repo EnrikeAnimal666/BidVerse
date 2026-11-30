@@ -799,6 +799,16 @@ body:not(.ingame) .logoimg{height:clamp(110px,16vw,190px);max-width:100%}
 .ab-f.g5 .ab-card{border-color:#fff;box-shadow:0 0 0 2px #000,0 0 32px 10px #fff,0 0 80px 26px rgba(255,255,255,.45);animation:abg5 .45s ease-in-out infinite alternate}
 .ab-f.g5 .ab-aura{background:radial-gradient(ellipse at 50% 70%,#fff,transparent 64%);opacity:1}
 @keyframes abg5{from{transform:scale(1,1)}to{transform:scale(1.06,.94) translateY(4px)}}
+/* Freezer: Golden y Black · Zobae (Don Freecss) · palma del Shin Sūsenju (Hashirama) · Esferas Buscadoras de la Verdad (Hagoromo) */
+.ab-f.fzg .ab-card{border-color:#ffd23f;box-shadow:0 0 0 2px #000,0 0 30px 10px #ffd23f,0 0 80px 24px rgba(255,200,40,.45)}
+.ab-f.fzg .ab-aura{background:radial-gradient(ellipse at 50% 75%,#fff3a0,#ffb800 40%,transparent 66%);opacity:1}
+.ab-f.fzb .ab-card{border-color:#3a1a5a;box-shadow:0 0 0 2px #000,0 0 30px 10px #3a1a5a,0 0 80px 24px rgba(20,8,40,.7)}
+.ab-f.fzb .ab-aura{background:radial-gradient(ellipse at 50% 75%,#0a0612,#4a1f7a 40%,transparent 66%);opacity:1}
+.ab-f.sick .ab-aura{background:radial-gradient(ellipse at 50% 80%,#2fbf4a,transparent 64%);opacity:1}
+.ab-drop.palm{width:210px;height:170px;margin:-130px 0 0 -105px;border-radius:46% 46% 16% 16%;background:repeating-linear-gradient(90deg,transparent 0 36px,rgba(40,20,6,.45) 36px 41px),radial-gradient(ellipse at 50% 30%,#d9a566,#8a5426 56%,#3a220e);box-shadow:0 30px 60px rgba(0,0,0,.8),0 0 40px 8px rgba(95,196,106,.45);animation-duration:calc(.5s*var(--k))}
+.ab-gdo{position:absolute;z-index:6;width:0;height:0;animation:abgdo calc(1.2s*var(--k)) linear forwards}
+.ab-gdo i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;transform:rotate(var(--a)) translateX(70px);background:radial-gradient(circle at 35% 30%,#6a6a7a,#0b0b10 60%);box-shadow:0 0 10px 3px rgba(207,198,255,.6)}
+@keyframes abgdo{0%{transform:scale(.3) rotate(0);opacity:0}20%,80%{opacity:1}100%{transform:scale(1) rotate(200deg);opacity:0}}
 .ab-f.jp .ab-aura{background:radial-gradient(ellipse at 50% 70%,#3dff9e,#ffd23f 40%,transparent 66%);opacity:1;animation-duration:.4s}
 .ab-f.adult .ab-aura{inset:-46% -52% -6%;background:radial-gradient(ellipse at 50% 80%,#fff3a0,#ffd23f 30%,rgba(255,150,0,.4) 50%,transparent 68%);opacity:1;animation:abflame .25s ease-in-out infinite alternate}
 .ab-f.spent .ab-card{filter:grayscale(.85) brightness(.65)}
@@ -912,6 +922,7 @@ body:not(.ingame) .logoimg{height:clamp(110px,16vw,190px);max-width:100%}
   .ab-bot{flex-direction:column}
   .ab-dlg{font-size:.9rem}
   .ab-drop.stomp{width:140px;height:110px;margin:-90px 0 0 -70px}
+  .ab-drop.palm{width:150px;height:120px;margin:-95px 0 0 -75px}
 }
 @media(prefers-reduced-motion:reduce){.ab-sky,.ab-neb,.ab-emb s,.ab-floor,.ab-card,.ab-card::after,.ab-aura,.ab-f.aw .ab-aura,.ab-cut::before,.ab-sig .sg-bg::after,.trb.u,.ab-f.win::before{animation:none!important}.ab-stage.shk .ab-world,.ab-stage.zm .ab-world,.ab-stage.imp,.ab-f.hit,.ab-f.atk{animation:none}}
 
