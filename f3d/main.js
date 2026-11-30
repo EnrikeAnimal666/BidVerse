@@ -135,6 +135,8 @@ function auraState(p) {
   const f = document.getElementById('abf' + p), L = f ? f.classList : null, pc = colOf(p);
   if (!L || L.contains('ko') || L.contains('dust') || L.contains('gone')) return { lv: 0, c: pc, c2: '#ffffff' };
   if (L.contains('g5')) return { lv: 2, c: '#ffffff', c2: '#ffffff' };
+  if (L.contains('fzb')) return { lv: 2.2, c: '#5a2a8a', c2: '#0a0612', dark: 1 }; // Black Freezer
+  if (L.contains('fzg')) return { lv: 2, c: '#ffd23f', c2: '#fff3a0' };          // Golden Freezer
   if (L.contains('adult')) return { lv: 2.6, c: '#ffc21f', c2: '#fff3a0' };
   if (L.contains('gt')) return { lv: 2.4, c: '#ff3b3b', c2: '#3dff9e' };
   if (L.contains('hk')) return { lv: 2.1, c: '#ff6a00', c2: '#fff2a0' };
@@ -145,6 +147,7 @@ function auraState(p) {
   if (L.contains('aw')) return { lv: 2, c: pc, c2: '#ffffff' };
   if (L.contains('burn')) return { lv: 1.3, c: '#7a2ae0', c2: '#2a0840', dark: 1 };
   if (L.contains('anti')) return { lv: 1.5, c: '#2e5a1a', c2: '#0a1404', dark: 1 };
+  if (L.contains('sick')) return { lv: 1.3, c: '#2fbf4a', c2: '#06210c', dark: 1 }; // enfermedad Zobae
   if (L.contains('win')) return { lv: .45, c: pc, c2: '#ffffff' };
   return { lv: 0, c: pc, c2: '#ffffff' };
 }
@@ -166,7 +169,7 @@ function updFighter(s, dt, wdt) {
     if (!hasK('win') && had('win') && !s.dead) play(p, [[A.base, .35, 'io']]);
     if (hasK('gone') && !s.gone) vanish(p);
     if (hasK('aw') && !had('aw')) powerBurst(p, 1.4);
-    if ((hasK('g5') && !had('g5')) || (hasK('adult') && !had('adult')) || (hasK('gt') && !had('gt')) || (hasK('ego') && !had('ego'))) powerBurst(p, 1.8);
+    if ((hasK('g5') && !had('g5')) || (hasK('adult') && !had('adult')) || (hasK('gt') && !had('gt')) || (hasK('ego') && !had('ego')) || (hasK('fzg') && !had('fzg')) || (hasK('fzb') && !had('fzb'))) powerBurst(p, 1.8);
     s.mir = hasK('mir'); s.cln = hasK('cln');
     s.cls = cls;
   }

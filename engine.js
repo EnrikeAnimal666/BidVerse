@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '2026-11-27d';
+  const VERSION = '2026-11-30a';
   const CFG = { anime: { start: 20 }, ufc: { start: 40 }, futbol: { start: 100 } }, MAXC = 3, SECS = 10;
   // Fútbol: se subasta por posiciones (porteros, defensas, medios, delanteros), igual que la UFC por categorías.
   // Antes de pujar cada jugador elige su formación (FORMS) y eso fija cuántos necesita de cada posición: con un 5-3-2 puja por 5 defensas,
@@ -348,10 +348,23 @@
        zawarudo  Dio: 1 vez: detiene el tiempo, un golpe y remata con una apisonadora
        heaven    Pucci: el tiempo se acelera: tiene al menos el 60 % de los turnos
        counter   Meliodas: devuelve la primera técnica del rival con el doble de fuerza
-       arise     Sung Jin-Woo: al empezar el duelo atacan sus sombras: 2 + 1 por rival derrotado (hasta 5); cada una pega con su fuerza (~13 % a uno de su nivel)
+       arise     Sung Jin-Woo: al empezar el duelo atacan sus sombras: 2 + 1 por rival derrotado (hasta 5); cada una pega con su fuerza (~13 % a uno de su nivel).
+                 Además se cura (poción del Sistema): 2 veces por duelo, por debajo del 60 %, +15 %. Si está muy tocado (< 25 %) ya no puede
        geass     Lelouch: una orden por persona: el primer ataque del rival se vuelve contra él
-       eclipse   Griffith: 1 vez por combate, en vez de caer sacrifica a la Banda del Halcón y renace como Femto al 80 %:
-                 +100 a todo el resto del combate (también en los duelos siguientes). No le cuesta ningún compañero
+       eclipse   Griffith: 1 vez por combate, al quedar muy tocado (< 30 %) o si un golpe lo iba a tumbar, celebra el Eclipse: sacrifica a la
+                 Banda del Halcón y renace como Femto al 80 %, +100 a todo el resto del combate (también en los duelos siguientes),
+                 y los apóstoles hieren al rival un 10 %. No le cuesta ningún compañero
+       supreme   Gran Sacerdote: anula la habilidad de cualquier rival con menos poder que él y el rival falla un 30 % más (instinto de ángel)
+       creator   Absolute Being: abre cada duelo con 3 Fragmentos de Luz (los Gobernantes) que no se pueden esquivar
+       forms     Freezer: por debajo del 70 % se vuelve Golden (+50 a todo); por debajo del 40 %, Black Freezer (+80 más y se cura un 10 %)
+       sixpaths  Hagoromo: las Esferas Buscadoras de la Verdad se tragan las 2 primeras técnicas del rival y cada una le cura un 6 %
+       phase     Obito: Kamui: el 25 % de los ataques del rival le atraviesan (menos los definitivos)
+       calamity  Don Freecss: al empezar cada duelo trae una de las Cinco Calamidades del Continente Oscuro, al azar:
+                 Brion (golpe del 20 %) · Ai (le roba un 12 % de vida) · Pap (2 turnos sin actuar) · Hellbell (−50 % de ki y −8 %) · Zobae (−4 % por turno, 6 turnos)
+       gravity   Lucifero: al empezar cada duelo aplasta al rival con su gravedad: −70 a todo y −8 % de vida
+       command   Rey Demonio: Mandamiento: el primero que le hiere rompe el mandamiento y queda maldito: pierde 1 turno y −80 a todo el duelo
+       wood      Hashirama: Mokuton: se cura sin sellos como la Regeneración y, 1 vez por duelo por debajo del 50 %, el Shin Sūsenju:
+                 el Buda de Mil Brazos aplasta al rival (40 %+, no se esquiva)
        gate      Truth: abre la Puerta de la Verdad al empezar cada duelo, antes que nada: el rival pierde un 40 % de ki y un 20 % de vida;
                  si no es otro dios supremo (poder < 1000) además pierde su habilidad, no puede despertar y la Puerta se cobra
                  parte de su cuerpo (−160 a todo). Así nadie por debajo de los dioses le gana salvo de rebote
@@ -361,7 +374,9 @@
   const TR = { INF: 2, TS: 2, UI: .18, TOLLE: .4, TOLLH: .1, DOMC: .5, DOMN: 4, DOMX: 1.4, RGHP: .6, RG: .07, RGN: 4, AD: .1, ADN: 4, GEN: 2, RAGEHP: .4, RAGEX: 1.3, SUNN: 4, SUNX: 1.5, SER: 3, SERX: .55,
     ULTRA: .22, EGO: 22, EGON: 6, HAKAI: .35, ERASE: .5, RWD: .15, CPN: 2, CLN: 3, CLX: .6, BURN: .04, BURNN: 8, AMX: 1.35, MET: 2, GATEHP: .35, G5HP: .5, G5B: 70, G5H: .25, G5A: .12,
     ASC: .15, ASX: 2.4, QK: .5, HAKI: 200, MUGHP: .3, MUGB: 90, KYO: 2, SLASH: .05, BF: .15, BFU: .1, BFX: 2.5, JP: .12, JPN: 4, RBHP: .4, RBN: 3, ACK: 800, ACKX: .8,
-    GONHP: .3, GONB: 220, GONN: 3, GONP: 150, ROSE: .5, EMB: 90, EMH: .03, HKN: 3, ANTI: .6, ZWN: 1, MIH: .6, ECL: .8, ECLB: 100, GATEE: .4, GATEH: .2, GATEB: 160, GOD: 1000, GS: 1, SHAD: 2, SHADN: 5, FC: .4 };
+    GONHP: .3, GONB: 220, GONN: 3, GONP: 150, ROSE: .5, EMB: 90, EMH: .03, HKN: 3, ANTI: .6, ZWN: 1, MIH: .6, ECL: .8, ECLB: 100, GATEE: .4, GATEH: .2, GATEB: 160, GOD: 1000, GS: 1, SHAD: 2, SHADN: 5, FC: .4,
+    ECLHP: .3, ECLD: .1, SJH: .15, SJN: 2, SJHI: .6, SJLO: .25, SUPM: .3, LUX: 3, FZ1: .7, FZB1: 50, FZ2: .4, FZB2: 80, FZH: .1, GDN: 2, GDH: .06, PH: .25,
+    CBR: .2, CAI: .12, CPAP: 2, CHBE: .5, CHBH: .08, SICK: .04, SICKN: 6, GRAV: 70, GRAVH: .08, CMDS: 1, CMDB: 80, WDHP: .5, WDX: .4 };
   const TROUPE = ['Chrollo Lucilfer', 'Uvogin', 'Feitan', 'Phinks', 'Nobunaga', 'Franklin', 'Machi', 'Shalnark', 'Pakunoda', 'Shizuku', 'Bonolenov', 'Kortopi', 'Kalluto']; // Brigada Fantasma (Kurapika)
   function duel(rng, A, B) {
     const fm = [0, 1].map(() => (rng() - .5) * 2 * AN.FORM), F = [A, B];
@@ -379,22 +394,31 @@
     const skill = i => .6 * S(i, 'SPD') + .4 * S(i, 'TEC');
     const fx = (a, d, k, P = 'ENE') => AN.BASE * mul(S(a, P) - S(d, 'DUR')) * k; // daño "de fórmula" de las técnicas de los rasgos
     const hurt = (d, x) => { const v = Math.min(hp[d], x); hp[d] = Math.max(0, hp[d] - x); dmg[1 - d] += v; return v; };
+    // Griffith: el Eclipse. Renace como Femto y los apóstoles hieren al rival (sin tumbarlo)
+    const canEcl = d => has(d, 'eclipse') && !used[d].ecl && !F[d].fem;
+    const eclipse = d => {
+      used[d].ecl = 1; X[d].fem = 1; X[d].eh = Math.max(0, TR.ECL - hp[d]); hp[d] = Math.max(hp[d], TR.ECL); bo[d] += TR.ECLB;
+      X[d].ebr = hurt(1 - d, Math.max(0, Math.min(hp[1 - d] - .02, TR.ECLD)));
+    };
+    const eclTag = d => ({ heal: +X[d].eh.toFixed(4), dmg: +X[d].ebr.toFixed(4) });
     // ¿Algo anula este golpe? Devuelve la clave del rasgo que lo para (y lo gasta), o ''
     const guard = (d, x) => {
       if (X[d].jp > 0) { X[d].jp--; return 'jpheal'; }                                                                                 // Jackpot: regeneración instantánea
       if (has(d, 'req') && !used[d].req && x >= hp[d]) { used[d].req = 1; return 'req'; }                                              // Requiem
       if (has(d, 'rewind') && !used[d].rw && x >= TR.RWD) { used[d].rw = 1; stun[1 - d] = Math.max(stun[1 - d], 1); return 'rewind'; } // Whis
-      if (has(d, 'eclipse') && !used[d].ecl && !F[d].fem && x >= hp[d]) { // Griffith: renace como Femto
-        used[d].ecl = 1; X[d].fem = 1; X[d].eh = TR.ECL - hp[d]; hp[d] = TR.ECL; bo[d] += TR.ECLB; return 'eclipse';
-      }
+      if (canEcl(d) && x >= hp[d]) { eclipse(d); return 'eclipse'; } // Griffith: en vez de caer, renace como Femto
       return '';
     };
-    const block = (d, g, a) => rec(Object.assign({ a: d, k: 'tr', tr: g, by: a }, g === 'eclipse' ? { heal: +X[d].eh.toFixed(4) } : null));
+    const block = (d, g, a) => rec(Object.assign({ a: d, k: 'tr', tr: g, by: a }, g === 'eclipse' ? eclTag(d) : null));
     const boost = (a, d) => (dom[a] > 0 ? TR.DOMX : 1) * (has(a, 'sun') && acts[a] <= TR.SUNN ? TR.SUNX : 1) * (has(a, 'rage') && hp[a] < TR.RAGEHP ? TR.RAGEX : 1)
       * (has(d, 'adapt') ? 1 - TR.AD * (X[d].ad || 0) : 1) * (has(a, 'ackerman') ? 1 + clamp((pwOf(d) - pwOf(a)) / TR.ACK, 0, TR.ACKX) : 1);
     const took = (d, v) => {
       if (!(v > 0)) return; taken[d]++;
       if (hp[d] <= 0) return;
+      if (canEcl(d) && hp[d] < TR.ECLHP) { eclipse(d); rec(Object.assign({ a: d, k: 'tr', tr: 'eclipse' }, eclTag(d))); return; } // muy tocado: el Eclipse
+      if (has(d, 'command') && !used[d].cmd) { // Rey Demonio: quien le hiere primero rompe el mandamiento
+        used[d].cmd = 1; stun[1 - d] = Math.max(stun[1 - d], TR.CMDS); bo[1 - d] -= TR.CMDB; rec({ a: d, k: 'tr', tr: 'command' });
+      }
       if (has(d, 'adapt') && (X[d].ad || 0) < TR.ADN) { X[d].ad = (X[d].ad || 0) + 1; rec({ a: d, k: 'tr', tr: 'adapt', lv: X[d].ad }); }
       if (has(d, 'ego') && (X[d].eg || 0) < TR.EGON) { X[d].eg = (X[d].eg || 0) + 1; bo[d] += TR.EGO; rec({ a: d, k: 'tr', tr: 'ego', lv: X[d].eg }); }
     };
@@ -417,6 +441,7 @@
     const strike = (a, kind, tag, mlt = 1, P) => { // kind: 'hit' | 'sp' | 'ctr' · P: poder a usar si no es el de siempre
       const d = 1 - a, sp = kind === 'sp', ctr = kind === 'ctr';
       if (inf[d] > 0) { inf[d]--; rec(Object.assign({ a: d, k: 'tr', tr: 'inf', by: a }, tag)); return null; }
+      if (has(d, 'phase') && !(tag && tag.ul) && rng() < TR.PH) { rec({ a: d, k: 'tr', tr: 'phase', by: a }); return null; } // Kamui de Obito: le atraviesa
       const crit = !(tag && tag.bk) && rng() < .06 + clamp(S(a, 'TEC'), 0, 1000) / 1000 * .1 + (has(a, 'asura') ? TR.ASC : 0); // un golpe bloqueado nunca es crítico
       const bf = !sp && has(a, 'bflash') && rng() < TR.BF + TR.BFU * (X[a].bf || 0); // Destello Negro
       if (bf) { X[a].bf = (X[a].bf || 0) + 1; en[a] = Math.min(1, en[a] + .25); }
@@ -445,13 +470,23 @@
       // daño al empezar su turno (aunque esté atrapado): llamas negras y cortes del Santuario
       if (X[a].burn > 0) { X[a].burn--; chip(d, a, TR.BURN, 'burn', null, 1); if (hp[a] <= 0) return; }
       if (dom[d] > 0 && has(d, 'shrine')) { chip(d, a, TR.SLASH, 'slash', null, 1); if (hp[a] <= 0) return; }
+      if (X[a].sick > 0) { X[a].sick--; chip(d, a, TR.SICK, 'sick', null, 1); if (hp[a] <= 0) return; } // enfermedad Zobae (Don Freecss)
       if (stun[a] > 0) { stun[a]--; rec({ a, k: 'tr', tr: 'stun' }); return; }
       acts[a]++;
       en[a] = Math.min(1, en[a] + AN.REGEN);
       if (X[a].emp) hp[a] = Math.max(.01, hp[a] - TR.EMH); // Emperor Time: cada turno le cuesta vida
       if (X[a].gon > 0 && --X[a].gon === 0) { bo[a] -= TR.GONB + TR.GONP; rec({ a, k: 'tr', tr: 'spent' }); } // Gon adulto: se consume
       // rasgos que se activan al empezar su turno
-      if (has(a, 'regen') && hp[a] < TR.RGHP && (X[a].rg || 0) < TR.RGN) { X[a].rg = (X[a].rg || 0) + 1; hp[a] = Math.min(1, hp[a] + TR.RG); rec({ a, k: 'tr', tr: 'regen', heal: TR.RG }); }
+      if ((has(a, 'regen') || has(a, 'wood')) && hp[a] < TR.RGHP && (X[a].rg || 0) < TR.RGN) { X[a].rg = (X[a].rg || 0) + 1; hp[a] = Math.min(1, hp[a] + TR.RG); rec({ a, k: 'tr', tr: 'regen', heal: TR.RG }); }
+      if (has(a, 'arise') && (X[a].sh || 0) < TR.SJN && hp[a] < TR.SJHI) { // Sung Jin-Woo: se cura… salvo que esté demasiado tocado
+        if (hp[a] >= TR.SJLO) { X[a].sh = (X[a].sh || 0) + 1; const h0 = hp[a]; hp[a] = Math.min(1, hp[a] + TR.SJH); rec({ a, k: 'tr', tr: 'sheal', heal: +(hp[a] - h0).toFixed(4) }); }
+        else if (!X[a].nh) { X[a].nh = 1; rec({ a, k: 'tr', tr: 'noheal' }); }
+      }
+      if (has(a, 'forms') && (X[a].fz || 0) < 2 && hp[a] < (X[a].fz ? TR.FZ2 : TR.FZ1)) { // Freezer: Golden y después Black
+        const lv = X[a].fz = (X[a].fz || 0) + 1, h0 = hp[a]; bo[a] += lv === 1 ? TR.FZB1 : TR.FZB2;
+        if (lv === 2) hp[a] = Math.min(1, hp[a] + TR.FZH);
+        rec({ a, k: 'tr', tr: 'forms', lv, heal: +(hp[a] - h0).toFixed(4) });
+      }
       if (has(a, 'rage') && hp[a] < TR.RAGEHP && !used[a].rage) { used[a].rage = 1; rec({ a, k: 'tr', tr: 'rage' }); }
       if (has(a, 'jackpot') && !used[a].jp && rng() < TR.JP) { used[a].jp = 1; const h0 = hp[a]; hp[a] = 1; X[a].jp = TR.JPN; rec({ a, k: 'tr', tr: 'jackpot', heal: +(1 - h0).toFixed(4) }); }
       if (has(a, 'clones') && !used[a].cl) { used[a].cl = 1; X[a].cl = TR.CLN; rec({ a, k: 'tr', tr: 'clones' }); }
@@ -463,6 +498,7 @@
       if (has(a, 'hakai') && !used[a].hk && hp[d] < TR.HAKAI) { used[a].hk = 1; rec({ a, k: 'tr', tr: 'hakai' }); if (ult(a, hp[d], { u: 'hakai' }) && hp[d] <= 0) X[d].gone = 1; return; }
       if (has(a, 'gates') && !used[a].gt && hp[a] < TR.GATEHP) { used[a].gt = 1; hp[a] = Math.max(.01, hp[a] * .4); rec({ a, k: 'tr', tr: 'gates' }); ult(a, Math.max(.6, fx(a, d, 3, 'STR')), { u: 'gates' }); return; }
       if (has(a, 'mugetsu') && !used[a].mg && hp[a] < TR.MUGHP) { used[a].mg = 1; rec({ a, k: 'tr', tr: 'mugetsu' }); ult(a, Math.max(.65, fx(a, d, 3)), { u: 'mugetsu' }); en[a] = 0; bo[a] -= TR.MUGB; return; }
+      if (has(a, 'wood') && !used[a].wd && hp[a] < TR.WDHP) { used[a].wd = 1; rec({ a, k: 'tr', tr: 'wood' }); ult(a, Math.max(TR.WDX, fx(a, d, 1.5)), { u: 'wood' }); return; } // Hashirama: Shin Sūsenju
       if (has(a, 'rumbling') && !used[a].rb && hp[a] < TR.RBHP) { used[a].rb = 1; rec({ a, k: 'tr', tr: 'rumbling' }); for (let j = 0; j < TR.RBN && hp[d] > 0; j++) ult(a, Math.max(.08, fx(a, d, .6, 'STR')), { u: 'rumbling', j }); return; }
       if (has(a, 'gear5') && !used[a].g5 && hp[a] < TR.G5HP) { used[a].g5 = 1; X[a].g5 = 1; bo[a] += TR.G5B; const h0 = hp[a]; hp[a] = Math.min(1, hp[a] + TR.G5H); rec({ a, k: 'tr', tr: 'gear5', heal: +(hp[a] - h0).toFixed(4) }); return; }
       if (has(a, 'adult') && !used[a].gon && hp[a] < TR.GONHP) { used[a].gon = 1; X[a].gon = TR.GONN + 1; bo[a] += TR.GONB; rec({ a, k: 'tr', tr: 'adult' }); return; }
@@ -487,6 +523,10 @@
       const wantSp = free || en[a] >= AN.SPC && rng() < .2 + (S(a, 'ENE') >= S(a, 'STR') ? .14 : 0) + (hp[a] < .4 ? .12 : 0);
       if (wantSp) {
         if (free) X[a].hk--; else en[a] -= AN.SPC;
+        if (has(d, 'sixpaths') && (X[d].gd || 0) < TR.GDN) { // Hagoromo: las Esferas Buscadoras de la Verdad se tragan la técnica
+          X[d].gd = (X[d].gd || 0) + 1; const h0 = hp[d]; hp[d] = Math.min(1, hp[d] + TR.GDH);
+          rec({ a: d, k: 'tr', tr: 'sixpaths', by: a, m: rndi(rng, 0, 5), heal: +(hp[d] - h0).toFixed(4) }); return;
+        }
         if (has(d, 'kamui') && !used[d].km) { used[d].km = 1; rec({ a: d, k: 'tr', tr: 'kamui', by: a, m: rndi(rng, 0, 5) }); return; }
         if (has(d, 'counter') && !used[d].fc) { // Full Counter: le devuelve su propia técnica con el doble de fuerza
           used[d].fc = 1; const m = rndi(rng, 0, 5); rec({ a: d, k: 'tr', tr: 'counter', by: a, m });
@@ -510,10 +550,10 @@
       const dS = skill(d) - skill(a); // cuánto más hábil es el que recibe
       if (!wantSp && !sure) { // golpe con el cuerpo: a veces lo agarra (no se esquiva) o se golpean los dos a la vez
         const r = rng();
-        if (r < AN.GRAB + (S(a, 'STR') > S(a, 'SPD') ? AN.GRB : 0) && !has(d, 'ui') && !has(d, 'ultra')) { strike(a, 'hit', { gr: 1 }, AN.GRX); clone(a); return; }
+        if (r < AN.GRAB + (S(a, 'STR') > S(a, 'SPD') ? AN.GRB : 0) && !has(d, 'ui') && !has(d, 'ultra') && !has(d, 'supreme')) { strike(a, 'hit', { gr: 1 }, AN.GRX); clone(a); return; }
         if (r > 1 - AN.TRADE && dS > -120) { strike(a, 'hit', { tx: 1 }, AN.TRX); if (hp[0] > 0 && hp[1] > 0) strike(d, 'hit', { tx: 2 }, AN.TRX); return; }
       }
-      const acc = sure ? 1 : clamp(.8 + (skill(a) - skill(d)) / AN.KA + (wantSp ? .05 : 0) + (X[a].g5 ? TR.G5A : 0) - (has(d, 'ui') ? TR.UI : has(d, 'ultra') ? TR.ULTRA : 0), .35, .95);
+      const acc = sure ? 1 : clamp(.8 + (skill(a) - skill(d)) / AN.KA + (wantSp ? .05 : 0) + (X[a].g5 ? TR.G5A : 0) - (has(d, 'ui') ? TR.UI : has(d, 'ultra') ? TR.ULTRA : has(d, 'supreme') ? TR.SUPM : 0), .35, .95);
       if (rng() > acc) {
         rec({ a, k: 'miss', crit: false, sp: wantSp, v: rndi(rng, 0, 5) });
         if (has(d, 'ultra')) strike(d, 'ctr', { ui: 1 }); // Ultra Instinto: cada esquiva es un contraataque a plena potencia
@@ -568,6 +608,7 @@
     }
     // al empezar el duelo, por este orden: anti-magia → Cadena del Juicio → Skill Hunter → Haki / Borrar → el resto
     for (const i of [0, 1]) { const o = 1 - i; if (has(i, 'anti') && tr[o]) { rec({ a: i, k: 'tr', tr: 'anti', s: tr[o] }); tr[o] = ''; } }
+    for (const i of [0, 1]) { const o = 1 - i; if (has(i, 'supreme') && tr[o] && tr[o] !== 'touch' && pwOf(o) < pwOf(i)) { rec({ a: i, k: 'tr', tr: 'supreme', s: tr[o] }); tr[o] = ''; } } // Gran Sacerdote
     for (const i of [0, 1]) {
       const o = 1 - i; if (!has(i, 'chain') || KO()) continue;
       if (TROUPE.includes(F[o].n)) { const v = hurt(o, hp[o]); rec({ a: i, k: 'tr', tr: 'chain', ko: 1, dmg: +v.toFixed(4) }); }
@@ -606,6 +647,21 @@
       if (has(i, 'arise')) {
         const n = Math.min(TR.SHADN, TR.SHAD + (F[i].ko || 0)); rec({ a: i, k: 'tr', tr: 'arise', n });
         for (let j = 0; j < n && hp[o] > 0; j++) chip(i, o, clamp(fx(i, o, .7, 'STR'), .05, .18), 'shadow', { j }); // Igris, Beru…: golpes de verdad
+      }
+      if (has(i, 'creator')) { // Absolute Being: los Gobernantes, sus Fragmentos de Luz
+        rec({ a: i, k: 'tr', tr: 'creator', n: TR.LUX });
+        for (let j = 0; j < TR.LUX && hp[o] > 0; j++) chip(i, o, clamp(fx(i, o, .6), .05, .14), 'light', { j });
+      }
+      if (has(i, 'gravity')) { // Lucifero: la gravedad aplasta al rival todo el duelo
+        bo[o] -= TR.GRAV; const v = hurt(o, Math.max(0, Math.min(hp[o] - .02, TR.GRAVH))); rec({ a: i, k: 'tr', tr: 'gravity', dmg: +v.toFixed(4) });
+      }
+      if (has(i, 'calamity')) { // Don Freecss: una de las Cinco Calamidades del Continente Oscuro
+        const c = rndi(rng, 0, 4); rec({ a: i, k: 'tr', tr: 'calamity', c });
+        if (c === 0) chip(i, o, TR.CBR, 'cal0');                                                                                   // Brion
+        else if (c === 1) { const h0 = hp[i]; hp[i] = Math.min(1, hp[i] + TR.CAI); chip(i, o, TR.CAI, 'cal1', { heal: +(hp[i] - h0).toFixed(4) }); } // Ai
+        else if (c === 2) { stun[o] = Math.max(stun[o], TR.CPAP); rec({ a: i, k: 'tr', tr: 'cal2' }); }                           // Pap
+        else if (c === 3) { en[o] = Math.max(0, en[o] - TR.CHBE); chip(i, o, TR.CHBH, 'cal3'); }                                   // Hellbell
+        else { X[o].sick = TR.SICKN; rec({ a: i, k: 'tr', tr: 'cal4' }); }                                                        // Zobae
       }
     }
     if (KO()) return end();
