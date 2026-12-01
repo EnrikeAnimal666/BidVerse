@@ -13,6 +13,42 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const FILES = new Set(['index.html', 'styles.css', 'game.js', 'engine.js', 'online.js', 'cpu.js', 'extras.js', 'admin.js', 'sw.js', 'manifest.webmanifest', 'data-anime.js', 'data-ufc.js', 'data-futbol.js', 'data-imgs.js']);
 const DIRS = new Set(['lang', 'pics', 'bg', 'f3d', 'luchadores']); // f3d = combate de anime en 3D (módulos del navegador) · luchadores = dibujos de cuerpo entero
 
+/* ÍNDICE DE IMÁGENES (/assets.json): qué hay en pics/, luchadores/ y bg/, con una huella corta del contenido de cada archivo.
+   Así el cliente pide solo las fotos que existen (antes probaba 4 extensiones y varios nombres por personaje: ~1.000 peticiones
+   y casi todas 404 al abrir la web) y la ?v= de cada imagen cambia sola cuando alguien sustituye un archivo con el mismo nombre.
+   Se rehace como mucho cada 10 s; solo se vuelve a leer un archivo si ha cambiado su tamaño o su fecha. */
+const ASSET_DIRS = ['pics', 'luchadores', 'bg'], ASSET_EXT = /\.(jpe?g|png|webp|gif|svg|mp4|webm)$/i, assetHash = new Map();
+let assetIdx = null;
+function assetIndex() {
+  const now = Date.now();
+  if (assetIdx && now - assetIdx.t < 10000) return assetIdx;
+  const out = {};
+  for (const d of ASSET_DIRS) {
+    const m = out[d] = {};
+    let names = [];
+    try { names = fs.readdirSync(path.join(ROOT, d)); } catch (e) { continue; }
+    for (const n of names) {
+      if (n.startsWith('.') || !ASSET_EXT.test(n)) continue;
+      const f = path.join(ROOT, d, n);
+      let st; try { st = fs.statSync(f); } catch (e) { continue; }
+      if (!st.isFile()) continue;
+      const key = st.size + '-' + st.mtimeMs, c = assetHash.get(f);
+      let h = c && c.key === key ? c.h : '';
+      if (!h) { try { h = crypto.createHash('sha1').update(fs.readFileSync(f)).digest('base64url').slice(0, 8); } catch (e) { continue; } assetHash.set(f, { key, h }); }
+      m[n] = h;
+    }
+  }
+  const body = Buffer.from(JSON.stringify(out), 'utf8');
+  return (assetIdx = { t: now, body, etag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 16) + '"' });
+}
+function sendAssets(req, res) {
+  let a; try { a = assetIndex(); } catch (e) { res.writeHead(500, { 'Content-Type': 'text/plain' }); return res.end('Error'); }
+  const head = { 'Content-Type': 'application/json; charset=utf-8', ETag: a.etag, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' };
+  if (req.headers['if-none-match'] === a.etag) { res.writeHead(304, head); return res.end(); }
+  res.writeHead(200, Object.assign({ 'Content-Length': a.body.length }, head));
+  res.end(req.method === 'HEAD' ? undefined : a.body);
+}
+
 function loadPools() { // los datos son scripts de navegador: se evalúan aquí para tener los mismos personajes que el cliente
   const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^const /gm, 'var ');
   const out = {};
@@ -41,6 +77,7 @@ function staticHandler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
   let p; try { p = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end(); }
   if (p === '/') p = '/index.html';
+  if (p === '/assets.json') return sendAssets(req, res);
   const parts = p.split('/').filter(Boolean);
   const ok = parts.length && !parts.some(x => x.startsWith('.') || x.includes('\\') || x.includes('\0')) &&
     ((parts.length === 1 && FILES.has(parts[0])) || (parts.length === 2 && DIRS.has(parts[0])));
@@ -51,7 +88,9 @@ function staticHandler(req, res) {
     if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('No encontrado'); }
     // ETag: el navegador solo vuelve a descargar un archivo si ha cambiado; las imágenes además se guardan 1 día
     const etag = '"' + st.size.toString(36) + '-' + Math.floor(st.mtimeMs).toString(36) + '"';
-    const head = { ETag: etag, 'Cache-Control': DIRS.has(parts[0]) && parts[0] !== 'lang' && parts[0] !== 'f3d' ? 'public, max-age=86400' : 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' };
+    // una imagen pedida con su huella (?v= del índice) no cambia nunca: se guarda un año sin volver a preguntar
+    const v = (/[?&]v=([\w-]+)/.exec(req.url) || [])[1], ah = v && assetHash.get(file), fixed = !!(ah && ah.h === v && ah.key === st.size + '-' + st.mtimeMs);
+    const head = { ETag: etag, 'Cache-Control': fixed ? 'public, max-age=31536000, immutable' : DIRS.has(parts[0]) && parts[0] !== 'lang' && parts[0] !== 'f3d' ? 'public, max-age=86400' : 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' };
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); return res.end(); }
     res.writeHead(200, Object.assign({ 'Content-Type': type, 'Content-Length': st.size }, head));
     if (req.method === 'HEAD') return res.end();
