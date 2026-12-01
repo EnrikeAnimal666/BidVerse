@@ -48,6 +48,11 @@ const AMB = { // def: un vacío oscuro y limpio con un foco tenue en el suelo; e
   god: { top: '#fff6e0', hor: '#ffffff', glow: '#ffffff', base: '#d8d0c0', moon: '#ffffff' },
   mih0: { top: '#5ab8ff', hor: '#d8f2ff', glow: '#ffffff', base: '#3a4a5a', moon: '#ffffff' },
   ult: { top: '#000000', hor: '#05030a', glow: '#ffffff', base: '#040307', moon: '#000000' }, // ataque definitivo (el brillo del horizonte es su color)
+  // Amenominaka (Kaguya): lava, hielo, desierto y océano de ácido
+  dmL: { top: '#1a0300', hor: '#8a1600', glow: '#ff5a1f', base: '#2a0a02', moon: '#ff7a1f' },
+  dmI: { top: '#0e2a3a', hor: '#9fd0e6', glow: '#d8f4ff', base: '#5f8aa0', moon: '#ffffff' },
+  dmS: { top: '#3a2410', hor: '#d39a4a', glow: '#ffd88a', base: '#8a5a28', moon: '#fff0c0' },
+  dmA: { top: '#020a05', hor: '#1f6a2a', glow: '#9dff3d', base: '#0b2a14', moon: '#c6ff4d' },
 };
 let ULTC = null;
 let floorM = null, skyM = null, moon = null, moonG = null, rocks = [], lights = {};
@@ -86,7 +91,7 @@ c=mix(c,hor*.35,smoothstep(6.0,30.0,rr));gl_FragColor=vec4(c,1.0);}` });
 let ambK = 'def';
 function ambience(dt) {
   const L = stage.classList, has = c => L.contains(c);
-  let k = ULTC ? 'ult' : has('dark') ? 'dark' : has('god') ? 'god' : has('shr') ? 'shr' : has('tsk') ? 'tsk' : has('ecl') ? 'ecl' : has('gen') ? 'gen' : has('hki') ? 'hki' : has('rmb') ? 'rmb' : has('mug') ? 'mug' : has('dz0') || has('dz1') ? 'dz' : has('mih') ? 'mih' : 'def';
+  let k = ULTC ? 'ult' : has('dark') ? 'dark' : has('god') ? 'god' : has('shr') ? 'shr' : has('tsk') ? 'tsk' : has('ecl') ? 'ecl' : has('gen') ? 'gen' : has('hki') ? 'hki' : has('rmb') ? 'rmb' : has('mug') ? 'mug' : has('dmL') ? 'dmL' : has('dmI') ? 'dmI' : has('dmS') ? 'dmS' : has('dmA') ? 'dmA' : has('dz0') || has('dz1') ? 'dz' : has('mih') ? 'mih' : 'def';
   ambK = k; let A = AMB[k] || AMB.def;
   if (k === 'mih') { const s = Math.sin(T * 4) * .5 + .5; A = s > .5 ? AMB.mih0 : AMB.def; }
   const r = Math.min(1, dt * (k === 'god' || k === 'dark' ? 10 : k === 'mih' ? 12 : 3));
@@ -95,10 +100,10 @@ function ambience(dt) {
   ENV.glow.lerp(tmpC.set(k === 'dz' ? '#' + ENV.dzc.getHexString() : k === 'ult' ? ULTC : A.glow), r);
   ENV.dz += ((dzOn ? 1 : 0) - ENV.dz) * Math.min(1, dt * 3); floorM.uniforms.dz.value = ENV.dz;
   TINT.lerp(tmpC.set(TINTS[k] || '#ffffff'), r);
-  lights.hemi.intensity = k === 'dark' ? .25 : k === 'god' ? 2.2 : k === 'ult' ? .75 : 1.15; lights.halo.material.color.copy(ENV.moon).multiplyScalar(.45);
+  lights.hemi.intensity = k === 'dark' ? .25 : k === 'god' ? 2.2 : k === 'ult' ? .75 : k === 'dmI' || k === 'dmS' ? 1.5 : 1.15; lights.halo.material.color.copy(ENV.moon).multiplyScalar(.45);
 }
 const tmpC = new THREE.Color(), TINT = new THREE.Color(1, 1, 1); // TINT: luz de la escena sobre los dibujos de los luchadores
-const TINTS = { dark: '#3a3a46', tsk: '#ffaaaa', shr: '#ffc4c4', gen: '#ffbcbc', hki: '#ffc8c8', ecl: '#ffb4a4', mug: '#aeb2be', rmb: '#ffe0c4', dz: '#e4dcf0' };
+const TINTS = { dark: '#3a3a46', tsk: '#ffaaaa', shr: '#ffc4c4', gen: '#ffbcbc', hki: '#ffc8c8', ecl: '#ffb4a4', mug: '#aeb2be', rmb: '#ffe0c4', dz: '#e4dcf0', dmL: '#ffc8a8', dmI: '#e0f6ff', dmS: '#ffe8c8', dmA: '#dcffc8' };
 
 /* ---------------- luchadores ---------------- */
 function slotOf(p) { return FT[p]; }
@@ -134,6 +139,8 @@ function ghosts(p, n) { const s = FT[p]; if (!s) return; const st = s.sty, na = 
 function auraState(p) {
   const f = document.getElementById('abf' + p), L = f ? f.classList : null, pc = colOf(p);
   if (!L || L.contains('ko') || L.contains('dust') || L.contains('gone')) return { lv: 0, c: pc, c2: '#ffffff' };
+  if (L.contains('swell')) return { lv: 2.6, c: '#ff3b3b', c2: '#ffd0d0' };       // Cell a punto de explotar
+  if (L.contains('lgw')) return { lv: 2.8, c: '#3dff7a', c2: '#eaffef' };         // Broly: la Ira
   if (L.contains('g5')) return { lv: 2, c: '#ffffff', c2: '#ffffff' };
   if (L.contains('fzb')) return { lv: 2.2, c: '#5a2a8a', c2: '#0a0612', dark: 1 }; // Black Freezer
   if (L.contains('fzg')) return { lv: 2, c: '#ffd23f', c2: '#fff3a0' };          // Golden Freezer
@@ -142,6 +149,10 @@ function auraState(p) {
   if (L.contains('hk')) return { lv: 2.1, c: '#ff6a00', c2: '#fff2a0' };
   if (L.contains('ego')) return { lv: 1.3 + .15 * (parseFloat(f.style.getPropertyValue('--lv')) || 1), c: '#a43cff', c2: '#f0c8ff' };
   if (L.contains('jp')) return { lv: 1.7, c: '#3dff9e', c2: '#ffd23f' };
+  if (L.contains('lgd')) return { lv: Math.min(2.2, .9 + .17 * (parseFloat(f.style.getPropertyValue('--lg')) || 1)), c: '#2bff6e', c2: '#b6ffc8' }; // Broly: crece cada turno
+  if (L.contains('spc')) return { lv: 1.6, c: '#7dffb0', c2: '#c8f7ff' };         // Cell Súper Perfecto
+  if (L.contains('mkc')) return { lv: 1.1, c: '#ffd84d', c2: '#fff6c0' };         // Piccolo cargando el Makankosappo
+  if (L.contains('frz')) return { lv: 1, c: '#bfefff', c2: '#ffffff' };           // congelado (Kaguya)
   if (L.contains('rg')) return { lv: 1.8, c: '#ff2a2a', c2: '#ffb0a0' };
   if (L.contains('emp')) return { lv: 1.3, c: '#ff1f3d', c2: '#ffc0c8' };
   if (L.contains('aw')) return { lv: 2, c: pc, c2: '#ffffff' };
@@ -169,7 +180,7 @@ function updFighter(s, dt, wdt) {
     if (!hasK('win') && had('win') && !s.dead) play(p, [[A.base, .35, 'io']]);
     if (hasK('gone') && !s.gone) vanish(p);
     if (hasK('aw') && !had('aw')) powerBurst(p, 1.4);
-    if ((hasK('g5') && !had('g5')) || (hasK('adult') && !had('adult')) || (hasK('gt') && !had('gt')) || (hasK('ego') && !had('ego')) || (hasK('fzg') && !had('fzg')) || (hasK('fzb') && !had('fzb'))) powerBurst(p, 1.8);
+    if ((hasK('g5') && !had('g5')) || (hasK('adult') && !had('adult')) || (hasK('gt') && !had('gt')) || (hasK('ego') && !had('ego')) || (hasK('fzg') && !had('fzg')) || (hasK('fzb') && !had('fzb')) || (hasK('lgw') && !had('lgw')) || (hasK('spc') && !had('spc'))) powerBurst(p, 1.8);
     s.mir = hasK('mir'); s.cln = hasK('cln');
     s.cls = cls;
   }

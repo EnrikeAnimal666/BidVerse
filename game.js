@@ -114,7 +114,13 @@ function panel(p){const n=p+1;return `<section class="side" style="--c:var(--p${
 <button class="go" id="g${p}" onmousedown="event.preventDefault()" onclick="place(${p})">${t('bidBtn')}</button><button class="go plus" id="u${p}" onmousedown="event.preventDefault()" onclick="plus(${p})" title="${cat==='futbol'?'+1M':'+$1'}">${cat==='futbol'?'+1M':'+$1'}</button></div>
 <button class="skip" id="k${p}" onmousedown="event.preventDefault()" onclick="skip(${p})"><span class="sl" id="kl${p}">${t('skipLbl')}</span><span class="pips" id="kp${p}"></span></button>
 <div class="msg" id="e${p}"></div></section>`}
+/* 3D (three.js + f3d/): pesa bastante y solo hace falta en el combate de anime o en el partido. Ya no se descarga al abrir la web:
+   se pide cuando la página ya está cargada y en reposo, o en cuanto empieza una partida (la subasta da tiempo de sobra a que llegue).
+   Si aún no ha llegado cuando empieza el combate, se juega en 2D como siempre. */
+const load3d=(()=>{const on={};return k=>{try{if(on[k]||!document.head)return;on[k]=1;const s=document.createElement('script');s.type='module';s.src=k==='foot'?'f3d/foot.js':'f3d/main.js';document.head.appendChild(s)}catch(e){}}})();
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('load',()=>setTimeout(()=>load3d('main'),2500));
 function start(c,keepCpu){
+  if(c!=='ufc')load3d(c==='futbol'?'foot':'main');
   if(!keepCpu)CPU=null;closeLineup();gameBg(c);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';
   $('end').className='end';$('end').innerHTML='';
   net=null;cat=c;$('game').classList.toggle('ufc',c==='ufc');$('game').classList.toggle('fut',c==='futbol');
@@ -136,6 +142,7 @@ function startCpu(c,lvl){
 }
 /* ---------- ONLINE: el servidor manda; aquí solo se prepara la pantalla y se pinta lo que llega ---------- */
 function startOnline(cat_,names,me,send,avs){
+  if(cat_!=='ufc')load3d(cat_==='futbol'?'foot':'main');
   CPU=null;closeLineup();gameBg(cat_);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';
   $('end').className='end';$('end').innerHTML='';$('end').style.display='none';
   cat=cat_;net={names,me,send,avs:avs||[]};$('game').classList.toggle('ufc',cat==='ufc');$('game').classList.toggle('fut',cat==='futbol');
@@ -172,6 +179,7 @@ function apply(res){
 function onEv(e){switch(e.t){
   case 'lot':
     wantImg([cur],true);
+    {const nx=G&&G.deck&&G.deck[G.idx+1];if(nx&&nx.img&&typeof Image==='function')try{new Image().src=nx.img}catch(e){}} // la foto del siguiente lote, ya descargada: sale al instante
     $('pic').classList.remove('fit');
     $('pic').innerHTML=(cur.img?lotImg(cur):`<div class="e">${cur.e}</div>`)+(cur.kind==='futbol'?`<div class="fovr${cur.leg?' leg':''}"><b>${cur.ovr}</b><span>${roleT(cur.role)}</span>${fstHtml(cur)}</div>`:'')+'<div class="stamp" id="stamp"><span id="st"></span></div>';
     $('pic').style.setProperty('--h',cur.h);
@@ -363,12 +371,20 @@ const POWER_BASE=250,S=c=>Math.pow(10,c.pw/POWER_BASE);
 const hpF=n=>Math.round(n).toLocaleString(lang==='es'?'es-ES':'en-US');
 const spr=c=>imgOf(c.n)?`<img src="${imgOf(c.n)}" alt="${c.n}">`:`<div class="e">${c.e}</div>`;
 
-async function arenaIn(z,html,ready){ // transición común · ready(E): monta el escenario mientras la cortinilla aún tapa la pantalla
-  const w=$('wipe');w.className='wipe in';await z(750);
+/* Cortinilla de entrada al combate: dos mitades del color de cada jugador se cierran en diagonal y chocan en el centro.
+   Con vs = [[nombres del equipo 1],[nombres del equipo 2]] (anime) cada mitad presenta a su equipo y un «VS» enorme cae entre los dos;
+   al abrirse, las mitades se van cada una por su lado y aparece el escenario. */
+const wipeHtml=vs=>{
+  const side=p=>{const cs=vs?(vs[p]||[]).map(n=>C(n)).filter(Boolean):[];
+    return `<div class="wp w${p}" style="--c:var(--p${p+1});--on:var(--on${p+1})"><div class="wp-in"><small>${t('player',p+1)}</small>${cs.length?`<div class="wp-tm">${cs.map((c,i)=>`<span class="wp-c" style="--h:${c.h};--i:${i}">${spr(c)}<b>${dnh(c)}</b></span>`).join('')}</div>`:''}</div></div>`};
+  return side(0)+side(1)+(vs?`<b class="wp-vs">${t('vs')}</b>`:'')+`<span class="wp-go">${t('fightWipe')}</span>`;
+};
+async function arenaIn(z,html,ready,vs){ // transición común · ready(E): monta el escenario mientras la cortinilla aún tapa la pantalla
+  const w=$('wipe'),k=vs?' vs':'';w.innerHTML=wipeHtml(vs);w.className='wipe in'+k;await z(vs?900:700);
   document.querySelector('.board').style.display='none';
   const E=$('end');E.className='end battle';E.style.display='block';E.innerHTML=html;scrollTo(0,0);
   if(ready)try{ready(E)}catch(e){console.warn(e)}
-  await z(450);w.className='wipe out';await z(750);return E;
+  await z(vs?1300:450);w.className='wipe out'+k;await z(700);w.className='wipe';return E;
 }
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[rnd(0,a.length-1)];
 const C=n=>byN.get(n);
@@ -397,7 +413,9 @@ const AB_T={
   cross:'¡Golpe cruzado! <b>{a}</b> y <b>{d}</b> se golpean a la vez',crossPop:'¡Cruzado!',
   block:['<b>{d}</b> bloquea el golpe de {a}','<b>{d}</b> para el ataque de {a} con la guardia'],guardBreak:'¡<b>{a}</b> rompe la guardia de {d}!',blockPop:'Bloqueo',breakPop:'¡Guardia rota!',
   defi:'¡<b>{a}</b> lo da todo: «{m}»!',defiTag:'Ataque definitivo',defiPop:'¡Definitivo!',
-  ult:{hakai:'Hakai',gates:'Night Guy',mugetsu:'Mugetsu',rumbling:'El Retumbar',wood:'Shin Sūsenju'}},
+  ult:{hakai:'Hakai',gates:'Night Guy',mugetsu:'Mugetsu',rumbling:'El Retumbar',wood:'Shin Sūsenju',makanko:'Makankosappo'},
+  go:'¡A luchar!',victory:'¡Victoria!',draw:'¡Empate!',wishN:'Petición {n}',wishOk:'Cumplida',wishNo:'Se niega',
+  wishQ:['«Ai… dame la mano»','«Ai… acaríciame la cabeza»','«Ai… dame una uña»','«Ai… dame tu hígado»','«Ai… juega conmigo»','«Ai… dame un abrazo»']},
  en:{duel:'Duel',ki:'KI',skip:'Skip animation',special:'Special technique',
   hit:['<b>{a}</b> hits {d}','<b>{a}</b> chains a combo on {d}','<b>{a}</b> lands a straight on {d}','Flying kick by <b>{a}</b>','<b>{a}</b> appears behind {d} and strikes','<b>{a}</b> charges at {d}'],
   crit:['Critical hit by <b>{a}</b>!','<b>{a}</b> finds {d}’s weak spot!'],
@@ -415,7 +433,9 @@ const AB_T={
   cross:'Cross counter! <b>{a}</b> and <b>{d}</b> hit each other at once',crossPop:'Cross counter!',
   block:['<b>{d}</b> blocks {a}’s strike','<b>{d}</b> guards against {a}’s attack'],guardBreak:'<b>{a}</b> breaks {d}’s guard!',blockPop:'Block',breakPop:'Guard break!',
   defi:'<b>{a}</b> goes all out: “{m}”!',defiTag:'Ultimate attack',defiPop:'Ultimate!',
-  ult:{hakai:'Hakai',gates:'Night Guy',mugetsu:'Mugetsu',rumbling:'The Rumbling',wood:'Shin Sūsenju'}}};
+  ult:{hakai:'Hakai',gates:'Night Guy',mugetsu:'Mugetsu',rumbling:'The Rumbling',wood:'Shin Sūsenju',makanko:'Special Beam Cannon'},
+  go:'Fight!',victory:'Victory!',draw:'Draw!',wishN:'Request {n}',wishOk:'Granted',wishNo:'Refused',
+  wishQ:['“Ai… give me your hand”','“Ai… pat my head”','“Ai… give me a fingernail”','“Ai… give me your liver”','“Ai… play with me”','“Ai… give me a hug”']}};
 // Rasgos: [nombre, qué hace, frase al activarse, frase alternativa]. Las reglas están en engine.js (RASGOS).
 const TR_T={
  en:{touch:['Touch of God','Acts first and erases anyone with a single touch','<b>{a}</b> reaches out… one touch is enough.'],
@@ -425,7 +445,6 @@ const TR_T={
   req:['Requiem','Cancels the first blow that would K.O. them · rivals can’t awaken','<b>{a}</b>’s Requiem returns the blow to zero!'],
   serious:['Serious Punch','After taking 3 hits, the next attack takes at least 55% HP','<b>{a}</b> gets serious…'],
   gate:['Gate of Truth','Each duel opens the Gate: the rival loses 40% ki and 20% HP; below 1000 power they also lose their ability, can’t awaken and pay with part of their body (−160 to everything)','<b>{a}</b> opens the Gate of Truth… {d} pays the toll'],
-  toll:['The Toll','Each duel starts with the rival losing 40% ki and 10% HP','<b>{a}</b> collects the toll from {d}'],
   domain:['Domain Expansion','Once per duel: 4 attacks that never miss and hit 40% harder','<b>{a}</b>: “Domain Expansion!”'],
   regen:['Regeneration','Below 60% HP heals 7% each turn (up to 4 times)','<b>{a}</b> regenerates'],
   adapt:['Adaptation','Each hit taken deals 10% less (up to 4 times)','<b>{a}</b> adapts to the attacks'],
@@ -498,7 +517,18 @@ const TR_T={
   gravity:['Gravity Magic','Each duel crushes the rival with gravity: −70 to all stats and −8% HP','<b>{a}</b> crushes {d} under his gravity'],
   command:['Commandment','Whoever wounds him first breaks the commandment and is cursed: loses a turn and −80 to all stats','{d} broke the Demon King’s commandment… and is cursed'],
   wood:['Wood Release','Heals without hand signs (like Regeneration) and, once below 50%: Shin Sūsenju, a 40%+ blow that can’t be dodged','<b>{a}</b>: “Sage Art: Wood Release!”'],
-  pops:{stun:'Trapped!',adapt:'Adapted',regen:'Regen'}},
+  legend:['Legendary Super Saiyan','His power has no ceiling: +12 to all stats on each of his turns (up to 8 times). Once per duel below 45%: Wrath, full power (+60 more, heals 12%), and his Gigantic Roar leaves the rival a turn without moving','<b>{a}</b>’s power keeps rising… there is no ceiling'],
+  wrath:['Full Power','','<b>{a}</b> loses control: “KAKAROOOT!”'],
+  dim:['Amenominaka','On her 1st turn and every 3 turns (up to 3 times per duel) she drags the fight into one of her dimensions: lava (−9%), ice (the rival loses a turn), desert (−40 to all stats) or an acid ocean (−30% ki and −5%)','<b>{a}</b>: “Amenominaka!”','<b>{a}</b> shifts the world again…'],
+  dim0:['Lava dimension','','{d} plunges into a sea of lava'],
+  dim1:['Ice dimension','','{d} freezes solid'],
+  dim2:['Desert dimension','','The sand swallows {d}: −40 to all stats'],
+  dim3:['Acid ocean','','{d} sinks into an ocean of acid'],
+  perfect:['Super Perfect','Namekian cells: below 60% heals 7% per turn (up to 4 times). Once per battle, a blow that would knock him out makes him self-destruct: the blast hits the rival 10% and he reforms from his core with 12% HP as Super Perfect Cell (+40 to all stats for the rest of the battle)','<b>{a}</b> swells up… “I’ll take this planet with me!”','<b>{a}</b> regenerates from a single cell: Super Perfect Cell!'],
+  superp:['Super Perfect Cell','','<b>{a}</b> is still Super Perfect'],
+  makanko:['Special Beam Cannon','Namekian regeneration and, from the start of each duel, he charges the Special Beam Cannon: on his 3rd turn it fires a beam that pierces everything (no dodging, no Infinity, no illusions): 30%+','<b>{a}</b> puts two fingers to his forehead and starts charging…'],
+  wish:['Nanika’s Requests','Each duel opens with 3 requests to the rival: each one granted costs 15% ki and 5% HP; whoever refuses all three dies on the spot','<b>{a}</b>: “Ai… will you do something for me?”','{d} refused three times… and dies'],
+  pops:{stun:'Trapped!',adapt:'Adapted',regen:'Regen',frozen:'Frozen!'}},
  es:{touch:['Toque de Dios','Actúa primero y borra a cualquiera de un solo toque','<b>{a}</b> extiende la mano… basta un toque.'],
   inf:['Infinito','Los 2 primeros ataques no le llegan','El ataque de {b} se frena en el aire: ¡Infinito de <b>{a}</b>!'],
   time:['Tiempo detenido','1 vez por duelo: 2 golpes imposibles de esquivar','<b>{a}</b>: «¡Tiempo, detente!»'],
@@ -506,7 +536,6 @@ const TR_T={
   req:['Requiem','Anula el primer golpe que le dejaría K.O. · el rival no puede despertar','¡El Requiem de <b>{a}</b> devuelve el golpe a cero!'],
   serious:['Golpe serio','Tras recibir 3 golpes, su siguiente ataque quita al menos un 55 %','<b>{a}</b> se pone serio…'],
   gate:['La Puerta de la Verdad','Cada duelo abre la Puerta: el rival pierde un 40 % de ki y un 20 % de vida; con menos de 1000 de poder, además pierde su habilidad, no puede despertar y paga con parte de su cuerpo (−160 a todo)','<b>{a}</b> abre la Puerta de la Verdad… {d} paga el peaje'],
-  toll:['El peaje','Cada duelo el rival empieza perdiendo un 40 % de ki y un 10 % de vida','<b>{a}</b> cobra el peaje a {d}'],
   domain:['Expansión de dominio','1 vez por duelo: 4 ataques que no fallan y hacen un 40 % más','<b>{a}</b>: «¡Expansión de dominio!»'],
   regen:['Regeneración','Por debajo del 60 % se cura un 7 % por turno (hasta 4 veces)','<b>{a}</b> se regenera'],
   adapt:['Adaptación','Cada golpe recibido le hace un 10 % menos (hasta 4 veces)','<b>{a}</b> se adapta a los ataques'],
@@ -579,14 +608,26 @@ const TR_T={
   gravity:['Magia de Gravedad','Cada duelo aplasta al rival con su gravedad: −70 a todo y −8 % de vida','<b>{a}</b> aplasta a {d} con su gravedad'],
   command:['Mandamiento','El primero que le hiere rompe el mandamiento y queda maldito: pierde un turno y −80 a todo','{d} ha roto el mandamiento del Rey Demonio… y queda maldito'],
   wood:['Mokuton','Se cura sin sellos (como la Regeneración) y, 1 vez por debajo del 50 %: Shin Sūsenju, un golpe de más del 40 % que no se esquiva','<b>{a}</b>: «¡Arte Sabio: Mokuton!»'],
-  pops:{stun:'¡Atrapado!',adapt:'Adaptado',regen:'Regenera'}}};
+  legend:['Súper Saiyajin Legendario','Su poder no tiene techo: +12 a todo en cada uno de sus turnos (hasta 8 veces). 1 vez por duelo, por debajo del 45 %: la Ira, a plena potencia (+60 más, se cura un 12 %), y su Rugido Gigante deja al rival un turno sin moverse','El poder de <b>{a}</b> no deja de subir… no tiene techo'],
+  wrath:['Plena potencia','','<b>{a}</b> pierde el control: «¡KAKAROOOTO!»'],
+  dim:['Amenominaka','En su 1.er turno y cada 3 (hasta 3 veces por duelo) arrastra el combate a una de sus dimensiones: lava (−9 %), hielo (el rival pierde un turno), desierto (−40 a todo) u océano de ácido (−30 % de ki y −5 %)','<b>{a}</b>: «¡Amenominaka!»','<b>{a}</b> vuelve a cambiar el mundo…'],
+  dim0:['Dimensión de lava','','{d} cae a un mar de lava'],
+  dim1:['Dimensión de hielo','','{d} se queda congelado'],
+  dim2:['Dimensión del desierto','','La arena se traga a {d}: −40 a todo'],
+  dim3:['Océano de ácido','','{d} se hunde en un océano de ácido'],
+  perfect:['Súper Perfecto','Células de namekiano: por debajo del 60 % se cura un 7 % por turno (hasta 4 veces). 1 vez por combate, un golpe que lo iba a tumbar le hace autodestruirse: la explosión le quita un 10 % al rival y renace de su núcleo con un 12 % de vida como Cell Súper Perfecto (+40 a todo el resto del combate)','<b>{a}</b> se hincha… «¡Me llevaré este planeta conmigo!»','<b>{a}</b> se regenera desde una sola célula: ¡Cell Súper Perfecto!'],
+  superp:['Cell Súper Perfecto','','<b>{a}</b> sigue siendo Súper Perfecto'],
+  makanko:['Makankosappo','Se regenera como un namekiano y, desde que empieza cada duelo, carga el Makankosappo: en su 3.er turno dispara un rayo que lo atraviesa todo (no se esquiva, ni lo paran el Infinito ni las ilusiones): 30 %+','<b>{a}</b> se lleva dos dedos a la frente y empieza a cargar…'],
+  wish:['Las peticiones de Nanika','Cada duelo empieza con 3 peticiones al rival: cada una que cumple le cuesta un 15 % de ki y un 5 % de vida; si se niega a las tres, muere al instante','<b>{a}</b>: «Ai… ¿harías algo por mí?»','{d} se ha negado tres veces… y muere'],
+  pops:{stun:'¡Atrapado!',adapt:'Adaptado',regen:'Regenera',frozen:'¡Congelado!'}}};
 const trT=(k,i)=>{const d=TR_T[lang]||TR_T.en,v=d[k];return v?v[i]||'':''};
 // Habilidades únicas (una por personaje icónico) y su color de firma
 const SIGC={touch:'#fff3c4',inf:'#7fd8ff',serious:'#ffd23f',sun:'#ffb02e',ultra:'#dfe7ff',ego:'#b04dff',hakai:'#a43cff',erase:'#ffffff',rewind:'#7ad7ff',copy:'#ff4d6d',
  clones:'#ff9d2e',amaterasu:'#a35cff',meteor:'#ff7a2e',tsukuyomi:'#ff2a3a',kamui:'#8f6bff',gates:'#3dff9e',gear5:'#ffffff',asura:'#7dff8a',quake:'#cfe9ff',haki:'#ff2a2a',
  mugetsu:'#aab2c8',kyoka:'#8affd0',shrine:'#ff1f3d',bflash:'#ff1f3d',jackpot:'#ffd23f',rumbling:'#ffb27a',ackerman:'#c9d6e3',adult:'#ffd23f',rose:'#ff9ec4',steal:'#b07cff',
  chain:'#ffcf5a',hinokami:'#ff6a00',anti:'#9dff6a',zawarudo:'#ffd23f',heaven:'#9be7ff',counter:'#ff3b6b',arise:'#8a7cff',geass:'#ff2a55',eclipse:'#ff1f1f',gate:'#f4efe2',dnote:'#f2f2f2',
- supreme:'#eaf3ff',creator:'#fff1b8',forms:'#ffd23f',sixpaths:'#cfc6ff',phase:'#ff8a2e',calamity:'#8b5cff',gravity:'#7b3cff',command:'#d4142e',wood:'#5fc46a'};
+ supreme:'#eaf3ff',creator:'#fff1b8',forms:'#ffd23f',sixpaths:'#cfc6ff',phase:'#ff8a2e',calamity:'#8b5cff',gravity:'#7b3cff',command:'#d4142e',wood:'#5fc46a',
+ legend:'#3dff7a',dim:'#d6c8ff',perfect:'#7dffb0',makanko:'#ffd84d',wish:'#ff5fa8'};
 const UNQ=new Set(Object.keys(SIGC));
 const trB=k=>k?`<em class="trb${UNQ.has(k)?' u':''}" title="${trT(k,1)}"${UNQ.has(k)?` style="--sc:${SIGC[k]}"`:''}>${UNQ.has(k)?'★':'✦'} ${trT(k,0)}</em>`:'';
 const trBadge=c=>c&&c.tr?trB(c.tr):'';
@@ -639,7 +680,8 @@ const COM_T={en:{first:'First blood!',gap:['<b>{a}</b> is toying with {b}…','T
   comeback:'¡Qué remontada de <b>{a}</b>!',flawless:'¡Impecable! <b>{a}</b> no ha recibido ni un rasguño.',upset:'¡Sorpresa! <b>{a}</b> tumba a un rival mucho más fuerte',
   close:'¡<b>{a}</b> sobrevive por los pelos!',last:'<b>{a}</b> es la última esperanza de {p}',combo:'{0} GOLPES'}};
 const comT=k=>(COM_T[lang]||COM_T.en)[k];
-const STAGE_FX=['dz0','dz1','tstop','fin','gen','god','tsk','ecl','mih','shr','rmb','mug','hki','dark','rwd','ult'];
+const STAGE_FX=['dz0','dz1','tstop','fin','gen','god','tsk','ecl','mih','shr','rmb','mug','hki','dark','rwd','ult','dmL','dmI','dmS','dmA'];
+const DIM_C=[['dmL','#ff5a1f'],['dmI','#bfefff'],['dmS','#e8b860'],['dmA','#9dff3d']]; // Amenominaka (Kaguya): clase del escenario y color de cada dimensión
 /* ---------- VFX: efectos del combate de anime en dos lienzos ----------
    DETRÁS de los luchadores (dentro del mundo: se mueve con la cámara)
      · aura de llamas por capas, como se dibuja en el anime: tranquila en reposo y desbocada al despertar o transformarse
@@ -719,7 +761,8 @@ const VFX=(()=>{
     chips(x,y,10*k,fl||ch*.9);if(vic!=null)craterAt(vic,70*k,col);stopT=now()+110}
 
   /* ---- AURA de llamas: la silueta se recalcula cada fotograma con ruido, en tres capas (exterior suave → núcleo brillante) ---- */
-  const AURS={aw:[null,1.5],rg:['#ff2a2a',1.3],ego:['#b04dff',1.45],g5:['#ffffff',1.55],emp:['#ff2a3a',1.2],hk:['#ff6a00',1.3],adult:['#ffd23f',1.8],gt:['#3dff9e',1.8],jp:['#ffd23f',1.2],fzg:['#ffd23f',1.6],fzb:['#7a3cc9',1.8],win:[null,.8]};
+  const AURS={aw:[null,1.5],rg:['#ff2a2a',1.3],ego:['#b04dff',1.45],g5:['#ffffff',1.55],emp:['#ff2a3a',1.2],hk:['#ff6a00',1.3],adult:['#ffd23f',1.8],gt:['#3dff9e',1.8],jp:['#ffd23f',1.2],fzg:['#ffd23f',1.6],fzb:['#7a3cc9',1.8],win:[null,.8],
+    frz:['#bfefff',.8],mkc:['#ffd84d',.9],lgd:['#2bff6e',1.25],spc:['#7dffb0',1.35],lgw:['#3dff7a',1.95],swell:['#ff3b3b',1.8]};
   const POW=['aw','rg','ego','g5','emp','hk','adult','gt','jp','fzg','fzb']; // cuando aparece una de estas: estallido de poder
   function auraOf(p){const f=document.getElementById('abf'+p);if(!f)return null;const L=f.classList;if(L.contains('ko')||L.contains('dust')||L.contains('gone'))return null;
     const e=EL(p);let col=e.c,c2=e.c2,lv=.3,dark=null;
@@ -1021,7 +1064,9 @@ const VFX=(()=>{
 // envuelve el 3D: un fallo en un efecto no puede cortar el combate
 // Dibujo de cada luchador en el combate 3D: luchadores/<Nombre>.png o .webp (cuerpo entero, fondo transparente); si no hay, su retrato.
 // ART_V: súbelo cuando sustituyas un dibujo de luchadores/ con el MISMO nombre (caché del navegador).
-const ART_V=2,artOf=n=>{const c=C(n)||{n,e:'?'};return{full:picNames(c).flatMap(k=>['png','webp'].map(x=>'luchadores/'+encodeURIComponent(k)+'.'+x+'?v='+ART_V)),pic:c.img,emoji:c.e}};
+// Con el índice de imágenes (assets.json) solo se piden los dibujos que existen y ART_V ya no hace falta (la huella cambia sola).
+const ART_V=2,artOf=n=>{const c=C(n)||{n,e:'?'},ks=picNames(c).flatMap(k=>['png','webp'].map(x=>k+'.'+x));
+  return{full:ASSETS?ks.map(f=>assetUrl('luchadores',f)).filter(Boolean):ks.map(f=>'luchadores/'+encodeURIComponent(f)+'?v='+ART_V),pic:c.img,emoji:c.e}};
 const safe3=o=>new Proxy(o,{get:(t,k)=>typeof t[k]!=='function'?t[k]:(...a)=>{try{return t[k](...a)}catch(e){console.warn('F3D',k,e);return k==='screen'?{x:0,y:0}:k==='dissolve'}}});
 async function run(tk,script){
   const S0=script||BidEngine.resolveAnime(G);
@@ -1035,7 +1080,7 @@ async function run(tk,script){
   const E=await arenaIn(async ms=>{await sleep(ms);if(tk!==bt)throw 0},abArena(),()=>{
     if(!(window.F3D&&F3D.ok()))return;const ab=$('ab');ab.classList.add('d3');
     try{D3=!!F3D.start($('abst'),{charOf:n=>C(n),artOf,names:[...team[0],...team[1]],arche:VFX.arche,elOf:p=>{const k=cur[p]&&ELN[cur[p].n];return k?{c:ELC[k][0],c2:ELC[k][1]}:null}})}catch(e){console.warn('F3D',e)}
-    if(!D3)ab.classList.remove('d3')});
+    if(!D3)ab.classList.remove('d3')},team);
   const AB=$('ab'),ST=$('abst'),FX=$('abfx'),WD=$('abw');
   ABS=1;AB.style.setProperty('--k',1);
   const F3=D3?safe3(F3D):null,V=D3?F3:VFX; // si una llamada del 3D falla, el combate sigue
@@ -1070,6 +1115,8 @@ async function run(tk,script){
   const sfx=k=>{if(ABS<=2)SND.fx(k)};
   const dmgT=(p,x)=>'-'+hpF(Math.max(1,Math.round(x*HM[p]))),healT=(p,x)=>'+'+hpF(Math.max(1,Math.round(x*HM[p]))); // daño y curas en PS de quien los recibe
   const badge=(p,k,cut)=>{$('abtr'+p).innerHTML=cut?`<span class="trx">${$('abtr'+p).innerHTML}</span>`:trB(k)};
+  const entry=(p,c)=>tmp(`<div class="ab-entry${p?' r':''}" style="--c:var(--p${p+1});--on:var(--on${p+1})"><span class="en-p" style="--h:${c.h}">${spr(c)}</span><span class="en-t"><small>${t('player',p+1)}</small><b>${dnh(c)}</b></span></div>`,1400);
+  const mkk=(a,d)=>{const A=ctr(a,.3),D=ctr(d,.42);tmp(`<i class="ab-mkk" style="left:${Math.min(A.x,D.x)}px;width:${Math.abs(D.x-A.x)}px;top:${(A.y+D.y)/2}px;--o:${a?'right':'left'}"></i>`,1100)}; // Makankosappo: el rayo con su espiral
   const cutin=async(p,c,m)=>{V.charge(p);const el=tmp(`<div class="ab-cut${p?' r':''}" style="--c:var(--p${p+1});--on:var(--on${p+1})"><span class="ci" style="--h:${c.h}">${spr(c)}</span><span class="ct"><small>${dnh(c)}</small><b>${m}</b></span></div>`,1000);sfx('charge');await z(820);return el};
   // cut-in de firma de las habilidades únicas: retrato enorme, banda del color de la habilidad y su nombre
   const sig=async(a,k,name)=>{const c=cur[a];if(!c)return;sfx('sig');V.charge(a,SIGC[k]);
@@ -1104,6 +1151,8 @@ async function run(tk,script){
     else if(h.u==='rumbling'){drop(d,'stomp');await z(520);dmgFx();V.boom(d,'#ffb27a',1.2);sfx('quake');await z(520)}
     else if(h.u==='mugetsu'){tmp('<i class="ab-mug"></i>',1300);sfx('beam');await z(520);dmgFx();flash('#000');sfx('boom');await z(1000)}
     else if(h.u==='wood'){drop(d,'palm');await z(480);dmgFx();crack();V.boom(d,SIGC.wood,1.4);sfx('quake');setTimeout(()=>sfx('boom'),160);await z(800)} // el Buda de Mil Brazos aplasta al rival
+    else if(h.u==='makanko'){mark(a,'mkc',false);lunge(a,1);mkk(a,d);const tw=V.tech(a,'Special Beam Cannon',true,SIGC.makanko,{snd:()=>sfx('hit')});sfx('beam'); // el rayo en espiral lo atraviesa todo
+      if(tw)await race(tw,2200);else{beam(a,true,SIGC.makanko);await z(260)}dmgFx();flash(SIGC.makanko);sfx('boom');await z(900)}
     else{lunge(a,1);beam(a,true,SIGC[h.u]);await z(260);dmgFx();flash(SIGC[h.u]);sfx('boom');await z(950)} // Night Guy
   };
   /* ---- FORMAS DE PEGAR (v3): combo aéreo, agarre, golpe cruzado, bloqueo y ataque definitivo (engine.js las elige; aquí se animan) ---- */
@@ -1156,7 +1205,7 @@ async function run(tk,script){
     const sName=h.s?(TR_T.en[h.s]?trT(h.s,0):C(h.s)?dnh(C(h.s)):h.s):'';
     const L=i=>abF(trT(k,i),{a:An,d:Dn,b:dnh(cur[by]),m:h.m!=null?mvOf(cur[by],h.m):'',s:sName});
     const dmgOn=(p,big)=>{if(h.dmg>0){hurt(p);burst(p,big,col);num(p,dmgT(p,h.dmg),big?'crit':'')}};
-    const line=L(2);if(line&&!['erase','haki','chain','rock','forms'].includes(k))say(line);
+    const line=L(2);if(line&&!['erase','haki','chain','rock','forms','dim','wish'].includes(k))say(line);
     switch(k){
       // ---- compartidos ----
       case 'inf':lunge(by);await z(170);shield(a);num(a,'∞','txt');sfx('whiff');pop(nm,'',col);await z(650);break;
@@ -1164,12 +1213,11 @@ async function run(tk,script){
       case 'req':shield(a);flash('#ffd23f');pop(nm,'','#ffd23f');sfx('awake');num(a,'0','txt');await z(1100);break;
       case 'serious':await sig(a,k);break;
       case 'gate':await sig(a,k);flash('#fff');hurt(d);if(h.dmg)num(d,dmgT(d,h.dmg));if(h.s){badge(d,'',true);num(d,'✕ '+trT(h.s,0),'txt')}sfx('boom');upd();await z(1000);break;
-      case 'toll':pop(nm,'',`var(--p${a+1})`);flash('#fff');hurt(d);if(h.dmg)num(d,dmgT(d,h.dmg));sfx('boom');upd();await z(1000);break;
       case 'domain':await cutin(a,cur[a],nm);stg('dz'+a);sfx('domain');await z(400);break;
       case 'regen':num(a,healT(a,h.heal||0),'heal');sfx('awake');upd();await z(650);break;
       case 'adapt':shield(a);num(a,pops().adapt+(h.lv>1?' ×'+h.lv:''),'txt');sfx('hum');await z(600);break;
       case 'gen':flash('#c4001a');stg('gen');pop(nm,'','#ff3b3b');sfx('charge');await z(1000);stg('gen',false);break;
-      case 'stun':num(a,pops().stun,'txt');sfx('whiff');await z(650);break;
+      case 'stun':num(a,$('abf'+a).classList.contains('frz')?pops().frozen:pops().stun,'txt');sfx('whiff');await z(650);mark(a,'frz',false);break;
       case 'rage':mark(a,'rg');pop(nm,'','#ff3b3b');sfx('awake');shake();await z(900);break;
       case 'sun':await sig(a,k);flash('#ffd23f');break;
       case 'touch':await sig(a,k);stg('god');sfx('awake');await z(1100);stg('god',false);break;
@@ -1240,6 +1288,32 @@ async function run(tk,script){
       case 'gravity':await sig(a,k);stg('hki');shake();crack();hurt(d,true);if(h.dmg)num(d,dmgT(d,h.dmg),'crit');num(d,'−70','txt');sfx('quake');upd();await z(900);stg('hki',false);break;
       case 'command':at(d,.45,'ab-ring','',1100);flash('#d4142e');pop(nm,'',col);num(d,pops().stun,'txt');sfx('haki');await z(950);break;
       case 'wood':await sig(a,k);break;
+      // ---- únicas del top 30 (Broly, Kaguya, Cell, Piccolo, Nanika) ----
+      case 'legend':await sig(a,k);mark(a,'lgd');sfx('hum');break; // su aura crece sola con cada turno (h.lg)
+      case 'wrath':mark(a,'lgd');mark(a,'lgw');await sig(a,'legend',trT('wrath',0));flash(SIGC.legend);shake();setTimeout(shake,240);crack();V.charge(a,SIGC.legend); // la Ira y el Rugido Gigante
+        at(a,.5,'ab-ring lg','',1100);sfx('haki');if(h.heal>0)num(a,healT(a,h.heal),'heal');num(d,pops().stun,'txt');upd();await z(900);break;
+      case 'dim':{const w=h.w||0,[cl,cc]=DIM_C[w]||DIM_C[0]; // Amenominaka: el escenario se convierte en otra dimensión y se queda así
+        if((h.n||1)===1){say(line);await sig(a,k)}else{say(L(3));pop(nm,'',col);sfx('charge');await z(500)}
+        at(a,.45,'ab-vtx','',900);sfx('time');flash(cc);DIM_C.forEach(x=>stg(x[0],false));stg(cl);await z(450);
+        say(abF(trT('dim'+w,2),{a:An,d:Dn}));pop(trT('dim'+w,0),'',cc);
+        if(w===1){mark(d,'frz');num(d,pops().frozen,'txt');sfx('whiff')}
+        else if(w===2){mark(d,'snk');num(d,'−40','txt');sfx('quake');shake()}
+        else{hurt(d,!w);burst(d,!w,cc);if(h.dmg)num(d,dmgT(d,h.dmg),w?'':'crit');if(!w){V.boom(d,cc,1);shake()}sfx(w?'hum':'boom')}
+        upd();await z(850);break}
+      case 'perfect':{lunge(by);await z(170);hurt(a,true);burst(a,true,elC(by)); // el golpe que lo iba a tumbar… y Cell se hincha
+        mark(a,'swell');V.charge(a,'#ff3b3b');sfx('charge');await z(1050);
+        mark(a,'swell',false);flash('#fff');imp();V.nuke(a);shake();sfx('nuke');await z(450);
+        if(h.dmg>0){hurt(by,true);num(by,dmgT(by,h.dmg),'crit')}upd();await z(650);
+        say(L(3));mark(a,'spc');await sig(a,k,trT('superp',0));if(h.heal>0)num(a,healT(a,h.heal),'heal');sfx('awake');upd();break}
+      case 'superp':mark(a,'spc');V.charge(a,SIGC.perfect);pop(nm,'',SIGC.perfect);sfx('awake');await z(700);break;
+      case 'makanko':await sig(a,k);mark(a,'mkc');V.charge(a,SIGC.makanko);sfx('charge');break;
+      case 'wish':{say(line);await sig(a,k); // tres peticiones; cada tarjeta dice si la cumple o se niega
+        const rq=h.rq||[];tmp(`<div class="ab-wish" style="--c:${col}">${rq.map((ok,i)=>`<div class="wq" style="--i:${i}"><small>${abF(abT('wishN'),{n:i+1})}</small><b>${abT('wishQ',rnd(0,11))}</b><em class="${ok?'ok':'no'}">${ok?'✓ '+abT('wishOk'):'✕ '+abT('wishNo')}</em></div>`).join('')}</div>`,rq.length*700+1700);
+        for(let i=0;i<rq.length;i++){await z(i?700:800);sfx(rq[i]?'hit':'whiff');if(rq[i])hurt(d)} // a la vez que sale cada «cumplida / se niega» (CSS: .8 s + .7 s por tarjeta)
+        await z(450);
+        if(h.ko){say(L(3));stg('dark');sfx('heart');await z(800);mark(d,'gone');flash(col);imp();shake();num(d,dmgT(d,h.dmg),'crit');sfx('boom');upd();await z(1100);stg('dark',false)}
+        else{if(h.dmg)num(d,dmgT(d,h.dmg));upd();await z(400)}
+        break}
       case 'femto':stg('ecl');V.charge(a,'#ff1f1f');pop(nm,'','#ff1f1f');sfx('awake');await z(700);break;
       case 'dnote':note(d);sfx('write');await z(2100);mark(d,'dn');break;
       case 'heart':stg('dark');ecg();sfx('heart');await z(1750);mark(d,'dn',false);hurt(d);num(d,'♥','crit');flash('#ff2a3a');upd();await z(800);stg('dark',false);break;
@@ -1255,17 +1329,20 @@ async function run(tk,script){
       const fc=$('abfc'+p);fc.className='ab-face';fc.dataset.n=c.n;fc.style.setProperty('--h',c.h);fc.innerHTML=spr(c);
       f.className='ab-f a'+p;f.style.setProperty('--lv','');re(f,'in');V.enter(p);setB(p,hpN[p],e.e==null?1:e.e,true);$('abs'+p).innerHTML=stT(c,e.st);roster(p);
       if(team[p].length>1&&e.k===team[p].length-1)com(abF(comT('last'),{a:dnh(c),p:t('player',p+1)}));
+      if(dno>0)entry(p,c); // a mitad de combate: cortinilla con el que entra
       await say(t('sends',p+1,dnh(c)),1150);
     }else if(e.t==='duel'){
       const A=C(e.a),B=C(e.b);$('abdn').textContent=++dno;
       STAGE_FX.forEach(c=>stg(c,false));[0,1].forEach(p=>{mark(p,'win',false);if(cur[p])$('abtr'+p).innerHTML=trBadge(cur[p])});
-      tmp(`<div class="ab-vs"><div class="vs-s l"><b>${dnh(A)}</b></div><b class="vs-x">${t('vs')}</b><div class="vs-s r"><b>${dnh(B)}</b></div><small class="vs-n">${abT('duel')} ${dno}</small></div>`,1700);
+      const vsS=(c,s)=>`<div class="vs-s ${s}"><span class="vs-p" style="--h:${c.h}">${spr(c)}</span><span class="vs-t"><b>${dnh(c)}</b>${c.tr?`<small>${UNQ.has(c.tr)?'★':'✦'} ${trT(c.tr,0)}</small>`:''}</span></div>`;
+      tmp(`<div class="ab-vs">${vsS(A,'l')}<b class="vs-x">${t('vs')}</b>${vsS(B,'r')}<small class="vs-n">${abT('duel')} ${dno}</small><b class="vs-go">${abT('go')}</b></div>`,1700);
       sfx('charge');
       const gp=A.pw-B.pw;if(Math.abs(gp)>=250){const s=gp>0?[A,B]:[B,A];com(abF(comT('gap')[dno%2],{a:dnh(s[0]),b:dnh(s[1])}))}else if(Math.abs(gp)<=40)com(comT('even'));
       combo={a:-1,n:0};behind=[0,0];
       await say(`<b>${dnh(A)}</b> ${t('vs')} <b>${dnh(B)}</b>`,1650);
       for(const h of e.hits){
         const a=h.a,d=1-a,An=dnh(cur[a]),Dn=dnh(cur[d]),prev=[...hpN],v=h.v||0;
+        if(h.lg)for(const p of [0,1])if(h.lg[p]){const f=$('abf'+p);f.style.setProperty('--lg',h.lg[p]);f.classList.add('lgd')} // Broly: el aura crece con su poder
         const upd=()=>{hpN=[h.hp[0],h.hp[1]];setB(0,h.hp[0],h.en&&h.en[0]);setB(1,h.hp[1],h.en&&h.en[1])};
         const dm=p=>h.dmg!=null?h.dmg:Math.max(0,prev[p]-h.hp[p]);
         const tg=h.k==='clash'?1-(h.w==null?a:h.w):d,lethal=['hit','crit','ctr','sp','spc','clash'].includes(h.k)&&h.hp[tg]<=0&&prev[tg]>0;
@@ -1315,7 +1392,7 @@ async function run(tk,script){
           await z(260);cl.remove();tug.classList.add('end');V.clashEnd(l);V.knock(l,lethal?2:1);hurt(l,true);burst(l,true,elC(w));shake();zoom(l);imp();if(!D3)flash(elC(w));if(h.dmg>0)num(l,dmgT(l,dm(l)),'crit');sfx('boom');upd();
           await say(abF(abT('clashWin'),{w:dnh(cur[w])}),lethal?1100:900);
         }else if(h.k==='awake'){
-          say(abF(abT('awake'),{a:An}));mark(a,'aw');flash(`var(--p${a+1})`); // VFX detecta la clase 'aw' y hace estallar el aurapop(abT('awakePop'),'',`var(--p${a+1})`);sfx('awake');
+          say(abF(abT('awake'),{a:An}));mark(a,'aw');flash(`var(--p${a+1})`);pop(abT('awakePop'),'',`var(--p${a+1})`);sfx('awake'); // VFX detecta la clase 'aw' y hace estallar el aura
           if(h.hp[a]>prev[a])num(a,healT(a,h.hp[a]-prev[a]),'heal');upd();await z(1250);
         }else if(h.k==='tr')await trait(h,a,d,An,Dn,upd);
         else{upd();await z(300)}
@@ -1331,7 +1408,7 @@ async function run(tk,script){
       $('ablog').insertAdjacentHTML('beforeend',`<div><i>${dno}.</i>${abF(abT('dkoLog'),{0:dnh(C(e.a)),1:dnh(C(e.b))})}</div>`);
       await say(abF(abT('dkoLog'),{0:dnh(C(e.a)),1:dnh(C(e.b))}),1500);
     }else if(e.t==='stands'){
-      [0,1].forEach(p=>$('abf'+p).classList.remove('aw','rg','fzg','fzb','sick'));if(e.e!=null)setB(e.p,null,e.e);mark(e.p,'win');
+      [0,1].forEach(p=>$('abf'+p).classList.remove('aw','rg','fzg','fzb','sick','lgd','lgw','frz','snk','mkc','swell'));if(e.e!=null)setB(e.p,null,e.e);mark(e.p,'win');
       const W=C(e.n);let cm='';
       if(e.pct>=100)cm='flawless';else if(lastL&&lastL.pw-W.pw>=120)cm='upset';else if(behind[e.p]>=.35)cm='comeback';else if(e.pct<=10)cm='close';
       if(cm)com(abF(comT(cm),{a:dnh(W)}));
@@ -1339,6 +1416,8 @@ async function run(tk,script){
       await say(t('stands',dnh(W),hpF(e.hp!=null?e.hp:Math.ceil(e.pct/100*HM[e.p]))+'/'+hpF(e.hm||HM[e.p])),1300);
     }else if(e.t==='end'){
       await say(e.w<0?t('tie'):t('wins',e.w+1),200);
+      // victoria: rótulo enorme con el color del ganador antes de los resultados
+      tmp(`<div class="ab-win${e.w<0?' tie':''}" style="--c:${e.w<0?'#ffffff':`var(--p${e.w+1})`}"><i class="aw-r"></i><b>${abT(e.w<0?'draw':'victory')}</b><small>${e.w<0?t('tie'):t('winsH',e.w+1)}</small></div>`,2500);sfx(e.w<0?'ko':'sig');await z(1900);
       const sv=(e.sv||[]).map(s=>{const c=C(s.n);return `<span class="ab-svc"><i class="ab-th" data-n="${s.n}" style="--h:${c.h}">${spr(c)}</i><b>${dnh(c)}</b><small>${hpF(Math.max(1,Math.ceil(s.f*(s.hm||BidEngine.hpMax(BidEngine.stats(c))))))} ${u('ps')}</small></span>`}).join('');
       const mv=e.mvp&&C(e.mvp.n)?`<div class="ab-mvp" style="--c:var(--p${e.mvp.p+1})"><em>${abT('mvp')}</em><i class="ab-th" data-n="${e.mvp.n}" style="--h:${C(e.mvp.n).h}">${spr(C(e.mvp.n))}</i><span><b>${dnh(C(e.mvp.n))}</b><small>${t('player',e.mvp.p+1)} · ${e.mvp.ko===1?abT('kos1'):abF(abT('kos'),{0:e.mvp.ko})}</small></span></div>`:'';
       E.insertAdjacentHTML('beforeend',`<div class="res ab-res"${e.w>=0?` style="--c:var(--p${e.w+1})"`:''}><h2>${e.w<0?t('tie'):t('winsH',e.w+1)}</h2><p class="ab-note"></p><div class="ab-sv">${sv||`<small>${t('nobody')}</small>`}</div>${mv}<button onclick="again()">${t('again')}</button></div>`);
@@ -1689,7 +1768,17 @@ const jk=q=>`https://api.jikan.moe/v4/characters?q=${encodeURIComponent(q)}&orde
 const PIC_V=2,LOC_EXT=['jpg','png','webp','jpeg'],ALT={Frieza:['Freezer'],'Grand Priest':['Gran Sacerdote','Daishinkan'],Truth:['La Verdad'],Father:['Padre'],Whitebeard:['Barbablanca','Edward Newgate'],'Sung Jin-Woo':['Jinwoo','Sung Jinwoo']};
 const tryLoad=src=>new Promise(ok=>{const im=new Image();im.onload=()=>ok(src);im.onerror=()=>ok(0);im.src=src});
 const picNames=c=>[...new Set([c.n,LANGS.es&&LANGS.es.names&&LANGS.es.names[c.n],LANGS.en&&LANGS.en.names&&LANGS.en.names[c.n],...(ALT[c.n]||[])].filter(Boolean))];
-async function localImg(c){const ufc=c.kind==='ufc'||c.kind==='futbol',pre=c.kind==='futbol'?'fut-':c.kind==='ufc'?'ufc-':'',v=(ufc?[c.n]:picNames(c)).flatMap(n=>(ufc?['jpg']:LOC_EXT).map(x=>'pics/'+pre+encodeURIComponent(n)+'.'+x+'?v='+PIC_V));return (await Promise.all(v.map(tryLoad))).find(Boolean)}
+/* ÍNDICE DE IMÁGENES del servidor (assets.json, server/server.js): qué fotos (pics/), dibujos (luchadores/) y fondos (bg/) existen y la
+   huella de cada una. Con él no se prueba nada a ciegas ni se descarga nada por adelantado: cada imagen se pide cuando se ve, una vez,
+   con ?v=<huella> (cambia sola si se sustituye el archivo). Sin él (web abierta como archivo o en un hosting estático) se prueban las
+   extensiones como siempre. Los nombres se buscan sin distinguir mayúsculas (como en Windows). */
+let ASSETS=null;
+const assetsReady=(typeof fetch==='function'?fetch('assets.json',{cache:'no-cache'}).then(r=>r&&r.ok?r.json():null).catch(()=>null):Promise.resolve(null))
+  .then(j=>{if(j&&typeof j==='object'&&j.pics){const o={};for(const d in j){const m={};for(const f in j[d])m[f.toLowerCase()]=[f,j[d][f]];o[d]=m}ASSETS=o}return ASSETS}).catch(()=>null);
+const assetUrl=(d,f)=>{const m=ASSETS&&ASSETS[d],e=m&&m[String(f).toLowerCase()];return e?d+'/'+encodeURIComponent(e[0])+'?v='+e[1]:null};
+async function localImg(c){const ufc=c.kind==='ufc'||c.kind==='futbol',pre=c.kind==='futbol'?'fut-':c.kind==='ufc'?'ufc-':'',ns=ufc?[c.n]:picNames(c),xs=ufc?['jpg']:LOC_EXT;
+  if(await assetsReady){for(const n of ns)for(const x of xs){const s=assetUrl('pics',pre+n+'.'+x);if(s)return s}return 0} // con el índice: sin probar a ciegas
+  const v=ns.flatMap(n=>xs.map(x=>'pics/'+pre+encodeURIComponent(n)+'.'+x+'?v='+PIC_V));return (await Promise.all(v.map(tryLoad))).find(Boolean)}
 let localDone=Promise.resolve();
 function scanLocal(){
   POOLS.anime.forEach(c=>{if(!c.img&&IMGC[c.n])c.img=IMGC[c.n]}); // caché de internet: al instante
@@ -1767,7 +1856,8 @@ document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IM
 /* ---------- FONDOS: escena animada por defecto; si existe bg/anime.gif|mp4|webm|webp|jpg|png (idem ufc y futbol) se usa en su lugar ---------- */
 const BGX=['mp4','webm','gif','webp','jpg','png'];
 const probeVid=s=>new Promise(ok=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>ok(s);v.onerror=()=>ok(0);v.src=s;setTimeout(()=>ok(0),2500)});
-async function bgFile(n){return (await Promise.all(BGX.map(x=>(x==='mp4'||x==='webm'?probeVid:tryLoad)('bg/'+n+'.'+x)))).find(Boolean)}
+async function bgFile(n){if(await assetsReady){for(const x of BGX){const s=assetUrl('bg',n+'.'+x);if(s)return s}return 0}
+  return (await Promise.all(BGX.map(x=>(x==='mp4'||x==='webm'?probeVid:tryLoad)('bg/'+n+'.'+x)))).find(Boolean)}
 async function paintBg(el,n){
   const s=await bgFile(n);if(!s)return;
   el.querySelectorAll('.media').forEach(m=>m.remove());
@@ -1820,7 +1910,8 @@ document.querySelectorAll('.fx-anime,.fx-ufc,.fx-foot').forEach(e=>{initFx(e);pa
   const h=document.querySelector('h1.brandimg'),im=h&&h.querySelector('.logoimg');if(!im)return;
   const cands=names=>['pics/','fotos/'].flatMap(d=>names.flatMap(n=>['png','webp','svg','png.png'].map(x=>d+n+'.'+x)));
   const probe=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(src);i.onerror=()=>r(0);i.src=src});
-  const first=async list=>{for(let i=0;i<list.length;i+=4){const r=(await Promise.all(list.slice(i,i+4).map(probe))).find(Boolean);if(r)return r}return 0};
+  const first=async list=>{if(await assetsReady){for(const s of list){const i=s.indexOf('/'),u=assetUrl(s.slice(0,i),s.slice(i+1));if(u)return u}return 0}
+    for(let i=0;i<list.length;i+=4){const r=(await Promise.all(list.slice(i,i+4).map(probe))).find(Boolean);if(r)return r}return 0};
   first(cands(['LogoBidVerse','logo-light','Logo-light','logo','Logo','BidverseLogo'])).then(s=>{
     if(!s){console.warn('BidVerse: no encuentro el logo. Pon pics/logo.png junto a index.html.');im.outerHTML='<span class="wordmark">BidVerse</span>';return} // solo se cambia la imagen: el enlace al inicio se queda
     im.src=s;

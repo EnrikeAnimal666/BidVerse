@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '2026-11-30a';
+  const VERSION = '2026-12-01a';
   const CFG = { anime: { start: 20 }, ufc: { start: 40 }, futbol: { start: 100 } }, MAXC = 3, SECS = 10;
   // Fútbol: se subasta por posiciones (porteros, defensas, medios, delanteros), igual que la UFC por categorías.
   // Antes de pujar cada jugador elige su formación (FORMS) y eso fija cuántos necesita de cada posición: con un 5-3-2 puja por 5 defensas,
@@ -307,7 +307,6 @@
        ui      Intocable: el rival falla un 18 % más
        req     Requiem: anula el primer golpe que le dejaría K.O. y el rival no puede despertar
        serious Golpe serio: tras recibir 3 golpes, su siguiente ataque quita al menos un 55 % de vida (atraviesa el Infinito)
-       toll    Peaje: al empezar el duelo el rival pierde un 40 % de ki y un 10 % de vida
        domain  Expansión de dominio: 1 vez por duelo (gasta 50 % de ki): sus 4 siguientes ataques no fallan y hacen un 40 % más
        regen   Regeneración: por debajo del 60 % de vida se cura un 7 % al actuar (hasta 4 veces por duelo)
        adapt   Adaptación: cada golpe que recibe le hace un 10 % menos de daño (hasta 4 veces)
@@ -370,13 +369,28 @@
                  parte de su cuerpo (−160 a todo). Así nadie por debajo de los dioses le gana salvo de rebote
        dnote     Light Yagami: antes que nadie escribe el nombre del rival; el rival lo mata de un golpe (es un simple humano) y
                  40 s después muere de un ataque al corazón. Caen los dos siempre: nada lo para, ni God, ni robarlo ni anularlo.
+       legend    Broly: Súper Saiyan Legendario. Su poder no tiene techo: +12 a todo en cada uno de sus turnos (hasta 8 veces). 1 vez por
+                 duelo, por debajo del 45 %, la Ira: a plena potencia (+60 más, se cura un 12 %) y el Rugido Gigante deja al rival 1 turno sin actuar.
+                 El nivel de su poder va en cada golpe del guion (lg) para que el aura crezca
+       dim       Kaguya: Amenominaka. En su 1.er turno y cada 3 (hasta 3 veces por duelo) arrastra el combate a una de sus dimensiones, nunca
+                 la misma dos veces seguidas: lava (−9 %) · hielo (el rival pierde 1 turno) · desierto (−40 a todo) · océano de ácido (−30 % de ki y −5 %)
+       perfect   Cell: células de namekiano (se regenera como la Regeneración) y, 1 vez por combate, un golpe que lo iba a tumbar le hace
+                 autodestruirse: la explosión le quita un 10 % al rival (sin rematarlo) y Cell renace de su núcleo con un 12 % de vida como
+                 Super Perfect Cell (+40 a todo el resto del combate, también en los duelos siguientes: el zenkai de sus células saiyan).
+                 Calibrado: ~60 % contra rivales de su nivel (antes, con la Regeneración sola, ~40 %)
+       makanko   Piccolo: se regenera como un namekiano y carga el Makankosappo desde el principio del duelo: en su 3.er turno lo dispara.
+                 El rayo lo atraviesa todo (no se esquiva, ni lo para el Infinito ni una ilusión): 30 %+
+       wish      Nanika: al empezar cada duelo le hace 3 peticiones al rival. Cada una que cumple le cuesta un 15 % de ki y un 5 % de vida;
+                 si se niega a las tres (42 % cada una), muere al instante
      Todo sale en el guion como golpes { k:'tr', tr:<clave>, a:<dueño> } para animarlo. */
-  const TR = { INF: 2, TS: 2, UI: .18, TOLLE: .4, TOLLH: .1, DOMC: .5, DOMN: 4, DOMX: 1.4, RGHP: .6, RG: .07, RGN: 4, AD: .1, ADN: 4, GEN: 2, RAGEHP: .4, RAGEX: 1.3, SUNN: 4, SUNX: 1.5, SER: 3, SERX: .55,
+  const TR = { INF: 2, TS: 2, UI: .18, DOMC: .5, DOMN: 4, DOMX: 1.4, RGHP: .6, RG: .07, RGN: 4, AD: .1, ADN: 4, GEN: 2, RAGEHP: .4, RAGEX: 1.3, SUNN: 4, SUNX: 1.5, SER: 3, SERX: .55,
     ULTRA: .22, EGO: 22, EGON: 6, HAKAI: .35, ERASE: .5, RWD: .15, CPN: 2, CLN: 3, CLX: .6, BURN: .04, BURNN: 8, AMX: 1.35, MET: 2, GATEHP: .35, G5HP: .5, G5B: 70, G5H: .25, G5A: .12,
     ASC: .15, ASX: 2.4, QK: .5, HAKI: 200, MUGHP: .3, MUGB: 90, KYO: 2, SLASH: .05, BF: .15, BFU: .1, BFX: 2.5, JP: .12, JPN: 4, RBHP: .4, RBN: 3, ACK: 800, ACKX: .8,
     GONHP: .3, GONB: 220, GONN: 3, GONP: 150, ROSE: .5, EMB: 90, EMH: .03, HKN: 3, ANTI: .6, ZWN: 1, MIH: .6, ECL: .8, ECLB: 100, GATEE: .4, GATEH: .2, GATEB: 160, GOD: 1000, GS: 1, SHAD: 2, SHADN: 5, FC: .4,
     ECLHP: .3, ECLD: .1, SJH: .15, SJN: 2, SJHI: .6, SJLO: .25, SUPM: .3, LUX: 3, FZ1: .7, FZB1: 50, FZ2: .4, FZB2: 80, FZH: .1, GDN: 2, GDH: .06, PH: .25,
-    CBR: .2, CAI: .12, CPAP: 2, CHBE: .5, CHBH: .08, SICK: .04, SICKN: 6, GRAV: 70, GRAVH: .08, CMDS: 1, CMDB: 80, WDHP: .5, WDX: .4 };
+    CBR: .2, CAI: .12, CPAP: 2, CHBE: .5, CHBH: .08, SICK: .04, SICKN: 6, GRAV: 70, GRAVH: .08, CMDS: 1, CMDB: 80, WDHP: .5, WDX: .4,
+    LGB: 12, LGN: 8, LGHP: .45, LGW: 60, LGH: .12, DMN: 3, DME: 3, DML: .09, DMS: 40, DMA: .3, DMAH: .05,
+    SPCH: .12, SPCB: 40, SPCX: .1, MKN: 3, MKX: .3, MKF: 2, WRQ: 3, WRF: .42, WRE: .15, WRH: .05 };
   const TROUPE = ['Chrollo Lucilfer', 'Uvogin', 'Feitan', 'Phinks', 'Nobunaga', 'Franklin', 'Machi', 'Shalnark', 'Pakunoda', 'Shizuku', 'Bonolenov', 'Kortopi', 'Kalluto']; // Brigada Fantasma (Kurapika)
   function duel(rng, A, B) {
     const fm = [0, 1].map(() => (rng() - .5) * 2 * AN.FORM), F = [A, B];
@@ -385,7 +399,8 @@
     const tr = F.map(c => c.tr || ''), has = (i, k) => tr[i] === k, pwOf = i => F[i].pw || 0;
     const X = [{}, {}], used = [{}, {}], dom = [0, 0], stun = [0, 0], acts = [0, 0], taken = [0, 0], inf = [0, 0];
     const S = (i, k) => base[i][k] + bo[i];
-    const rec = o => { hits.push(Object.assign(o, { hp: hp.map(x => +x.toFixed(4)), en: en.map(x => +x.toFixed(3)) }, dom[0] || dom[1] ? { dz: [...dom] } : null)); return o; };
+    const rec = o => { hits.push(Object.assign(o, { hp: hp.map(x => +x.toFixed(4)), en: en.map(x => +x.toFixed(3)) }, dom[0] || dom[1] ? { dz: [...dom] } : null,
+      X[0].lg || X[1].lg ? { lg: [X[0].lg || 0, X[1].lg || 0] } : null)); return o; }; // lg: lo que ha crecido Broly (para su aura)
     const pA = () => {
       let p = clamp(1 / (1 + Math.pow(10, -ex(S(0, 'SPD') - S(1, 'SPD')) * AN.K1 / AN.KS)), .2, .8);
       if (has(0, 'heaven')) p = Math.max(p, TR.MIH); if (has(1, 'heaven')) p = Math.min(p, 1 - TR.MIH); // Made in Heaven
@@ -401,15 +416,22 @@
       X[d].ebr = hurt(1 - d, Math.max(0, Math.min(hp[1 - d] - .02, TR.ECLD)));
     };
     const eclTag = d => ({ heal: +X[d].eh.toFixed(4), dmg: +X[d].ebr.toFixed(4) });
+    // Cell: el golpe que lo iba a tumbar le hace autodestruirse. La explosión hiere al rival y él renace de su núcleo (Super Perfect)
+    const selfDestruct = d => {
+      X[d].spc = 1; const h0 = hp[d]; hp[d] = TR.SPCH; bo[d] += TR.SPCB; // del cuerpo solo queda el núcleo
+      X[d].sph = hp[d] - h0; X[d].spx = hurt(1 - d, Math.max(0, Math.min(hp[1 - d] - .02, TR.SPCX)));     // la explosión no remata
+    };
     // ¿Algo anula este golpe? Devuelve la clave del rasgo que lo para (y lo gasta), o ''
     const guard = (d, x) => {
       if (X[d].jp > 0) { X[d].jp--; return 'jpheal'; }                                                                                 // Jackpot: regeneración instantánea
       if (has(d, 'req') && !used[d].req && x >= hp[d]) { used[d].req = 1; return 'req'; }                                              // Requiem
       if (has(d, 'rewind') && !used[d].rw && x >= TR.RWD) { used[d].rw = 1; stun[1 - d] = Math.max(stun[1 - d], 1); return 'rewind'; } // Whis
       if (canEcl(d) && x >= hp[d]) { eclipse(d); return 'eclipse'; } // Griffith: en vez de caer, renace como Femto
+      if (has(d, 'perfect') && !F[d].spc && !X[d].spc && x >= hp[d]) { selfDestruct(d); return 'perfect'; } // Cell: autodestrucción
       return '';
     };
-    const block = (d, g, a) => rec(Object.assign({ a: d, k: 'tr', tr: g, by: a }, g === 'eclipse' ? eclTag(d) : null));
+    const block = (d, g, a) => rec(Object.assign({ a: d, k: 'tr', tr: g, by: a }, g === 'eclipse' ? eclTag(d) : null,
+      g === 'perfect' ? { heal: +X[d].sph.toFixed(4), dmg: +X[d].spx.toFixed(4) } : null));
     const boost = (a, d) => (dom[a] > 0 ? TR.DOMX : 1) * (has(a, 'sun') && acts[a] <= TR.SUNN ? TR.SUNX : 1) * (has(a, 'rage') && hp[a] < TR.RAGEHP ? TR.RAGEX : 1)
       * (has(d, 'adapt') ? 1 - TR.AD * (X[d].ad || 0) : 1) * (has(a, 'ackerman') ? 1 + clamp((pwOf(d) - pwOf(a)) / TR.ACK, 0, TR.ACKX) : 1);
     const took = (d, v) => {
@@ -434,12 +456,14 @@
       const v = hurt(d, x); rec(Object.assign({ a, k: 'tr', tr: key, dmg: +v.toFixed(4) }, tag)); took(d, v); awaken(d); return v;
     };
     const ult = (a, x, tag) => { // golpe definitivo de un rasgo: no se puede esquivar y atraviesa el Infinito
+      if (hp[a] <= 0) return 0; // ya ha caído (la explosión de Cell…): no sigue golpeando
       const d = 1 - a; x = Math.min(1, x);
       const g = guard(d, x); if (g) { block(d, g, a); return 0; }
       const v = hurt(d, x); rec(Object.assign({ a, k: 'spc', crit: true, dmg: +v.toFixed(4), v: 0 }, tag)); took(d, v); awaken(d); return v;
     };
     const strike = (a, kind, tag, mlt = 1, P) => { // kind: 'hit' | 'sp' | 'ctr' · P: poder a usar si no es el de siempre
       const d = 1 - a, sp = kind === 'sp', ctr = kind === 'ctr';
+      if (hp[a] <= 0) return null; // ya ha caído (la copia de Garou, la explosión de Cell…): no sigue golpeando
       if (inf[d] > 0) { inf[d]--; rec(Object.assign({ a: d, k: 'tr', tr: 'inf', by: a }, tag)); return null; }
       if (has(d, 'phase') && !(tag && tag.ul) && rng() < TR.PH) { rec({ a: d, k: 'tr', tr: 'phase', by: a }); return null; } // Kamui de Obito: le atraviesa
       const crit = !(tag && tag.bk) && rng() < .06 + clamp(S(a, 'TEC'), 0, 1000) / 1000 * .1 + (has(a, 'asura') ? TR.ASC : 0); // un golpe bloqueado nunca es crítico
@@ -464,6 +488,16 @@
       }
       return r;
     };
+    const dimension = a => { // Kaguya: Amenominaka, arrastra el combate a otra de sus dimensiones (nunca la misma dos veces seguidas)
+      const d = 1 - a; X[a].dm = (X[a].dm || 0) + 1;
+      let w = rndi(rng, 0, 3); if (w === X[a].dw) w = (w + 1 + rndi(rng, 0, 2)) % 4; X[a].dw = w;
+      const o = { a, k: 'tr', tr: 'dim', w, n: X[a].dm };
+      if (w === 0) o.dmg = +hurt(d, Math.max(0, Math.min(hp[d] - .02, TR.DML))).toFixed(4);                                  // lava
+      else if (w === 1) stun[d] = Math.max(stun[d], 1);                                                                      // hielo: congelado
+      else if (w === 2) bo[d] -= TR.DMS;                                                                                      // desierto: la arena lo traga
+      else { en[d] = Math.max(0, en[d] - TR.DMA); o.dmg = +hurt(d, Math.max(0, Math.min(hp[d] - .02, TR.DMAH))).toFixed(4); } // océano de ácido
+      rec(o);
+    };
     const clone = a => { if (X[a].cl > 0 && hp[0] > 0 && hp[1] > 0) { X[a].cl--; strike(a, 'hit', { cl: 1 }, TR.CLX); } }; // Naruto: el clon también golpea
     const turn = a => {
       const d = 1 - a;
@@ -476,8 +510,10 @@
       en[a] = Math.min(1, en[a] + AN.REGEN);
       if (X[a].emp) hp[a] = Math.max(.01, hp[a] - TR.EMH); // Emperor Time: cada turno le cuesta vida
       if (X[a].gon > 0 && --X[a].gon === 0) { bo[a] -= TR.GONB + TR.GONP; rec({ a, k: 'tr', tr: 'spent' }); } // Gon adulto: se consume
+      if (has(a, 'legend') && (X[a].lg || 0) < TR.LGN) { X[a].lg = (X[a].lg || 0) + 1; bo[a] += TR.LGB; } // Broly: su poder no tiene techo
+      if (has(a, 'dim') && (X[a].dm || 0) < TR.DMN && (acts[a] - 1) % TR.DME === 0) dimension(a); // Kaguya: turnos 1, 4 y 7
       // rasgos que se activan al empezar su turno
-      if ((has(a, 'regen') || has(a, 'wood')) && hp[a] < TR.RGHP && (X[a].rg || 0) < TR.RGN) { X[a].rg = (X[a].rg || 0) + 1; hp[a] = Math.min(1, hp[a] + TR.RG); rec({ a, k: 'tr', tr: 'regen', heal: TR.RG }); }
+      if ((has(a, 'regen') || has(a, 'wood') || has(a, 'perfect') || has(a, 'makanko')) && hp[a] < TR.RGHP && (X[a].rg || 0) < TR.RGN) { X[a].rg = (X[a].rg || 0) + 1; hp[a] = Math.min(1, hp[a] + TR.RG); rec({ a, k: 'tr', tr: 'regen', heal: TR.RG }); }
       if (has(a, 'arise') && (X[a].sh || 0) < TR.SJN && hp[a] < TR.SJHI) { // Sung Jin-Woo: se cura… salvo que esté demasiado tocado
         if (hp[a] >= TR.SJLO) { X[a].sh = (X[a].sh || 0) + 1; const h0 = hp[a]; hp[a] = Math.min(1, hp[a] + TR.SJH); rec({ a, k: 'tr', tr: 'sheal', heal: +(hp[a] - h0).toFixed(4) }); }
         else if (!X[a].nh) { X[a].nh = 1; rec({ a, k: 'tr', tr: 'noheal' }); }
@@ -495,6 +531,11 @@
         used[a].tk = 1; stun[d] = TR.GEN; en[d] = Math.max(0, en[d] - .3);
         const v = hurt(d, Math.max(0, Math.min(hp[d] - .02, .12))); rec({ a, k: 'tr', tr: 'tsukuyomi', dmg: +v.toFixed(4) }); return;
       }
+      if (has(a, 'legend') && !used[a].lgw && hp[a] < TR.LGHP) { // Broly: la Ira. Súper Saiyan Legendario a plena potencia y el Rugido Gigante (no pierde el turno)
+        used[a].lgw = 1; bo[a] += TR.LGW; const h0 = hp[a]; hp[a] = Math.min(1, hp[a] + TR.LGH); stun[d] = Math.max(stun[d], 1);
+        rec({ a, k: 'tr', tr: 'wrath', heal: +(hp[a] - h0).toFixed(4) });
+      }
+      if (has(a, 'makanko') && !used[a].mk && acts[a] >= TR.MKN) { used[a].mk = 1; ult(a, Math.max(TR.MKX, fx(a, d, TR.MKF)), { u: 'makanko' }); return; } // Piccolo: el Makankosappo cargado
       if (has(a, 'hakai') && !used[a].hk && hp[d] < TR.HAKAI) { used[a].hk = 1; rec({ a, k: 'tr', tr: 'hakai' }); if (ult(a, hp[d], { u: 'hakai' }) && hp[d] <= 0) X[d].gone = 1; return; }
       if (has(a, 'gates') && !used[a].gt && hp[a] < TR.GATEHP) { used[a].gt = 1; hp[a] = Math.max(.01, hp[a] * .4); rec({ a, k: 'tr', tr: 'gates' }); ult(a, Math.max(.6, fx(a, d, 3, 'STR')), { u: 'gates' }); return; }
       if (has(a, 'mugetsu') && !used[a].mg && hp[a] < TR.MUGHP) { used[a].mg = 1; rec({ a, k: 'tr', tr: 'mugetsu' }); ult(a, Math.max(.65, fx(a, d, 3)), { u: 'mugetsu' }); en[a] = 0; bo[a] -= TR.MUGB; return; }
@@ -575,7 +616,7 @@
         if (g) { rec({ a: i, k: 'tr', tr: 'rose', dmg: 0 }); block(1 - i, g, i); }
         else { const v = hurt(1 - i, TR.ROSE); rec({ a: i, k: 'tr', tr: 'rose', dmg: +v.toFixed(4) }); }
       }
-      return { w: hp[0] > 0 ? 0 : hp[1] > 0 ? 1 : -1, hp, hits, en, aw, dmg, fem: X.map(x => !!x.fem) }; // w = -1: caen los dos
+      return { w: hp[0] > 0 ? 0 : hp[1] > 0 ? 1 : -1, hp, hits, en, aw, dmg, fem: X.map(x => !!x.fem), spc: X.map(x => !!x.spc) }; // w = -1: caen los dos
     };
     const KO = () => hp[0] <= 0 || hp[1] <= 0;
     // DEATH NOTE: antes que nada (ni God llega a tiempo, y no se puede robar ni anular). Light escribe el nombre, el rival lo mata
@@ -598,6 +639,7 @@
       return end();
     }
     for (const i of [0, 1]) if (F[i].fem) { bo[i] += TR.ECLB; rec({ a: i, k: 'tr', tr: 'femto' }); } // Griffith sigue siendo Femto
+    for (const i of [0, 1]) if (F[i].spc) { bo[i] += TR.SPCB; rec({ a: i, k: 'tr', tr: 'superp' }); } // Cell sigue siendo Super Perfect
     // LA PUERTA DE LA VERDAD (Truth): antes que nada, es un dios. A los que no son dioses supremos les quita la habilidad y el despertar
     for (const i of [0, 1]) {
       const o = 1 - i; if (!has(i, 'gate') || KO()) continue;
@@ -631,7 +673,15 @@
     if (KO()) return end();
     for (const i of [0, 1]) { // el resto de rasgos que se activan al empezar el duelo
       const o = 1 - i; if (KO()) break;
-      if (has(i, 'toll')) { en[o] = Math.max(0, en[o] - TR.TOLLE); const v = hurt(o, Math.max(0, Math.min(hp[o] - .02, TR.TOLLH))); rec({ a: i, k: 'tr', tr: 'toll', dmg: +v.toFixed(4) }); }
+      if (has(i, 'wish')) { // Nanika: tres peticiones. Cada una que cumple le cuesta ki y vida; si se niega a las tres, muere
+        const rq = []; let pay = 0;
+        for (let j = 0; j < TR.WRQ; j++) { const ok = rng() >= TR.WRF; rq.push(ok ? 1 : 0); if (ok) { pay++; en[o] = Math.max(0, en[o] - TR.WRE); } }
+        if (!pay) { X[o].gone = 1; const v = hurt(o, hp[o]); rec({ a: i, k: 'tr', tr: 'wish', rq, ko: 1, dmg: +v.toFixed(4) }); }
+        else { const v = hurt(o, Math.max(0, Math.min(hp[o] - .02, TR.WRH * pay))); rec({ a: i, k: 'tr', tr: 'wish', rq, dmg: +v.toFixed(4) }); }
+        if (KO()) break;
+      }
+      if (has(i, 'legend')) rec({ a: i, k: 'tr', tr: 'legend' });   // Broly: su poder empieza a subir
+      if (has(i, 'makanko')) rec({ a: i, k: 'tr', tr: 'makanko' }); // Piccolo se lleva dos dedos a la frente y empieza a cargar
       if (has(i, 'sun')) rec({ a: i, k: 'tr', tr: 'sun' });
       if (has(i, 'heaven')) rec({ a: i, k: 'tr', tr: 'heaven' });
       if (has(i, 'kyoka')) { X[o].ill = TR.KYO; rec({ a: i, k: 'tr', tr: 'kyoka' }); }
@@ -683,7 +733,7 @@
 
   // Combate final de anime: devuelve el guion completo (eventos) para animarlo. Solo lleva nombres, vida, ki y estadísticas.
   function resolveAnime(g) {
-    const rng = g.rng, T = g.P.map(p => p.c.map(c => { const st = stats(c); return { n: c.n, pw: c.pw, tr: c.tr || '', am: (c.mv || []).findIndex(m => /amaterasu/i.test(m)), nmv: (c.mv || []).length || 1, st, hm: hpMax(st), f: 1, e: 1, aw: false, dead: false, ko: 0, dmg: 0, fem: false }; })), i = [0, 0];
+    const rng = g.rng, T = g.P.map(p => p.c.map(c => { const st = stats(c); return { n: c.n, pw: c.pw, tr: c.tr || '', am: (c.mv || []).findIndex(m => /amaterasu/i.test(m)), nmv: (c.mv || []).length || 1, st, hm: hpMax(st), f: 1, e: 1, aw: false, dead: false, ko: 0, dmg: 0, fem: false, spc: false }; })), i = [0, 0];
     const alive = p => i[p] < T[p].length, ev = [{ t: 'start', teams: T.map(t => t.map(c => c.n)) }];
     const adv = p => { do i[p]++; while (i[p] < T[p].length && T[p][i[p]].dead); }; // el siguiente que siga vivo
     const send = p => { const c = T[p][i[p]]; ev.push({ t: 'send', p, k: i[p], n: c.n, f: +c.f.toFixed(4), e: +c.e.toFixed(3), aw: c.aw, st: c.st, hm: c.hm }); };
@@ -696,6 +746,7 @@
       ev.push({ t: 'duel', k: k++, a: A.n, b: B.n, hits: sim.hits });
       A.dmg += sim.dmg[0]; B.dmg += sim.dmg[1]; A.aw = sim.aw[0]; B.aw = sim.aw[1];
       if (sim.fem[0]) A.fem = true; if (sim.fem[1]) B.fem = true; // Eclipse: ya es Femto el resto del combate
+      if (sim.spc[0]) A.spc = true; if (sim.spc[1]) B.spc = true; // Cell ya se ha autodestruido: Super Perfect el resto del combate
       if (sim.w < 0) { // doble K.O.: caen los dos a la vez (Death Note, Rosa del Pobre…)
         [A, B].forEach((c, p) => { c.f = 0; c.dead = true; c.ko++; ev.push({ t: 'down', p, k: i[p], n: c.n }); });
         ev.push({ t: 'dko', a: A.n, b: B.n });

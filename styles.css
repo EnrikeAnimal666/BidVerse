@@ -110,11 +110,38 @@ button:disabled,input:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:860px){.board{grid-template-columns:1fr;gap:26px}.mid{order:-1;max-width:420px;width:100%;margin:0 auto}.cat{grid-template-columns:40px 1fr 30px}.cat .ds{display:none}}
 
 /* ---------- TRANSICIÓN + COMBATE ---------- */
-.wipe{position:fixed;inset:0;z-index:30;background:#141412;display:grid;place-items:center;transform:translateX(-101%);pointer-events:none}
-.wipe span{font:900 clamp(3rem,14vw,9rem) var(--disp);text-transform:uppercase;color:var(--acc)}
-.wipe.in{animation:wi 1.1s cubic-bezier(.7,0,.3,1) forwards}.wipe.out{animation:wo 1.1s cubic-bezier(.7,0,.3,1) forwards}
-@keyframes wi{from{transform:translateX(-101%)}to{transform:none}}
-@keyframes wo{from{transform:none}to{transform:translateX(101%)}}
+/* cortinilla: dos mitades del color de cada jugador se cierran en diagonal; con .vs presentan a los equipos y cae un «VS» entre los dos */
+.wipe{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden;visibility:hidden}
+.wipe.in,.wipe.out{visibility:visible}
+.wipe .wp{position:absolute;top:0;bottom:0;width:58%;display:flex;align-items:center;overflow:hidden;background:#0d0c10;background:linear-gradient(120deg,#0d0c10 0 30%,color-mix(in srgb,var(--c) 80%,#000) 100%)}
+.wipe .w0{left:0;justify-content:flex-start;clip-path:polygon(0 0,100% 0,86% 100%,0 100%);transform:translateX(-102%)}
+.wipe .w1{right:0;justify-content:flex-end;clip-path:polygon(14% 0,100% 0,100% 100%,0 100%);transform:translateX(102%);background:#0d0c10;background:linear-gradient(240deg,#0d0c10 0 30%,color-mix(in srgb,var(--c) 80%,#000) 100%)}
+.wipe .wp::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(115deg,transparent 0 22px,rgba(255,255,255,.05) 22px 24px)}
+.wipe.in .w0{animation:wpl .62s cubic-bezier(.2,.9,.25,1) forwards}.wipe.in .w1{animation:wpr .62s cubic-bezier(.2,.9,.25,1) forwards}
+.wipe.out .w0{transform:none;animation:wplo .62s cubic-bezier(.7,0,.3,1) forwards}.wipe.out .w1{transform:none;animation:wpro .62s cubic-bezier(.7,0,.3,1) forwards}
+@keyframes wpl{to{transform:none}}@keyframes wpr{to{transform:none}}@keyframes wplo{to{transform:translateX(-104%)}}@keyframes wpro{to{transform:translateX(104%)}}
+.wipe .wp-in{position:relative;z-index:1;display:grid;gap:12px;justify-items:start;max-width:100%;padding:0 20% 0 6%}
+.wipe .w1 .wp-in{justify-items:end;padding:0 6% 0 20%}
+.wipe .wp-in>small{padding:4px 12px;font:900 clamp(.75rem,2vw,1.1rem) var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--c);background:#000;transform:skewX(-10deg)}
+.wipe:not(.vs) .wp-in>small{display:none}
+.wipe .wp-tm{display:flex;gap:clamp(6px,1.2vw,14px)}
+.wipe .wp-c{position:relative;width:clamp(44px,11vw,128px);aspect-ratio:3/4;display:grid;place-items:center;overflow:hidden;background:hsl(var(--h,30) 60% 30%);border:3px solid #000;box-shadow:0 0 0 2px var(--c),6px 6px 0 #000;transform:skewX(-8deg);opacity:0}
+.wipe .wp-c img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.wipe .wp-c .e{font-size:clamp(1.5rem,4vw,3rem)}
+.wipe .wp-c b{position:absolute;left:0;right:0;bottom:0;padding:3px 4px;overflow:hidden;font:900 clamp(.48rem,1.2vw,.72rem)/1.1 var(--mono);text-align:center;text-transform:uppercase;white-space:nowrap;text-overflow:ellipsis;color:#fff;background:rgba(0,0,0,.78)}
+.wipe.in .wp-c{animation:wpc .4s calc(.35s + var(--i)*.09s) cubic-bezier(.2,1.4,.4,1) forwards}.wipe.out .wp-c{opacity:1}
+@keyframes wpc{from{opacity:0;transform:skewX(-8deg) translateY(26px) scale(.8)}to{opacity:1;transform:skewX(-8deg)}}
+.wipe .wp-vs{position:absolute;left:50%;top:50%;z-index:2;font:900 clamp(4.4rem,17vw,11rem)/1 var(--disp);text-transform:uppercase;color:#ffd23f;-webkit-text-stroke:3px #000;text-shadow:6px 6px 0 #000,0 0 50px rgba(255,210,63,.7);transform:translate(-50%,-50%) scale(0);opacity:0}
+.wipe.in .wp-vs{animation:wpvs .5s .55s cubic-bezier(.2,1.6,.4,1) forwards}
+.wipe.out .wp-vs{opacity:1;transform:translate(-50%,-50%) rotate(-6deg);animation:wpvso .3s ease-in forwards}
+@keyframes wpvs{from{opacity:0;transform:translate(-50%,-50%) scale(3) rotate(-14deg)}to{opacity:1;transform:translate(-50%,-50%) rotate(-6deg)}}
+@keyframes wpvso{to{opacity:0;transform:translate(-50%,-50%) scale(1.6) rotate(-6deg)}}
+.wipe .wp-go{position:absolute;left:50%;top:50%;z-index:2;white-space:nowrap;font:900 clamp(3rem,13vw,8.5rem)/1 var(--disp);text-transform:uppercase;color:var(--acc);-webkit-text-stroke:2px #000;text-shadow:5px 5px 0 #000;transform:translate(-50%,-50%);opacity:0}
+.wipe.in .wp-go{animation:wpgo .35s .4s ease-out forwards}.wipe.out .wp-go{opacity:0}
+.wipe.vs .wp-go{top:auto;bottom:7%;font-size:clamp(1.3rem,4.6vw,2.8rem);letter-spacing:.12em;color:#fff;transform:translateX(-50%)}
+.wipe.vs.in .wp-go{animation-delay:.95s}
+@keyframes wpgo{from{opacity:0;letter-spacing:.5em}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.wipe .wp,.wipe .wp-c,.wipe .wp-vs,.wipe .wp-go{animation-duration:.01s!important;animation-delay:0s!important}}
 .end.battle{padding:0;border:0;box-shadow:none;background:none;text-align:left}
 .arena{max-width:760px;margin:0 auto;display:grid;gap:30px;padding:22px;border:1.5px solid var(--ink);background:var(--card);box-shadow:8px 8px 0 var(--ink)}
 .fgt{display:flex;align-items:center;justify-content:space-between;gap:18px}
@@ -747,15 +774,22 @@ body:not(.ingame) .logoimg{height:clamp(110px,16vw,190px);max-width:100%}
 @keyframes absgt{0%,10%{transform:translateY(30%);opacity:0}24%{transform:none;opacity:1}100%{transform:translateX(-2%)}}
 /* VS con retratos */
 .ab-vs{position:absolute;inset:0;z-index:9;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;background:rgba(0,0,0,.72);overflow:hidden;animation:abvsbg calc(1.65s*var(--k)) forwards}
-.ab-vs .vs-s{justify-self:end;min-width:0;padding:12px 20px;text-align:right;background:var(--p1);color:var(--on1);transform:skewX(-10deg);box-shadow:0 0 0 3px #000;animation:abvsl calc(1.65s*var(--k)) cubic-bezier(.2,1,.3,1)}
-.ab-vs .vs-s.r{justify-self:start;text-align:left;background:var(--p2);color:var(--on2);animation-name:abvsr}
-.ab-vs .vs-s b{display:block;min-width:0;font:900 clamp(1.2rem,4.4vw,2.8rem)/1 var(--disp);text-transform:uppercase;overflow-wrap:anywhere;transform:skewX(10deg)}
+.ab-vs .vs-s{justify-self:end;display:flex;flex-direction:row-reverse;align-items:center;gap:12px;min-width:0;padding:10px 16px;text-align:right;background:var(--p1);color:var(--on1);transform:skewX(-10deg);box-shadow:0 0 0 3px #000;animation:abvsl calc(1.65s*var(--k)) cubic-bezier(.2,1,.3,1)}
+.ab-vs .vs-s.r{justify-self:start;flex-direction:row;text-align:left;background:var(--p2);color:var(--on2);animation-name:abvsr}
+.ab-vs .vs-p{flex:none;width:clamp(44px,8vw,92px);aspect-ratio:3/4;display:grid;place-items:center;overflow:hidden;background:hsl(var(--h,30) 60% 32%);border:3px solid #000;box-shadow:3px 3px 0 #000}
+.ab-vs .vs-p img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.ab-vs .vs-p .e{font-size:clamp(1.4rem,3.4vw,2.4rem)}
+.ab-vs .vs-t{display:grid;gap:5px;min-width:0;transform:skewX(10deg)}
+.ab-vs .vs-t b{display:block;min-width:0;font:900 clamp(1.1rem,4vw,2.6rem)/1 var(--disp);text-transform:uppercase;overflow-wrap:anywhere}
+.ab-vs .vs-t small{font:800 clamp(.56rem,1.3vw,.76rem)/1.2 var(--mono);letter-spacing:.05em;text-transform:uppercase;opacity:.92}
+.ab-vs .vs-go{position:absolute;left:50%;top:50%;z-index:2;white-space:nowrap;font:900 clamp(2.4rem,9vw,6rem)/1 var(--disp);text-transform:uppercase;color:#fff;-webkit-text-stroke:2px #000;text-shadow:5px 5px 0 #000,0 0 40px rgba(255,255,255,.55);transform:translate(-50%,-50%);opacity:0;animation:abgo calc(1.65s*var(--k)) forwards}
+@keyframes abgo{0%,60%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}88%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
 .ab-vs .vs-x{font:900 clamp(2.6rem,8vw,5.2rem)/1 var(--disp);color:#ffd23f;-webkit-text-stroke:2px #000;text-shadow:4px 4px 0 #000,0 0 30px rgba(255,210,63,.6);animation:abvsb calc(1.65s*var(--k))}
 .ab-vs .vs-n{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font:900 .8rem var(--mono);letter-spacing:.3em;text-transform:uppercase;color:#fff;opacity:.8}
 @keyframes abvsbg{0%,84%{opacity:1}100%{opacity:0}}
 @keyframes abvsl{from{transform:skewX(-10deg) translateX(-130%)}26%{transform:skewX(-10deg)}}
 @keyframes abvsr{from{transform:skewX(-10deg) translateX(130%)}26%{transform:skewX(-10deg)}}
-@keyframes abvsb{0%,18%{transform:scale(3);opacity:0}38%{transform:scale(1);opacity:1}}
+@keyframes abvsb{0%,18%{transform:scale(3);opacity:0}38%{transform:scale(1);opacity:1}56%{transform:scale(1);opacity:1}64%,100%{transform:scale(.5);opacity:0}}
 /* golpe final: viñeta + bandas de cine */
 .ab-fin{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at var(--fx) 60%,transparent 0 15%,rgba(0,0,0,.75) 45%);animation:abfinv calc(1.5s*var(--k)) ease-out forwards}
 .ab-fin::before,.ab-fin::after{content:"";position:absolute;left:0;right:0;height:13%;background:#000;animation:abfinb calc(1.5s*var(--k)) ease-out forwards}
@@ -977,6 +1011,7 @@ body.night #gbg.fx-auction::after{content:"";position:absolute;inset:0;backgroun
 @keyframes gvgl{20%{opacity:1}100%{opacity:0}}
 /* al empezar el combate los martillos se apartan */
 #gbg.fight .gv-amb{opacity:0}
+#gbg.fight .gv-amb *,#gbg.fight .gv-big .ham,#gbg.fight .gv-big .imp{animation-play-state:paused} /* en el combate no se ven: que no gasten CPU */
 #gbg.fight .gv-big{opacity:0}#gbg.fight .gv-big.p0{transform:scaleX(-1) translate(40%,40%)}#gbg.fight .gv-big.p1{transform:translate(40%,40%)}
 @media(max-width:860px){.gv-big{width:clamp(130px,34vw,200px);opacity:.6}.gv{--s:70px}}
 @media(prefers-reduced-motion:reduce){.gv .ham,.gv .imp,.gp,.gv-big .ham{animation:none!important}}
@@ -1678,3 +1713,63 @@ button.ps-o:focus-visible,.ps-lv button:focus-visible{outline:3px solid #ffb02e;
   .adm-o .adm-av{width:48px;height:48px}
   .adm .olrow .go{flex:1 0 100%}
 }
+
+/* ---------- TRANSICIONES DEL COMBATE (v4): entra un luchador a mitad de combate · victoria ---------- */
+.ab-entry{position:absolute;top:20%;left:0;z-index:8;display:flex;align-items:center;gap:12px;padding:8px 30px 8px 12px;background:var(--c);color:var(--on);box-shadow:0 0 0 3px #000;clip-path:polygon(0 0,100% 0,93% 100%,0 100%);pointer-events:none;animation:abent calc(1.35s*var(--k)) cubic-bezier(.2,1,.3,1) forwards}
+.ab-entry.r{left:auto;right:0;flex-direction:row-reverse;padding:8px 12px 8px 30px;clip-path:polygon(7% 0,100% 0,100% 100%,0 100%);animation-name:abentr}
+.ab-entry .en-p{flex:none;width:clamp(40px,7vw,58px);aspect-ratio:3/4;display:grid;place-items:center;overflow:hidden;background:hsl(var(--h,30) 60% 30%);border:2px solid #000}
+.ab-entry .en-p img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.ab-entry .en-p .e{font-size:1.5rem}
+.ab-entry .en-t{display:grid;gap:2px}.ab-entry.r .en-t{text-align:right}
+.ab-entry small{font:900 .66rem var(--mono);letter-spacing:.2em;text-transform:uppercase;opacity:.85}
+.ab-entry b{font:900 clamp(1.1rem,3.4vw,2.1rem)/1 var(--disp);text-transform:uppercase}
+@keyframes abent{0%{transform:translateX(-105%)}16%,80%{transform:none;opacity:1}100%{transform:translateX(-25%);opacity:0}}
+@keyframes abentr{0%{transform:translateX(105%)}16%,80%{transform:none;opacity:1}100%{transform:translateX(25%);opacity:0}}
+.ab-win{position:absolute;inset:0;z-index:10;display:grid;place-content:center;justify-items:center;gap:8px;overflow:hidden;pointer-events:none;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--c) 38%,transparent),rgba(0,0,0,.84) 72%);animation:abwinbg calc(2.4s*var(--k)) forwards}
+.ab-win .aw-r{position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;opacity:.45;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--c) 60%,transparent) 0 6deg,transparent 6deg 18deg);animation:abwinr 7s linear infinite}
+.ab-win b{position:relative;font:900 clamp(3.2rem,13vw,8.6rem)/1 var(--disp);text-transform:uppercase;color:#fff;-webkit-text-stroke:3px #000;text-shadow:6px 6px 0 #000,0 0 60px var(--c);animation:abwinb calc(.7s*var(--k)) cubic-bezier(.2,1.6,.4,1) both}
+.ab-win small{position:relative;padding:6px 16px;font:900 clamp(.85rem,2.6vw,1.35rem) var(--mono);letter-spacing:.18em;text-transform:uppercase;color:#fff;background:#000;box-shadow:0 0 0 2px var(--c);animation:abwins calc(.5s*var(--k)) calc(.35s*var(--k)) ease-out both}
+.ab-win.tie b{text-shadow:6px 6px 0 #000}
+@keyframes abwinbg{0%{opacity:0}8%,84%{opacity:1}100%{opacity:0}}
+@keyframes abwinr{to{transform:rotate(360deg)}}
+@keyframes abwinb{from{opacity:0;transform:scale(2.8) rotate(-8deg)}to{opacity:1;transform:rotate(-4deg)}}
+@keyframes abwins{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+/* ---------- HABILIDADES ÚNICAS DEL TOP 30: Broly, Kaguya, Cell, Piccolo, Nanika ---------- */
+/* Broly: el aura verde crece con su poder (--lg = turnos que lleva subiendo) y estalla en la Ira */
+.ab-f.lgd .ab-aura{inset:calc(-20% - var(--lg,1)*2.5%) calc(-26% - var(--lg,1)*2.5%) -6%;opacity:1;background:radial-gradient(ellipse at 50% 78%,#b6ffc8,#2bff6e 34%,rgba(20,180,70,.45) 52%,transparent 68%);animation:abflame .28s ease-in-out infinite alternate}
+.ab-f.lgd .ab-card{box-shadow:0 0 0 2px #000,0 0 calc(14px + var(--lg,1)*3px) calc(4px + var(--lg,1)*1px) #2bff6e}
+.ab-f.lgw .ab-aura{inset:-48% -56% -6%;background:radial-gradient(ellipse at 50% 80%,#eaffef,#3dff7a 26%,#0f8f3a 46%,transparent 68%);animation-duration:.18s}
+.ab-f.lgw .ab-card{filter:saturate(1.3) brightness(1.08);box-shadow:0 0 0 2px #000,0 0 40px 14px #3dff7a,0 0 100px 30px rgba(40,255,110,.4)}
+.ab-ring.lg{border-color:#3dff7a;box-shadow:0 0 30px 10px rgba(0,0,0,.9),0 0 40px 8px #3dff7a,inset 0 0 30px #000}
+/* Kaguya: Amenominaka, el escenario se convierte en otra dimensión */
+.ab-stage.dmL .ab-alt{opacity:1;background:radial-gradient(ellipse at 50% 120%,#ffb347 0,#ff5a1f 22%,#8a1600 48%,#1a0300 80%)}
+.ab-stage.dmL .ab-sky{filter:sepia(1) saturate(6) hue-rotate(-28deg) brightness(.8)}
+.ab-stage.dmI .ab-alt{opacity:1;background:linear-gradient(180deg,#0e2a3a,#5fa8cc 58%,#d8f4ff 61%,#9fd0e6)}
+.ab-stage.dmS .ab-alt{opacity:1;background:linear-gradient(180deg,#3a2410,#c98a3a 56%,#f2cf8a 60%,#b07a38)}
+.ab-stage.dmA .ab-alt{opacity:1;background:radial-gradient(ellipse at 50% 110%,#c6ff4d 0,#2f9a3a 30%,#0b3a1c 60%,#020a05 90%)}
+.ab-f.frz .ab-card{filter:saturate(.35) brightness(1.15) hue-rotate(170deg);box-shadow:0 0 0 2px #000,0 0 22px 6px #bfefff}
+.ab-f.snk .ab-card{filter:sepia(.6) saturate(1.2) brightness(.92)}
+/* Cell: se hincha antes de explotar y renace Súper Perfecto */
+.ab-f.swell .ab-card{filter:hue-rotate(-30deg) saturate(1.8) brightness(1.1);animation:abswell .22s ease-in-out infinite alternate}
+@keyframes abswell{from{transform:scale(1.04)}to{transform:scale(1.2)}}
+.ab-f.spc .ab-aura{opacity:1;background:radial-gradient(ellipse at 50% 78%,#e8fff4,#7dffb0 30%,rgba(40,200,255,.35) 50%,transparent 68%);animation:abflame .22s ease-in-out infinite alternate}
+.ab-f.spc .ab-card{box-shadow:0 0 0 2px #000,0 0 26px 8px #7dffb0,0 0 70px 20px rgba(60,220,255,.35)}
+/* Piccolo: carga el Makankosappo (chispa en la frente) y lo dispara: rayo fino con su espiral */
+.ab-f.mkc .ab-card{box-shadow:0 0 0 2px #000,0 0 18px 4px #ffd84d}
+.ab-f.mkc::after{content:"";position:absolute;left:50%;top:9%;z-index:4;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle,#fff 0 30%,#ffd84d 45%,transparent 70%);box-shadow:0 0 18px 6px #ffd84d;animation:abmkc .35s ease-in-out infinite alternate;pointer-events:none}
+@keyframes abmkc{to{transform:scale(1.6);opacity:.7}}
+.ab-mkk{position:absolute;z-index:6;height:16px;margin-top:-8px;pointer-events:none;background:linear-gradient(#fff,#ffd84d) center/100% 4px no-repeat;filter:drop-shadow(0 0 8px #ffd84d);transform-origin:var(--o) center;animation:abmkk 1.05s ease-out forwards}
+.ab-mkk::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(60deg,transparent 0 9px,#b05cff 9px 12px,transparent 12px 18px);-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);animation:abmks .25s linear infinite}
+@keyframes abmkk{0%{transform:scaleX(0)}22%{transform:scaleX(1)}78%{opacity:1}100%{transform:scaleX(1);opacity:0}}
+@keyframes abmks{to{background-position:18px 0}}
+/* Nanika: las tres peticiones, una a una, y si el rival las cumple o se niega */
+.ab-wish{position:absolute;left:50%;top:14%;z-index:9;display:grid;gap:8px;width:min(92%,460px);transform:translateX(-50%);pointer-events:none}
+.ab-wish .wq{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:8px 12px;background:rgba(14,4,12,.88);border:2px solid var(--c);box-shadow:4px 4px 0 #000;opacity:0;transform:translateX(-30px);animation:abwq .35s calc(var(--i)*.7s + .45s) cubic-bezier(.2,1,.3,1) forwards}
+.ab-wish .wq small{font:900 .64rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--c)}
+.ab-wish .wq b{font:800 .92rem/1.2 var(--serif);color:#fff}
+.ab-wish .wq em{padding:3px 8px;font:900 .74rem var(--mono);font-style:normal;text-transform:uppercase;color:#fff;opacity:0;animation:abwqe .25s calc(var(--i)*.7s + .8s) forwards}
+.ab-wish .wq em.ok{background:#1f8f4a}.ab-wish .wq em.no{background:#b3122e}
+@keyframes abwq{to{opacity:1;transform:none}}
+@keyframes abwqe{from{opacity:0;transform:scale(1.8)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.ab-win .aw-r,.ab-f.lgd .ab-aura,.ab-f.spc .ab-aura,.ab-f.swell .ab-card,.ab-f.mkc::after,.ab-mkk::before{animation:none!important}}
