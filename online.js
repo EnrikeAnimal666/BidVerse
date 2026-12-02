@@ -59,6 +59,9 @@
     case 'state':if(inGame&&net)netState(m.s,m.ev);break;
     case 'tick':if(inGame&&net){left=G.left=m.left;timer();tickSnd()}break;
     case 'fight':if(inGame&&net)netFight(m);break;
+    case 'bt':if(inGame&&net)netBt(m);break;       // combate táctico de anime: lo que ha pasado (y si toca elegir)
+    case 'btGo':if(inGame&&net)netBtGo(m);break;   // empieza la cuenta atrás para elegir
+    case 'btAct':if(inGame&&net)netBtAct(m);break; // alguien ya ha elegido (sin decir qué)
     case 'order':if(inGame&&net)netOrder(m);break;
     case 'orderReady':if(inGame&&net)netOrderReady(m.i);break;
     case 'form':if(inGame&&net)netForm(m);break; // fútbol: elegir formación antes de la subasta

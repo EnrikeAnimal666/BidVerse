@@ -121,7 +121,7 @@ const load3d=(()=>{const on={};return k=>{try{if(on[k]||!document.head)return;on
 if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('load',()=>setTimeout(()=>load3d('main'),2500));
 function start(c,keepCpu){
   if(c!=='ufc')load3d(c==='futbol'?'foot':'main');
-  if(!keepCpu)CPU=null;closeLineup();gameBg(c);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';
+  if(!keepCpu)CPU=null;CMD=null;closeLineup();gameBg(c);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';
   $('end').className='end';$('end').innerHTML='';
   net=null;cat=c;$('game').classList.toggle('ufc',c==='ufc');$('game').classList.toggle('fut',c==='futbol');
   G=BidEngine.create({cat:c,pool:POOLS[c],divs:c==='futbol'?FDIVS:UFC_DIVS});mirror();wantImg(G.deck);
@@ -143,7 +143,7 @@ function startCpu(c,lvl){
 /* ---------- ONLINE: el servidor manda; aquí solo se prepara la pantalla y se pinta lo que llega ---------- */
 function startOnline(cat_,names,me,send,avs){
   if(cat_!=='ufc')load3d(cat_==='futbol'?'foot':'main');
-  CPU=null;closeLineup();gameBg(cat_);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';
+  CPU=null;BT=null;CMD=null;closeLineup();gameBg(cat_);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';
   $('end').className='end';$('end').innerHTML='';$('end').style.display='none';
   cat=cat_;net={names,me,send,avs:avs||[]};$('game').classList.toggle('ufc',cat==='ufc');$('game').classList.toggle('fut',cat==='futbol');
   G={cat,divs:cat==='futbol'?FDIVS:[],P:[{m:0,c:[]},{m:0,c:[]}],dv:'',phase:'idle',cur:null,bid:0,leader:-1,left:SECS,free:-1,fp:false,passed:[false,false],skips:[2,2],locked:true};netForms(G,null);mirror();
@@ -163,7 +163,7 @@ function netState(s,ev){if(unk([s.cur,...s.P.flatMap(p=>p.c.map(c=>c.n))]))retur
   for(const e of ev)onEv(e);
 }
 function netFight(f){closeLineup();const ns=[];JSON.stringify(f.script,(k,v)=>{if((k==='n'||k==='a'||k==='b')&&typeof v==='string')ns.push(v);return v});if(unk(ns))return;const tk=++bt,me=net&&net.me;(f.kind==='ufc'?night:f.kind==='futbol'?match:run)(tk,f.script).then(()=>{if(tk===bt&&f.pts&&window.bvPts)bvPts(f.pts,me)}).catch(er=>{if(er!==0)throw er})}
-function toMenu(){CPU=null;closeLineup();if(net){net.send({t:'leave'});net=null;if(window.olReset)olReset()}$('gbg').style.display='none';document.body.classList.remove('night','ingame');bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';$('game').style.display='none';$('menu').style.display='block'}
+function toMenu(){CPU=null;BT=null;CMD=null;closeLineup();if(net){net.send({t:'leave'});net=null;if(window.olReset)olReset()}$('gbg').style.display='none';document.body.classList.remove('night','ingame');bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';$('game').style.display='none';$('menu').style.display='block'}
 const out=p=>BidEngine.out(G,p);
 function hint(){$('info').textContent=free<0?t(typeof matchMedia==='function'&&matchMedia('(max-width:560px)').matches?'hintBaseM':'hintBase'):fp?t('hintPass',2-free,free+1):gives(free)?t('hintGift',2-free,free+1):t('hintFree',2-free,free+1,skips[free])}
 const gives=p=>BidEngine.gives(G,p); // pasar ahora le regala el lote al rival sin gastar saltos
@@ -413,6 +413,11 @@ const AB_T={
   cross:'¡Golpe cruzado! <b>{a}</b> y <b>{d}</b> se golpean a la vez',crossPop:'¡Cruzado!',
   block:['<b>{d}</b> bloquea el golpe de {a}','<b>{d}</b> para el ataque de {a} con la guardia'],guardBreak:'¡<b>{a}</b> rompe la guardia de {d}!',blockPop:'Bloqueo',breakPop:'¡Guardia rota!',
   defi:'¡<b>{a}</b> lo da todo: «{m}»!',defiTag:'Ataque definitivo',defiPop:'¡Definitivo!',
+  cmS:'Golpe',cmG:'Guardia',cmT:'Técnica',cmU:'Definitivo',cmN:'Aturdido',cmSh:'Interrumpe la técnica',cmGh:'Para el golpe y contraataca',cmTh:'Rompe la guardia · 34 % de ki',cmUh:'Bajo el 45 % de vida y con 60 % de ki',
+  cmAok:'¡Lista!',cmAx:'Ya usada',cmAno:'Aún no está lista',cmPick:'Elige tu jugada',cmPick2:'Elegid en secreto',cmOk:'✓ Elegido',cmWait:'Esperando al rival…',cmRival:'Eligiendo…',cmRivalOk:'✓ Listo',cmCpu:'Pensando…',
+  cmAuto:'AUTO',cmAutoH:'La CPU elige por ti',cmStun:'Aturdido: pierde este intercambio',cmLg:'Golpe gana a Técnica · Técnica gana a Guardia · Guardia gana a Golpe',
+  hardRead:'¡Leído!',readL:'¡<b>{a}</b> le ha leído la jugada a {d}!',chg:'<b>{a}</b> se pone en guardia y carga ki',chg2:'Los dos se ponen en guardia y cargan ki',chgPop:'+KI',
+  parry:'¡<b>{d}</b> para el golpe de {a}!',parryPop:'¡Parada!',ctrPop:'¡Contraataque!',it:'¡<b>{a}</b> interrumpe la técnica de {d}!',itPop:'¡Interrumpida!',gb:'¡«{m}» de <b>{a}</b> rompe la guardia de {d}!',
   ult:{hakai:'Hakai',gates:'Night Guy',mugetsu:'Mugetsu',rumbling:'El Retumbar',wood:'Shin Sūsenju',makanko:'Makankosappo'},
   go:'¡A luchar!',victory:'¡Victoria!',draw:'¡Empate!',wishN:'Petición {n}',wishOk:'Cumplida',wishNo:'Se niega',
   wishQ:['«Ai… dame la mano»','«Ai… acaríciame la cabeza»','«Ai… dame una uña»','«Ai… dame tu hígado»','«Ai… juega conmigo»','«Ai… dame un abrazo»']},
@@ -433,6 +438,11 @@ const AB_T={
   cross:'Cross counter! <b>{a}</b> and <b>{d}</b> hit each other at once',crossPop:'Cross counter!',
   block:['<b>{d}</b> blocks {a}’s strike','<b>{d}</b> guards against {a}’s attack'],guardBreak:'<b>{a}</b> breaks {d}’s guard!',blockPop:'Block',breakPop:'Guard break!',
   defi:'<b>{a}</b> goes all out: “{m}”!',defiTag:'Ultimate attack',defiPop:'Ultimate!',
+  cmS:'Strike',cmG:'Guard',cmT:'Technique',cmU:'Ultimate',cmN:'Stunned',cmSh:'Interrupts techniques',cmGh:'Parries strikes and counters',cmTh:'Breaks guards · 34% ki',cmUh:'Below 45% HP with 60% ki',
+  cmAok:'Ready!',cmAx:'Already used',cmAno:'Not ready yet',cmPick:'Choose your move',cmPick2:'Choose in secret',cmOk:'✓ Chosen',cmWait:'Waiting for your rival…',cmRival:'Choosing…',cmRivalOk:'✓ Ready',cmCpu:'Thinking…',
+  cmAuto:'AUTO',cmAutoH:'Let the CPU choose for you',cmStun:'Stunned: loses this exchange',cmLg:'Strike beats Technique · Technique beats Guard · Guard beats Strike',
+  hardRead:'Hard read!',readL:'<b>{a}</b> read {d}’s move!',chg:'<b>{a}</b> guards and charges ki',chg2:'Both guard and charge ki',chgPop:'+KI',
+  parry:'<b>{d}</b> parries {a}’s strike!',parryPop:'Parry!',ctrPop:'Counter!',it:'<b>{a}</b> interrupts {d}’s technique!',itPop:'Interrupted!',gb:'<b>{a}</b>’s “{m}” breaks {d}’s guard!',
   ult:{hakai:'Hakai',gates:'Night Guy',mugetsu:'Mugetsu',rumbling:'The Rumbling',wood:'Shin Sūsenju',makanko:'Special Beam Cannon'},
   go:'Fight!',victory:'Victory!',draw:'Draw!',wishN:'Request {n}',wishOk:'Granted',wishNo:'Refused',
   wishQ:['“Ai… give me your hand”','“Ai… pat my head”','“Ai… give me a fingernail”','“Ai… give me your liver”','“Ai… play with me”','“Ai… give me a hug”']}};
@@ -441,7 +451,7 @@ const TR_T={
  en:{touch:['Touch of God','Acts first and erases anyone with a single touch','<b>{a}</b> reaches out… one touch is enough.'],
   inf:['Infinity','The first 2 attacks never reach them','{b}’s attack stops in mid-air: <b>{a}</b>’s Infinity!'],
   time:['Time Stop','Once per duel: 2 hits that can’t be dodged','<b>{a}</b>: “Time, stop!”'],
-  ui:['Untouchable','Rivals miss 18% more often',''],
+  ui:['Untouchable','Rivals miss 28% more often',''],
   req:['Requiem','Cancels the first blow that would K.O. them · rivals can’t awaken','<b>{a}</b>’s Requiem returns the blow to zero!'],
   serious:['Serious Punch','After taking 3 hits, the next attack takes at least 55% HP','<b>{a}</b> gets serious…'],
   gate:['Gate of Truth','Each duel opens the Gate: the rival loses 40% ki and 20% HP; below 1000 power they also lose their ability, can’t awaken and pay with part of their body (−160 to everything)','<b>{a}</b> opens the Gate of Truth… {d} pays the toll'],
@@ -452,9 +462,9 @@ const TR_T={
   stun:['','','<b>{a}</b> is trapped and can’t move'],
   rage:['Berserk','Below 40% HP hits 30% harder','<b>{a}</b> goes berserk!'],
   sun:['The One','Hits 50% harder during the first 4 turns','<b>{a}</b>: the sun is at its peak!'],
-  ultra:['Ultra Instinct','Rivals miss 22% more and every dodge becomes a full-power counter',''],
+  ultra:['Ultra Instinct','Rivals miss 42% more, and every dodge and every parry becomes a full-power counter',''],
   ego:['Ultra Ego','Every hit taken raises all stats by 22 (up to 6 times)','<b>{a}</b> grows stronger with the pain'],
-  hakai:['Hakai','Once per duel: destroys a rival below 35% HP','<b>{a}</b> raises a hand: “Hakai.”'],
+  hakai:['Hakai','Once per duel: destroys a rival below 20% HP (you choose when)','<b>{a}</b> raises a hand: “Hakai.”'],
   erase:['Erase','Each duel starts with a 50% chance of erasing the rival on a whim','<b>{a}</b> points at {d}… and erases them.','<b>{a}</b> is distracted, playing…'],
   rewind:['Temporal Do-Over','Once per duel: undoes the first hit of 15%+ and the rival loses a turn','<b>{a}</b> rewinds time three seconds'],
   copy:['Mimicry','When hit by a technique, copies it and fires it back (twice per duel)','<b>{a}</b> copies “{m}”!'],
@@ -476,7 +486,7 @@ const TR_T={
   shrine:['Malevolent Shrine','Domain: 4 sure hits at +40%, and the slashes cut the rival every turn','<b>{a}</b>: “Domain Expansion: Malevolent Shrine.”'],
   slash:['','','Dismantle slices {d}'],
   bflash:['Black Flash','15% of hits become Black Flash (×2.5, recovers ki); each one makes the next likelier',''],
-  jackpot:['Jackpot','Each turn 12% to hit the jackpot: full heal and the next 4 hits regenerate instantly','JACKPOT! <b>{a}</b> is unkillable for a while'],
+  jackpot:['Jackpot','Each exchange 8% to hit the jackpot: full heal and the next 4 hits regenerate instantly','JACKPOT! <b>{a}</b> is unkillable for a while'],
   jpheal:['','','<b>{a}</b> regenerates instantly'],
   rumbling:['The Rumbling','Once below 40%: 3 Colossal Titan stomps that can’t be dodged','<b>{a}</b> unleashes the Rumbling'],
   ackerman:['Ackerman','The stronger the rival, the harder the blows: up to +80%','<b>{a}</b> sizes up the giant'],
@@ -489,7 +499,7 @@ const TR_T={
   anti:['Anti-Magic','Cancels the rival’s ability; techniques do 40% less to them','<b>{a}</b> cuts {d}’s “{s}” in half'],
   zawarudo:['ZA WARUDO','Once per duel: stops time, strikes and finishes with a road roller','<b>{a}</b>: “ZA WARUDO! Toki wo tomare!”'],
   roller:['','','“ROAD ROLLER DA!”'],
-  heaven:['Made in Heaven','Time accelerates: takes at least 60% of the turns','<b>{a}</b>: “Made in Heaven!” Time accelerates'],
+  heaven:['Made in Heaven','Time accelerates: almost always acts first and strikes again every 3 exchanges','<b>{a}</b>: “Made in Heaven!” Time accelerates'],
   counter:['Full Counter','Sends the rival’s first technique back at double power','<b>{a}</b>: “Full Counter!”'],
   arise:['Arise','Opens each duel with the shadow army: 2 shadows +1 per rival defeated · heals 15% twice per duel below 60%, but not when badly hurt (below 25%)','<b>{a}</b>: “Arise.”'],
   shadow:['','','A shadow soldier strikes {d}'],
@@ -501,7 +511,7 @@ const TR_T={
   heart:['','','40 seconds later… {d}’s heart stops.'],
   sheal:['','','<b>{a}</b> drinks a System healing potion'],
   noheal:['','','<b>{a}</b> is too badly hurt to heal'],
-  supreme:['Supreme Angel','Cancels the ability of any weaker rival, and rivals miss 30% more (angel instinct)','<b>{a}</b> raises a finger: {d}’s “{s}” has no power here'],
+  supreme:['Supreme Angel','Cancels the ability of any weaker rival, and rivals miss 45% more (angel instinct)','<b>{a}</b> raises a finger: {d}’s “{s}” has no power here'],
   creator:['Fragments of Light','Opens each duel with 3 strikes from the Rulers, his fragments of light, that can’t be dodged','<b>{a}</b> releases the Fragments of Light'],
   light:['','','A Fragment of Light strikes {d}'],
   forms:['Golden · Black','Below 70% becomes Golden Frieza (+50 to all); below 40%, Black Frieza (+80 more and heals 10%)','<b>{a}</b> shines gold: Golden Frieza!','<b>{a}</b> turns black… Black Frieza!','Golden Frieza','Black Frieza'],
@@ -528,11 +538,12 @@ const TR_T={
   superp:['Super Perfect Cell','','<b>{a}</b> is still Super Perfect'],
   makanko:['Special Beam Cannon','Namekian regeneration and, from the start of each duel, he charges the Special Beam Cannon: on his 3rd turn it fires a beam that pierces everything (no dodging, no Infinity, no illusions): 30%+','<b>{a}</b> puts two fingers to his forehead and starts charging…'],
   wish:['Nanika’s Requests','Each duel opens with 3 requests to the rival: each one granted costs 15% ki and 5% HP; whoever refuses all three dies on the spot','<b>{a}</b>: “Ai… will you do something for me?”','{d} refused three times… and dies'],
+  mih:['Made in Heaven','','Time accelerates: <b>{a}</b> strikes again'],
   pops:{stun:'Trapped!',adapt:'Adapted',regen:'Regen',frozen:'Frozen!'}},
  es:{touch:['Toque de Dios','Actúa primero y borra a cualquiera de un solo toque','<b>{a}</b> extiende la mano… basta un toque.'],
   inf:['Infinito','Los 2 primeros ataques no le llegan','El ataque de {b} se frena en el aire: ¡Infinito de <b>{a}</b>!'],
   time:['Tiempo detenido','1 vez por duelo: 2 golpes imposibles de esquivar','<b>{a}</b>: «¡Tiempo, detente!»'],
-  ui:['Intocable','El rival falla un 18 % más',''],
+  ui:['Intocable','El rival falla un 28 % más',''],
   req:['Requiem','Anula el primer golpe que le dejaría K.O. · el rival no puede despertar','¡El Requiem de <b>{a}</b> devuelve el golpe a cero!'],
   serious:['Golpe serio','Tras recibir 3 golpes, su siguiente ataque quita al menos un 55 %','<b>{a}</b> se pone serio…'],
   gate:['La Puerta de la Verdad','Cada duelo abre la Puerta: el rival pierde un 40 % de ki y un 20 % de vida; con menos de 1000 de poder, además pierde su habilidad, no puede despertar y paga con parte de su cuerpo (−160 a todo)','<b>{a}</b> abre la Puerta de la Verdad… {d} paga el peaje'],
@@ -543,9 +554,9 @@ const TR_T={
   stun:['','','<b>{a}</b> está atrapado y no puede moverse'],
   rage:['Furia','Por debajo del 40 % pega un 30 % más','¡<b>{a}</b> entra en furia!'],
   sun:['The One','Pega un 50 % más en sus 4 primeros turnos','<b>{a}</b>: ¡el sol está en lo más alto!'],
-  ultra:['Ultra Instinto','El rival falla un 22 % más y cada esquiva es un contraataque a plena potencia',''],
+  ultra:['Ultra Instinto','El rival falla un 42 % más, y cada esquiva y cada parada es un contraataque a plena potencia',''],
   ego:['Ultra Ego','Cada golpe que recibe le sube 22 a todo (hasta 6 veces)','<b>{a}</b> se crece con el dolor'],
-  hakai:['Hakai','1 vez por duelo: destruye a un rival por debajo del 35 %','<b>{a}</b> levanta la mano: «Hakai».'],
+  hakai:['Hakai','1 vez por duelo: destruye a un rival por debajo del 20 % (tú eliges cuándo)','<b>{a}</b> levanta la mano: «Hakai».'],
   erase:['Borrar','Cada duelo empieza con un 50 % de borrar al rival por capricho','<b>{a}</b> señala a {d}… y lo borra.','<b>{a}</b> se distrae jugando…'],
   rewind:['Retroceso temporal','1 vez por duelo: deshace el primer golpe de más del 15 % y el rival pierde un turno','<b>{a}</b> rebobina el tiempo tres segundos'],
   copy:['Imitación','Cuando le alcanza una técnica, la copia y la devuelve (2 veces por duelo)','¡<b>{a}</b> copia «{m}»!'],
@@ -567,7 +578,7 @@ const TR_T={
   shrine:['Santuario Malévolo','Dominio: 4 golpes seguros con un 40 % más, y los cortes hieren al rival cada turno','<b>{a}</b>: «Expansión de dominio: Santuario Malévolo».'],
   slash:['','','Desmantelar corta a {d}'],
   bflash:['Destello Negro','El 15 % de sus golpes son Destello Negro (×2,5, recupera ki); cada uno hace más probable el siguiente',''],
-  jackpot:['Jackpot','Cada turno, 12 % de premio: se cura entero y regenera al instante los 4 golpes siguientes','¡JACKPOT! <b>{a}</b> es inmortal durante un rato'],
+  jackpot:['Jackpot','Cada intercambio, 8 % de premio: se cura entero y regenera al instante los 4 golpes siguientes','¡JACKPOT! <b>{a}</b> es inmortal durante un rato'],
   jpheal:['','','<b>{a}</b> se regenera al instante'],
   rumbling:['El Retumbar','1 vez por debajo del 40 %: 3 pisotones de Titanes Colosales imposibles de esquivar','<b>{a}</b> desata el Retumbar'],
   ackerman:['Ackerman','Cuanto más fuerte el rival, más duro pega: hasta un 80 % más','<b>{a}</b> mide al gigante'],
@@ -580,7 +591,7 @@ const TR_T={
   anti:['Anti-magia','Anula la habilidad del rival; las técnicas le hacen un 40 % menos','<b>{a}</b> parte en dos «{s}» de {d}'],
   zawarudo:['ZA WARUDO','1 vez por duelo: detiene el tiempo, golpea y remata con una apisonadora','<b>{a}</b>: «¡ZA WARUDO! ¡Toki wo tomare!»'],
   roller:['','','«¡ROAD ROLLER DA!»'],
-  heaven:['Made in Heaven','El tiempo se acelera: tiene al menos el 60 % de los turnos','<b>{a}</b>: «¡Made in Heaven!» El tiempo se acelera'],
+  heaven:['Made in Heaven','El tiempo se acelera: casi siempre actúa primero y cada 3 intercambios golpea otra vez','<b>{a}</b>: «¡Made in Heaven!» El tiempo se acelera'],
   counter:['Full Counter','Devuelve la primera técnica del rival con el doble de fuerza','<b>{a}</b>: «¡Full Counter!»'],
   arise:['Arise','Empieza cada duelo con su ejército de sombras: 2 sombras +1 por cada rival derrotado · se cura un 15 % dos veces por duelo por debajo del 60 %, pero no si está muy tocado (menos del 25 %)','<b>{a}</b>: «Arise».'],
   shadow:['','','Un soldado de las sombras golpea a {d}'],
@@ -592,7 +603,7 @@ const TR_T={
   heart:['','','40 segundos después… el corazón de {d} se para.'],
   sheal:['','','<b>{a}</b> se bebe una poción de curación del Sistema'],
   noheal:['','','<b>{a}</b> está demasiado tocado para curarse'],
-  supreme:['Ángel Supremo','Anula la habilidad de cualquier rival con menos poder que él, y el rival falla un 30 % más (instinto de ángel)','<b>{a}</b> levanta un dedo: «{s}» de {d} no sirve de nada aquí'],
+  supreme:['Ángel Supremo','Anula la habilidad de cualquier rival con menos poder que él, y el rival falla un 45 % más (instinto de ángel)','<b>{a}</b> levanta un dedo: «{s}» de {d} no sirve de nada aquí'],
   creator:['Fragmentos de Luz','Empieza cada duelo con 3 golpes de los Gobernantes, sus fragmentos de luz, que no se pueden esquivar','<b>{a}</b> libera los Fragmentos de Luz'],
   light:['','','Un Fragmento de Luz golpea a {d}'],
   forms:['Golden · Black','Por debajo del 70 % se vuelve Golden Freezer (+50 a todo); por debajo del 40 %, Black Freezer (+80 más y se cura un 10 %)','<b>{a}</b> brilla en oro: ¡Golden Freezer!','<b>{a}</b> se vuelve negro… ¡Black Freezer!','Golden Freezer','Black Freezer'],
@@ -619,6 +630,7 @@ const TR_T={
   superp:['Cell Súper Perfecto','','<b>{a}</b> sigue siendo Súper Perfecto'],
   makanko:['Makankosappo','Se regenera como un namekiano y, desde que empieza cada duelo, carga el Makankosappo: en su 3.er turno dispara un rayo que lo atraviesa todo (no se esquiva, ni lo paran el Infinito ni las ilusiones): 30 %+','<b>{a}</b> se lleva dos dedos a la frente y empieza a cargar…'],
   wish:['Las peticiones de Nanika','Cada duelo empieza con 3 peticiones al rival: cada una que cumple le cuesta un 15 % de ki y un 5 % de vida; si se niega a las tres, muere al instante','<b>{a}</b>: «Ai… ¿harías algo por mí?»','{d} se ha negado tres veces… y muere'],
+  mih:['Made in Heaven','','El tiempo se acelera: <b>{a}</b> golpea otra vez'],
   pops:{stun:'¡Atrapado!',adapt:'Adaptado',regen:'Regenera',frozen:'¡Congelado!'}}};
 const trT=(k,i)=>{const d=TR_T[lang]||TR_T.en,v=d[k];return v?v[i]||'':''};
 // Habilidades únicas (una por personaje icónico) y su color de firma
@@ -651,6 +663,7 @@ function abArena(){
 <div class="ab-spl"></div><div class="ab-vig"></div><canvas class="ab-cv" aria-hidden="true"></canvas><div class="ab-fx" id="abfx"></div></div>
 <div class="ab-com" id="abcom" aria-live="polite"></div>
 <div class="ab-bot"><div class="ab-dlg" id="abdl"></div></div>
+<div class="ab-cmd" id="abcmd" aria-live="polite"></div>
 <div class="ab-log" id="ablog"></div></div>`;
 }
 // Elemento de las técnicas (solo cambia el color y el estilo del rayo). Sin elemento = color del jugador.
@@ -1068,11 +1081,33 @@ const VFX=(()=>{
 const ART_V=2,artOf=n=>{const c=C(n)||{n,e:'?'},ks=picNames(c).flatMap(k=>['png','webp'].map(x=>k+'.'+x));
   return{full:ASSETS?ks.map(f=>assetUrl('luchadores',f)).filter(Boolean):ks.map(f=>'luchadores/'+encodeURIComponent(f)+'?v='+ART_V),pic:c.img,emoji:c.e}};
 const safe3=o=>new Proxy(o,{get:(t,k)=>typeof t[k]!=='function'?t[k]:(...a)=>{try{return t[k](...a)}catch(e){console.warn('F3D',k,e);return k==='screen'?{x:0,y:0}:k==='dissolve'}}});
-async function run(tk,script){
-  const S0=script||BidEngine.resolveAnime(G);
+/* ---------- COMBATE TÁCTICO (anime): los eventos llegan poco a poco ----------
+   Local (CPU, dos jugadores, admin): el motor corre aquí (BidEngine.battle / bStep). Online: el servidor resuelve cada intercambio y manda
+   los eventos ('bt'); aquí se animan y se manda la jugada ('act'). Un guion completo (servidor antiguo) se reproduce tal cual. */
+let CMD=null,BT=null; // CMD: teclas de la barra de órdenes abierta · BT: el combate táctico online en curso
+document.addEventListener('keydown',e=>{if(!CMD||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;if(CMD(e)&&e.preventDefault)e.preventDefault()});
+// cola de eventos: next() espera hasta que haya uno (fin = no van a llegar más: guion completo) · quiet = cuántos se colocan sin animar (reconexión)
+const mkSrc=(ev,fin)=>{const s={q:(ev||[]).slice(),w:null,quiet:0,
+  push(a){s.q.push(...(a||[]));const w=s.w;s.w=null;if(w)w()},
+  async next(){while(!s.q.length){if(fin)return null;await new Promise(r=>{s.w=r})}return s.q.shift()}};return s};
+function netBt(m){ // online: eventos del combate táctico ('start' = empieza, o al reconectar se rehace desde el principio con sync)
+  const ev=Array.isArray(m.ev)?m.ev:[],ns=[];JSON.stringify(ev,(k,v)=>{if((k==='n'||k==='a'||k==='b')&&typeof v==='string')ns.push(v);return v});if(unk(ns))return;
+  if(ev[0]&&ev[0].t==='start'){
+    closeLineup();const tk=++bt,me=net&&net.me,src=mkSrc(ev);
+    if(m.sync){const l=ev[ev.length-1];src.quiet=ev.length-(l&&(l.t==='need'||l.t==='end')?1:0)}
+    const b=BT={tk,src,pts:m.pts||null,goX:0,goMs:0,goT:0,actX:0,acted:[false,false],ping:null};
+    run(tk,null,b).then(()=>{if(tk===bt&&b.pts&&window.bvPts)bvPts(b.pts,me)}).catch(er=>{if(er!==0)throw er});
+    return}
+  if(!BT||BT.tk!==bt)return;
+  if(m.pts)BT.pts=m.pts;
+  BT.src.push(ev)}
+function netBtGo(m){if(!BT||BT.tk!==bt)return;BT.goX=m.x;BT.goMs=Math.max(0,+m.ms||0);BT.goT++;if(BT.ping)BT.ping()} // empieza (o vuelve a empezar, si alguien se ha reconectado) la cuenta atrás para elegir
+function netBtAct(m){if(!BT||BT.tk!==bt)return;if(BT.actX!==m.x){BT.actX=m.x;BT.acted=[false,false]}BT.acted[m.p===1?1:0]=true;if(BT.ping)BT.ping()} // alguien ya ha elegido
+async function run(tk,script,on){ // script = guion completo · on = combate online (BT) · ninguno = combate táctico local
+  const LB=!script&&!on?BidEngine.battle(G):null,SRC=on?on.src:mkSrc(script?script.ev:LB.ev,!!script);
   const z=async ms=>{await sleep(ms/ABS);if(tk!==bt)throw 0};
   $('gbg').classList.add('fight'); // se acabó la subasta: los martillos se apartan
-  const T0=S0.ev[0]&&S0.ev[0].teams; // orden real de cada equipo (el motor lo manda; si no, el de la compra)
+  const T0=SRC.q[0]&&SRC.q[0].teams; // orden real de cada equipo (el motor lo manda; si no, el de la compra)
   const team=[0,1].map(p=>T0?T0[p]:(P[p]&&P[p].c||[]).map(c=>c.n)),ko=[[],[]],act=[-1,-1],cur=[null,null];let hpN=[1,1],HM=[1000,1000],lastDown='',lastL=null,dno=0;
   // 3D (f3d/main.js) si el navegador puede; si no, las tarjetas y el lienzo 2D de siempre.
   // Arranca bajo la cortinilla: así nunca asoma el escenario 2D ni el último fotograma del combate anterior.
@@ -1109,6 +1144,7 @@ async function run(tk,script){
   const zoom=p=>{if(D3){F3.punch(p);return}const c=ctr(p,.5);WD.style.setProperty('--zx',c.x+'px');re(ST,'zm')}; // golpe de cámara hacia quien recibe
   const speed=p=>{const c=ctr(p,.5),w=ST.getBoundingClientRect().width||1;ST.style.setProperty('--sx',c.x/w*100+'%');re(ST,'spd')};
   const shield=p=>D3?F3.shield(p):at(p,.5,'ab-shield','',800,`--c:var(--p${p+1})`);
+  const grd=(d,br)=>D3?F3.guard(d,br):shield(d); // pone la guardia (br: y se la rompen)
   const mark=(p,c,on=true)=>$('abf'+p).classList.toggle(c,on),stg=(c,on=true)=>ST.classList.toggle(c,on);
   const fa=(p,c)=>{const f=$('abf'+p);f.classList.remove('in','atk','hit','dodge');void f.offsetWidth;f.classList.add(c)};
   const lunge=(p,sp,o)=>{if(D3){if(!sp)F3.attack(p,o||{});speed(1-p);return}fa(p,'atk');speed(1-p);V.dash(p)},hurt=(p,big)=>{if(D3)F3.hurt(p,big);else fa(p,'hit');re($('abfc'+p),'hit')},dodge=p=>D3?F3.dodge(p):fa(p,'dodge');
@@ -1163,7 +1199,9 @@ async function run(tk,script){
     const tot=dm(d),big=h.crit||lethal,ec=elC(a);
     if(h.cb){ // lo lanza por los aires, lo persigue y lo estampa contra el suelo; la vida baja golpe a golpe
       const n=h.cb,wt=Array.from({length:n},(_,i)=>i===n-1?2.4:i?1:1.2),ws=wt.reduce((x,y)=>x+y,0);let cum=0,bump=null;
-      say(abF(abT('combo'),{a:An,d:Dn,n}));pop(abT('comboPop'),'',`var(--p${a+1})`);if(lethal)await finisher(d);
+      if(h.it){V.charge(d);say(abF(abT('it'),{a:An,d:Dn}));pop(abT('itPop'),'',`var(--p${a+1})`);sfx('whiff');await z(420)} // táctico: le corta la técnica mientras la carga
+      else{say(abF(abT('combo'),{a:An,d:Dn,n}));pop(abT('comboPop'),'',`var(--p${a+1})`)}
+      if(lethal)await finisher(d);
       const onHit=(i,last)=>{i=Math.max(1,Math.min(n,i));const part=tot*wt[i-1]/ws;cum+=part;if(!bump)bump=hitsBox(a);bump(i);num(d,dmgT(d,part),last&&big?'crit':'');sfx(last?'crit':'hit');setB(d,Math.max(0,prev[d]-cum),null);if(!D3){hurt(d,last);burst(d,last,ec)}};
       if(D3)await race(F3.combo(a,n,big,onHit),3400);
       else{for(let i=1;i<=n;i++){lunge(a,0,{big:i===n});await z(i===1?170:110);onHit(i,i===n);if(i<n)await z(150)}crack()}
@@ -1179,10 +1217,12 @@ async function run(tk,script){
     if(h.tx===2){if(lethal)await finisher(d);
       hurt(d,big);burst(d,big,ec);num(d,dmgT(d,tot),big?'crit':'');sfx('hit');shake();if(lethal){flash(ec);imp();V.boom(d,ec,1.4)}V.knock(d,lethal?2:1);V.knock(a,1);upd();await z(lethal?950:700);return}
     if(h.bk){ // bloqueo (si aun así lo tumba, la guardia se rompe)
-      say(lethal?abF(abT('guardBreak'),{a:An,d:Dn}):abF(abT('block',rnd(0,1)),{a:An,d:Dn}));if(lethal)await finisher(d);
-      lunge(a,0,{});await z(170);if(D3)F3.guard(d,lethal);else shield(d);
-      num(d,dmgT(d,tot),lethal?'crit':'');sfx(lethal?'crit':'whiff');combo={a:-1,n:0};
-      if(lethal){hurt(d,true);burst(d,true,ec);pop(abT('breakPop'),'','#ffd23f');shake();flash(ec);imp();V.boom(d,ec,1.4);V.knock(d,2)}else num(d,abT('blockPop'),'txt');
+      say(lethal?abF(abT('guardBreak'),{a:An,d:Dn}):h.pr?abF(abT('parry'),{a:An,d:Dn}):abF(abT('block',rnd(0,1)),{a:An,d:Dn}));if(lethal)await finisher(d);
+      lunge(a,0,{});await z(170);grd(d,lethal);
+      num(d,dmgT(d,tot),lethal?'crit':'');sfx(lethal?'crit':h.pr?'hit':'whiff');combo={a:-1,n:0};
+      if(lethal){hurt(d,true);burst(d,true,ec);pop(abT('breakPop'),'','#ffd23f');shake();flash(ec);imp();V.boom(d,ec,1.4);V.knock(d,2)}
+      else if(h.pr){num(d,abT('parryPop'),'txt');pop(abT('parryPop'),'','#5fd0ff');flash('#5fd0ff')} // táctico: la guardia para el golpe… y ahora contraataca
+      else num(d,abT('blockPop'),'txt');
       upd();await z(lethal?950:560)}
   };
   // ATAQUE DEFINITIVO: viñetas de manga (sus ojos, su dibujo entero y el nombre de la técnica), columna de energía y su técnica insignia a tope
@@ -1198,7 +1238,8 @@ async function run(tk,script){
     if(lethal)await finisher(d);
     lunge(a,1);const tw=V.tech(a,mvEn(cur[a],0),true,null,{snd:()=>sfx('hit')});
     if(tw){sfx('beam');await race(tw,2600)}else{beam(a,true);await z(240)}
-    V.boom(d,ec,lethal?2:1.6);hurt(d,true);burst(d,true,ec);shake();zoom(d);flash(ec);imp();num(d,dmgT(d,dm(d)),'crit ult');pop(abT('defiPop'),'',ec||`var(--p${a+1})`);
+    if(h.gd)grd(d,true); // táctico: se había puesto en guardia… y el definitivo se la lleva por delante
+    V.boom(d,ec,lethal?2:1.6);hurt(d,true);burst(d,true,ec);shake();zoom(d);flash(ec);imp();num(d,dmgT(d,dm(d)),'crit ult');pop(abT(h.gd?'breakPop':'defiPop'),'',h.gd?'#ffd23f':ec||`var(--p${a+1})`);
     V.knock(d,lethal?2:1);sfx('boom');setTimeout(()=>sfx('boom'),170);comboHit(a);upd();await z(lethal?1150:950);stg('ult',false)};
   const trait=async(h,a,d,An,Dn,upd)=>{ // animación de cada rasgo (a = dueño del rasgo, salvo 'stun' y 'self' = quien lo sufre)
     const k=h.tr,nm=trT(k,0),by=h.by==null?d:h.by,col=SIGC[k]||`var(--p${a+1})`;
@@ -1261,6 +1302,7 @@ async function run(tk,script){
       case 'zawarudo':await sig(a,k);stg('tstop');sfx('time');await z(450);break;
       case 'roller':pop('ROAD ROLLER','',col);await z(450);break;
       case 'heaven':await sig(a,k);stg('mih');break;
+      case 'mih':stg('mih');at(a,.5,'ab-ring','',900);pop(nm,'',SIGC.heaven);sfx('time');await z(650);break; // táctico: el tiempo se acelera y Pucci golpea otra vez
       case 'counter':shield(a);sfx('charge');pop(nm,'',col);await z(750);break;
       case 'arise':await sig(a,k);shades(a,h.n||2);sfx('hum');await z(700);break;
       case 'shadow':shadeHit(a,d);await z(260);dmgOn(d,false);sfx('hit');upd();await z(380);break;
@@ -1321,33 +1363,67 @@ async function run(tk,script){
     }
     upd();
   };
-  for(const e of S0.ev){
-    if(e.t==='start')await say(t('fightStart'),900);
-    else if(e.t==='send'){
-      const c=C(e.n),p=e.p,f=$('abf'+p),card=$('abc'+p);act[p]=e.k;cur[p]=c;hpN[p]=e.f==null?1:e.f;HM[p]=e.hm||BidEngine.hpMax(e.st||BidEngine.stats(c));
-      $('abn'+p).innerHTML=dnh(c);$('abtr'+p).innerHTML=trBadge(c);card.dataset.n=c.n;card.style.setProperty('--h',c.h);card.innerHTML=spr(c);
-      const fc=$('abfc'+p);fc.className='ab-face';fc.dataset.n=c.n;fc.style.setProperty('--h',c.h);fc.innerHTML=spr(c);
-      f.className='ab-f a'+p;f.style.setProperty('--lv','');re(f,'in');V.enter(p);setB(p,hpN[p],e.e==null?1:e.e,true);$('abs'+p).innerHTML=stT(c,e.st);roster(p);
-      if(team[p].length>1&&e.k===team[p].length-1)com(abF(comT('last'),{a:dnh(c),p:t('player',p+1)}));
-      if(dno>0)entry(p,c); // a mitad de combate: cortinilla con el que entra
-      await say(t('sends',p+1,dnh(c)),1150);
-    }else if(e.t==='duel'){
-      const A=C(e.a),B=C(e.b);$('abdn').textContent=++dno;
-      STAGE_FX.forEach(c=>stg(c,false));[0,1].forEach(p=>{mark(p,'win',false);if(cur[p])$('abtr'+p).innerHTML=trBadge(cur[p])});
-      const vsS=(c,s)=>`<div class="vs-s ${s}"><span class="vs-p" style="--h:${c.h}">${spr(c)}</span><span class="vs-t"><b>${dnh(c)}</b>${c.tr?`<small>${UNQ.has(c.tr)?'★':'✦'} ${trT(c.tr,0)}</small>`:''}</span></div>`;
-      tmp(`<div class="ab-vs">${vsS(A,'l')}<b class="vs-x">${t('vs')}</b>${vsS(B,'r')}<small class="vs-n">${abT('duel')} ${dno}</small><b class="vs-go">${abT('go')}</b></div>`,1700);
-      sfx('charge');
-      const gp=A.pw-B.pw;if(Math.abs(gp)>=250){const s=gp>0?[A,B]:[B,A];com(abF(comT('gap')[dno%2],{a:dnh(s[0]),b:dnh(s[1])}))}else if(Math.abs(gp)<=40)com(comT('even'));
-      combo={a:-1,n:0};behind=[0,0];
-      await say(`<b>${dnh(A)}</b> ${t('vs')} <b>${dnh(B)}</b>`,1650);
-      for(const h of e.hits){
+  /* ---- BARRA DE ÓRDENES (combate táctico): en cada intercambio los dos eligen a la vez y en secreto ----
+     Golpe / Guardia / Técnica (piedra, papel o tijera), Definitivo y la habilidad ★ cuando están listos. Teclado: jugador 1 A S D Q W,
+     jugador 2 J K L U I; si solo juega uno, también 1-5. AUTO = la CPU elige por ti. Si se acaba el tiempo, elige la CPU (online, el servidor). */
+  const HUM=on?[net.me===0,net.me===1]:LB?[true,!CPU]:[false,false],SOLO=HUM[0]!==HUM[1],XMS=BidEngine.XA.MS,AUTO=[false,false];
+  const KEY=[{KeyA:'S',KeyS:'G',KeyD:'T',KeyQ:'U',KeyW:'A'},{KeyJ:'S',KeyK:'G',KeyL:'T',KeyU:'U',KeyI:'A'}],KEYL=[['A','S','D','Q','W'],['J','K','L','U','I']];
+  const DIG={Digit1:'S',Digit2:'G',Digit3:'T',Digit4:'U',Digit5:'A',Numpad1:'S',Numpad2:'G',Numpad3:'T',Numpad4:'U',Numpad5:'A'};
+  const CMI={S:'👊',G:'🛡️',T:'⚡',U:'💥',A:'★',N:'💫'},akN=k=>k==='legend'?'wrath':k,akC=k=>SIGC[k==='wrath'?'legend':k]||'#ffd23f'; // el ★ de Broly es su Ira
+  const CB=$('abcmd');let cs=null; // cs = la elección en curso: { x, can, pick, auto, left, go, iv, res }
+  const cmSide=p=>{const s=cs,c=s.can[p]||{},pk=s.pick[p],me=HUM[p];
+    const hd=`<div class="cm-h"><small>${t('player',p+1)}</small><b>${cur[p]?dnh(cur[p]):''}</b>${me?`<button class="cm-auto${AUTO[p]?' on':''}" data-auto="${p}" title="${abT('cmAutoH')}">${abT('cmAuto')}</button>`:''}</div>`;
+    const box=(cls,body)=>`<div class="cm-s a${p}${me?' me':''}${cls}" style="--c:var(--p${p+1});--on:var(--on${p+1})">${hd}${body}</div>`;
+    if(c.s)return box(' st',`<p class="cm-st">💫 ${abT('cmStun')}</p>`);
+    if(!me)return box(' rv',`<p class="cm-st${pk!=null?' ok':''}">${pk!=null?abT('cmRivalOk'):LB?abT('cmCpu'):abT('cmRival')}</p>`);
+    if(pk!=null)return box(' ok',`<p class="cm-st ok">${abT('cmOk')}${s.auto[p]?' · '+abT('cmAuto'):''}${on&&s.pick[1-p]==null?`<small>${abT('cmWait')}</small>`:''}</p>`);
+    const kl=SOLO?['1','2','3','4','5']:KEYL[p],ak=akN(c.a||c.k);
+    const b=(k,i,ok,lbl,hint,st='')=>`<button class="cm-b k${k}" data-p="${p}" data-k="${k}"${ok?'':' disabled'} title="${hint}"${st}><i>${CMI[k]}</i><b>${lbl}</b><small>${hint}</small><kbd>${kl[i]}</kbd></button>`;
+    return box('',`<div class="cm-bs">${b('S',0,1,abT('cmS'),abT('cmSh'))}${b('G',1,1,abT('cmG'),abT('cmGh'))}${b('T',2,c.t,abT('cmT'),abT('cmTh'))}${b('U',3,c.u,abT('cmU'),c.u?mvOf(cur[p],0):abT('cmUh'))}${ak?b('A',4,c.a,trT(ak,0),c.a?abT('cmAok'):c.x?abT('cmAx'):abT('cmAno'),` style="--sc:${akC(ak)}"`):''}</div>`)};
+  const cmPaint=()=>{if(!cs)return;CB.innerHTML=`<div class="cm-row${SOLO?' solo':''}">${cmSide(0)}<div class="cm-m"><small class="cm-hd">${abT(SOLO?'cmPick':'cmPick2')}</small><b class="cm-t" id="abcmt"></b><i class="cm-tb"><u id="abcmb"></u></i><small class="cm-lg" title="${abT('cmLg')}">👊 › ⚡ › 🛡️ › 👊</small></div>${cmSide(1)}</div>`;cmTime()};
+  const cmTime=()=>{if(!cs)return;const n=$('abcmt'),b=$('abcmb');if(n)n.textContent=cs.go?Math.ceil(cs.left/1000):'';if(b)b.style.width=(cs.go?cs.left/XMS*100:100)+'%';CB.classList.toggle('low',cs.go&&cs.left<=3000)};
+  const cmClose=()=>{if(cs)clearInterval(cs.iv);cs=null;CMD=null;CB.innerHTML='';CB.classList.remove('low');AB.classList.remove('chs')};
+  const cmDone=()=>{const s=cs;if(!s||!s.res||s.pick[0]==null||s.pick[1]==null)return;const r=s.res;s.res=null;cmClose();r(s.pick.slice())}; // local: ya han elegido los dos
+  const cmPick=(p,k)=>{const s=cs;if(!s||!HUM[p]||s.pick[p]!=null)return false;const c=s.can[p]||{};
+    if(c.s||!(k==='S'||k==='G'||k==='T'&&c.t||k==='U'&&c.u||k==='A'&&c.a))return false;
+    s.pick[p]=k;sfx('whiff');if(on)net.send({t:'act',x:s.x,k});cmPaint();cmDone();return true};
+  const cmAuto=p=>{AUTO[p]=!AUTO[p];const s=cs;if(s&&AUTO[p]&&s.pick[p]==null&&!(s.can[p]||{}).s){s.auto[p]=1;s.pick[p]=LB?BidEngine.bAuto(LB,p,2):'auto';if(on)net.send({t:'act',x:s.x,k:'auto'})}cmPaint();cmDone()};
+  const cmSync=()=>{const s=cs;if(!s||!on)return;if(on.goX===s.x&&s.goT!==on.goT){s.goT=on.goT;s.go=true;s.left=on.goMs}if(on.actX===s.x)on.acted.forEach((v,p)=>{if(v&&s.pick[p]==null)s.pick[p]='?'});cmPaint()}; // online: lo que dice el servidor
+  if(on)on.ping=cmSync;
+  const cmOpen=e=>{cmClose();
+    const s=cs={x:e.x,can:e.can||[{},{}],pick:[null,null],auto:[0,0],left:XMS,go:!on,goT:0,iv:0,res:null};
+    for(const p of [0,1]){const c=s.can[p]||{};
+      if(c.s)s.pick[p]='N';                                                    // aturdido: este intercambio no hace nada
+      else if(!HUM[p]){if(LB)s.pick[p]=BidEngine.bAuto(LB,p,CPU?CPU.lvl:2)}  // la CPU (online, el rival elige en su pantalla)
+      else if(AUTO[p]){s.auto[p]=1;s.pick[p]=LB?BidEngine.bAuto(LB,p,2):'auto'}}
+    if(on&&s.pick[net.me]!=null)net.send({t:'act',x:s.x,k:s.pick[net.me]});
+    CMD=ev=>{const c=ev.code;if(SOLO){const k=DIG[c]||KEY[0][c]||KEY[1][c];return k?cmPick(HUM[0]?0:1,k):false}for(const p of [0,1])if(KEY[p][c])return cmPick(p,KEY[p][c]);return false};
+    CB.onclick=ev=>{const tg=ev.target;if(!tg||!tg.closest)return;const au=tg.closest('[data-auto]');if(au){cmAuto(+au.dataset.auto);return}const bn=tg.closest('[data-k]');if(bn&&!bn.disabled)cmPick(+bn.dataset.p,bn.dataset.k)};
+    AB.classList.add('chs');re(CB,'in');cmSync();cmPaint();if(!D3&&CB.scrollIntoView)CB.scrollIntoView({block:'nearest',behavior:'smooth'});
+    s.iv=setInterval(()=>{if(tk!==bt||cs!==s){clearInterval(s.iv);if(cs===s){cs=null;CMD=null}return}
+      if(!s.go)return;s.left=Math.max(0,s.left-250);cmTime();
+      if(LB&&s.left<=0){for(const p of [0,1])if(s.pick[p]==null){s.pick[p]=BidEngine.bAuto(LB,p,2);s.auto[p]=1}cmDone()}},250); // se acabó el tiempo: elige la CPU por quien falte
+    return s};
+  const pickLocal=e=>new Promise(res=>{const s=cmOpen(e);s.res=res;if(s.pick[0]!=null&&s.pick[1]!=null)setTimeout(cmDone,s.can.some(c=>c&&c.s)?900:350)}); // nadie tiene que pulsar nada
+  // la jugada de cada uno, boca arriba; «¡Leído!» sobre quien gana el piedra, papel o tijera
+  const reveal=async e=>{
+    const c=e.c||[],r=e.r==null?-1:e.r,ak=e.ak||['',''];
+    const card=p=>{const k=c[p]||'S',a=ak[p];return `<div class="rv-c a${p}${r===p?' win':''}${a?' sg':''}" style="--c:var(--p${p+1});--on:var(--on${p+1})${a?';--sc:'+akC(a):''}"><i>${a?'★':CMI[k]||'?'}</i><b>${a?trT(a,0):abT('cm'+k)}</b>${r===p?`<em>${abT('hardRead')}</em>`:''}</div>`};
+    tmp(`<div class="ab-rv">${card(0)}<b class="rv-x">${t('vs')}</b>${card(1)}</div>`,1500);
+    if(r>=0){say(abF(abT('readL'),{a:dnh(cur[r]),d:dnh(cur[1-r])}));sfx('crit')}else sfx('whiff');
+    await z(r>=0?1100:850)};
+  const playHits=async hs=>{ // los golpes de un duelo o de un intercambio, cada uno con su animación
+    for(const h of hs){
         const a=h.a,d=1-a,An=dnh(cur[a]),Dn=dnh(cur[d]),prev=[...hpN],v=h.v||0;
         if(h.lg)for(const p of [0,1])if(h.lg[p]){const f=$('abf'+p);f.style.setProperty('--lg',h.lg[p]);f.classList.add('lgd')} // Broly: el aura crece con su poder
         const upd=()=>{hpN=[h.hp[0],h.hp[1]];setB(0,h.hp[0],h.en&&h.en[0]);setB(1,h.hp[1],h.en&&h.en[1])};
         const dm=p=>h.dmg!=null?h.dmg:Math.max(0,prev[p]-h.hp[p]);
         const tg=h.k==='clash'?1-(h.w==null?a:h.w):d,lethal=['hit','crit','ctr','sp','spc','clash'].includes(h.k)&&h.hp[tg]<=0&&prev[tg]>0;
         if(h.dmg>0&&!first&&h.k!=='tr'&&h.k!=='clash'){first=true;com(comT('first'))}
-        if((h.k==='hit'||h.k==='crit')&&(h.cb||h.gr||h.tx||h.bk))await form(h,a,d,An,Dn,lethal,upd,dm,prev); // combo aéreo, agarre, golpe cruzado, bloqueo
+        if(h.k==='chg'){ // los dos (o uno) se ponen en guardia y cargan ki
+          const ps=h.both?[0,1]:[a];say(h.both?abT('chg2'):abF(abT('chg'),{a:An}));
+          for(const p of ps){V.charge(p,'#5fd0ff');num(p,abT('chgPop'),'txt')}sfx('charge');upd();await z(950);
+        }else if((h.k==='hit'||h.k==='crit')&&(h.cb||h.gr||h.tx||h.bk))await form(h,a,d,An,Dn,lethal,upd,dm,prev); // combo aéreo, agarre, golpe cruzado, bloqueo
         else if((h.k==='sp'||h.k==='spc')&&h.ul)await ultimate(h,a,d,lethal,upd,dm); // ataque definitivo
         else if(h.k==='hit'||h.k==='crit'||h.k==='ctr'){
           say(h.k==='ctr'?abF(abT(h.ui?'uctr':'ctr'),{a:An,d:Dn}):h.cl?abF(abT('clone'),{a:An,d:Dn}):h.rr?abF(abT('roller'),{a:An,d:Dn}):abF(abT(h.k==='crit'?'crit':'hit',v),{a:An,d:Dn}));
@@ -1358,18 +1434,19 @@ async function run(tk,script){
           if(h.bf){at(d,.45,'ab-bfl','<b>黒閃</b>',950);V.bf(d);pop(abT('bfPop'),'','#ff1f3d');imp()}
           else if(h.as){slashes(d,'#7dff8a',3);pop(abT('asPop'),'','#7dff8a')}
           else if(h.ui)pop(abT('uiPop'),'','#dfe7ff');
-          if(big){shake();zoom(d);if(!lethal&&!h.bf&&!h.as&&!h.ui&&!h.rr)pop(abT('critPop'));V.knock(d,lethal?2:1)}if(lethal){flash();imp();V.boom(d,elC(a),1.4)}
+          else if(h.pr)pop(abT('ctrPop'),'','#5fd0ff'); // táctico: el contraataque después de parar el golpe
+          if(big){shake();zoom(d);if(!lethal&&!h.bf&&!h.as&&!h.ui&&!h.rr&&!h.pr)pop(abT('critPop'));V.knock(d,lethal?2:1)}if(lethal){flash();imp();V.boom(d,elC(a),1.4)}
           comboHit(a);upd();await z(lethal?950:h.ts?380:big?720:520);
         }else if(h.k==='sp'||h.k==='spc'){
           if(h.u)await ultHit(h,a,d,lethal,upd);
           else{
             const m=h.cp!=null?mvOf(cur[d],h.cp):h.fc!=null?mvOf(cur[d],h.fc):mvOf(cur[a],v);
-            say(h.cp!=null?abF(abT('copied'),{a:An,m}):h.fc!=null?abF(abT('fc'),{a:An,d:Dn,m}):abF(abT(h.k),{a:An,m}));if(h.en)setB(a,null,h.en[a]);
+            say(h.cp!=null?abF(abT('copied'),{a:An,m}):h.fc!=null?abF(abT('fc'),{a:An,d:Dn,m}):h.gb?abF(abT('gb'),{a:An,d:Dn,m}):abF(abT(h.k),{a:An,m}));if(h.en)setB(a,null,h.en[a]);
             if(h.fc==null)await cutin(a,cur[a],m);if(lethal)await finisher(d);
             const big=h.k==='spc'||lethal,bc=h.cp!=null?elC(d):h.fc!=null?SIGC.counter:null;
             lunge(a,1);const tw=V.tech(a,h.cp!=null?mvEn(cur[d],h.cp):h.fc!=null?mvEn(cur[d],h.fc):mvEn(cur[a],v),big,bc,{snd:()=>sfx('hit')}); // cada técnica famosa con su animación
             if(tw){sfx('beam');await Promise.race([tw,sleep(2600)]);if(tk!==bt)throw 0}else{beam(a,big,bc);await z(240)}
-            hurt(d,true);burst(d,true,elC(a));shake();zoom(d);flash(elC(a));num(d,dmgT(d,dm(d)),'crit');if(h.k==='spc'&&!lethal)pop(abT('critPop'));if(h.k==='spc'||lethal)imp();if(lethal)V.boom(d,elC(a),1.6);V.knock(d,lethal?2:1);
+            hurt(d,true);burst(d,true,elC(a));shake();zoom(d);flash(elC(a));num(d,dmgT(d,dm(d)),'crit');if(h.gb){grd(d,true);pop(abT('breakPop'),'','#ffd23f')}else if(h.k==='spc'&&!lethal)pop(abT('critPop')); // gb: la técnica le rompe la guardiaif(h.k==='spc'||lethal)imp();if(lethal)V.boom(d,elC(a),1.6);V.knock(d,lethal?2:1);
             sfx('boom');comboHit(a);upd();await z(lethal?1050:760);
           }
         }else if(h.k==='miss'){
@@ -1377,7 +1454,7 @@ async function run(tk,script){
           say(h.sp?abF(abT('missSp'),{a:An,d:Dn,m:mvOf(cur[a],v)}):abF(abT('miss',v),{a:An,d:Dn}));
           lunge(a,0,{miss:1});await z(150);dodge(d);num(d,abT('dodgePop'),'txt');sfx('whiff');upd();await z(470);
         }else if(h.k==='clash'){
-          const w=h.w==null?a:h.w,l=1-w,m1=mvOf(cur[a],v),m2=mvOf(cur[d],h.vw||0),tm=a?[m2,m1]:[m1,m2];combo={a:-1,n:0};
+          const w=h.w==null?a:h.w,l=1-w,m1=mvOf(cur[a],v),m2=mvOf(cur[d],h.vw||0),tm=a?[m2,m1]:[m1,m2],ulc=h.ul&&(h.ul[0]||h.ul[1]);combo={a:-1,n:0};if(ulc)stg('ult'); // ulc: choca un definitivo
           say(abF(abT('clash'),{m1,m2}));if(h.en){setB(0,null,h.en[0]);setB(1,null,h.en[1])}
           const c0=ctr(0),c1=ctr(1),cl=tmp(`<div class="ab-clash" style="left:${c0.x}px;width:${c1.x-c0.x}px;top:${(c0.y+c1.y)/2}px;--x:.5"><i class="l"></i><i class="r"></i><b></b></div>`,4000);
           const K=V.clash(),kc=Array.isArray(K)?K:['var(--p1)','var(--p2)'];
@@ -1390,7 +1467,7 @@ async function run(tk,script){
           tug.classList.add('w'+w);
           if(lethal)await finisher(l);
           await z(260);cl.remove();tug.classList.add('end');V.clashEnd(l);V.knock(l,lethal?2:1);hurt(l,true);burst(l,true,elC(w));shake();zoom(l);imp();if(!D3)flash(elC(w));if(h.dmg>0)num(l,dmgT(l,dm(l)),'crit');sfx('boom');upd();
-          await say(abF(abT('clashWin'),{w:dnh(cur[w])}),lethal?1100:900);
+          await say(abF(abT('clashWin'),{w:dnh(cur[w])}),lethal?1100:900);if(ulc)stg('ult',false);
         }else if(h.k==='awake'){
           say(abF(abT('awake'),{a:An}));mark(a,'aw');flash(`var(--p${a+1})`);pop(abT('awakePop'),'',`var(--p${a+1})`);sfx('awake'); // VFX detecta la clase 'aw' y hace estallar el aura
           if(h.hp[a]>prev[a])num(a,healT(a,h.hp[a]-prev[a]),'heal');upd();await z(1250);
@@ -1398,23 +1475,63 @@ async function run(tk,script){
         else{upd();await z(300)}
         scene(h);if(lethal)stg('fin',false);
         behind=[0,1].map(p=>Math.max(behind[p],h.hp[1-p]-h.hp[p]));
-      }
+    }
+  };
+  // reconexión: lo que ya ha pasado se coloca sin animarlo (vida, ki, quién ha caído…)
+  const lastH=hs=>{const h=hs&&hs[hs.length-1];if(h&&h.hp){hpN=[h.hp[0],h.hp[1]];setB(0,h.hp[0],h.en&&h.en[0],true);setB(1,h.hp[1],h.en&&h.en[1],true)}};
+  const sendSet=e=>{const c=C(e.n),p=e.p,f=$('abf'+p),card=$('abc'+p);act[p]=e.k;cur[p]=c;hpN[p]=e.f==null?1:e.f;HM[p]=e.hm||BidEngine.hpMax(e.st||BidEngine.stats(c));
+    $('abn'+p).innerHTML=dnh(c);$('abtr'+p).innerHTML=trBadge(c);card.dataset.n=c.n;card.style.setProperty('--h',c.h);card.innerHTML=spr(c);
+    const fc=$('abfc'+p);fc.className='ab-face';fc.dataset.n=c.n;fc.style.setProperty('--h',c.h);fc.innerHTML=spr(c);
+    f.className='ab-f a'+p;f.style.setProperty('--lv','');re(f,'in');V.enter(p);setB(p,hpN[p],e.e==null?1:e.e,true);$('abs'+p).innerHTML=stT(c,e.st);roster(p);return c};
+  const clearCard=p=>{$('abc'+p).innerHTML='';delete $('abc'+p).dataset.n};
+  const standLog=e=>$('ablog').insertAdjacentHTML('beforeend',`<div><i>${$('abdn').textContent}.</i>${abF(abT('log'),{0:dnh(C(e.n)),1:dnh(lastL),2:hpF(e.hp!=null?e.hp:Math.ceil(e.pct/100*HM[e.p]))})}</div>`);
+  const dkoTxt=e=>abF(abT('dkoLog'),{0:dnh(C(e.a)),1:dnh(C(e.b))}),dkoLog=e=>$('ablog').insertAdjacentHTML('beforeend',`<div><i>${dno}.</i>${dkoTxt(e)}</div>`);
+  const quiet=e=>{
+    if(e.t==='send')sendSet(e);
+    else if(e.t==='duel'){$('abdn').textContent=++dno;STAGE_FX.forEach(c=>stg(c,false));[0,1].forEach(p=>mark(p,'win',false));lastH(e.hits)}
+    else if(e.t==='hits')lastH(e.hits);
+    else if(e.t==='down'){ko[e.p][e.k]=true;lastL=C(e.n);lastDown=dn(lastL);if(V.dissolve(e.p))$('abf'+e.p).classList.add('dust');$('abf'+e.p).classList.add('ko');$('abfc'+e.p).classList.add('ko');roster(e.p);clearCard(e.p)}
+    else if(e.t==='stands'){if(e.e!=null)setB(e.p,null,e.e);standLog(e)}
+    else if(e.t==='dko')dkoLog(e)};
+  for(;;){
+    const e=await SRC.next();if(tk!==bt)throw 0;if(!e)break;
+    if(SRC.quiet>0){SRC.quiet--;quiet(e);continue}
+    if(e.t==='start'){await say(t('fightStart'),900);if(e.tac)com(abT('cmLg'))}
+    else if(e.t==='send'){
+      const c=sendSet(e),p=e.p;
+      if(team[p].length>1&&e.k===team[p].length-1)com(abF(comT('last'),{a:dnh(c),p:t('player',p+1)}));
+      if(dno>0)entry(p,c); // a mitad de combate: cortinilla con el que entra
+      await say(t('sends',p+1,dnh(c)),1150);
+    }else if(e.t==='duel'){
+      const A=C(e.a),B=C(e.b);$('abdn').textContent=++dno;
+      STAGE_FX.forEach(c=>stg(c,false));[0,1].forEach(p=>{mark(p,'win',false);if(cur[p])$('abtr'+p).innerHTML=trBadge(cur[p])});
+      const vsS=(c,s)=>`<div class="vs-s ${s}"><span class="vs-p" style="--h:${c.h}">${spr(c)}</span><span class="vs-t"><b>${dnh(c)}</b>${c.tr?`<small>${UNQ.has(c.tr)?'★':'✦'} ${trT(c.tr,0)}</small>`:''}</span></div>`;
+      tmp(`<div class="ab-vs">${vsS(A,'l')}<b class="vs-x">${t('vs')}</b>${vsS(B,'r')}<small class="vs-n">${abT('duel')} ${dno}</small><b class="vs-go">${abT('go')}</b></div>`,1700);
+      sfx('charge');
+      const gp=A.pw-B.pw;if(Math.abs(gp)>=250){const s=gp>0?[A,B]:[B,A];com(abF(comT('gap')[dno%2],{a:dnh(s[0]),b:dnh(s[1])}))}else if(Math.abs(gp)<=40)com(comT('even'));
+      combo={a:-1,n:0};behind=[0,0];
+      await say(`<b>${dnh(A)}</b> ${t('vs')} <b>${dnh(B)}</b>`,1650);
+      await playHits(e.hits||[]);
+    }else if(e.t==='hits'){cmClose();await reveal(e);await playHits(e.hits||[])} // un intercambio: las dos jugadas, boca arriba, y lo que pasa
+    else if(e.t==='need'){ // toca elegir
+      if(LB){const acts=await pickLocal(e);SRC.push(BidEngine.bStep(LB,acts))}
+      else if(on&&!SRC.q.length){net.send({t:'seen',x:e.x});cmOpen(e)} // online: si ya hay más eventos, el servidor ha seguido sin esperar a este cliente
     }else if(e.t==='down'){
       ko[e.p][e.k]=true;lastL=C(e.n);lastDown=dn(lastL);pop('K.O.','ko');sfx('ko');shake();STAGE_FX.filter(c=>c!=='ecl').forEach(c=>stg(c,false));
       await say(t('down',dnh(lastL)),250);if(V.dissolve(e.p))$('abf'+e.p).classList.add('dust');$('abf'+e.p).classList.add('ko');$('abfc'+e.p).classList.add('ko');roster(e.p);await z(1300);
-      $('abc'+e.p).innerHTML='';delete $('abc'+e.p).dataset.n;
+      clearCard(e.p);
     }else if(e.t==='dko'){
-      pop(abT('dko'),'ko');sfx('ko');shake();
-      $('ablog').insertAdjacentHTML('beforeend',`<div><i>${dno}.</i>${abF(abT('dkoLog'),{0:dnh(C(e.a)),1:dnh(C(e.b))})}</div>`);
-      await say(abF(abT('dkoLog'),{0:dnh(C(e.a)),1:dnh(C(e.b))}),1500);
+      pop(abT('dko'),'ko');sfx('ko');shake();dkoLog(e);
+      await say(dkoTxt(e),1500);
     }else if(e.t==='stands'){
       [0,1].forEach(p=>$('abf'+p).classList.remove('aw','rg','fzg','fzb','sick','lgd','lgw','frz','snk','mkc','swell'));if(e.e!=null)setB(e.p,null,e.e);mark(e.p,'win');
       const W=C(e.n);let cm='';
       if(e.pct>=100)cm='flawless';else if(lastL&&lastL.pw-W.pw>=120)cm='upset';else if(behind[e.p]>=.35)cm='comeback';else if(e.pct<=10)cm='close';
       if(cm)com(abF(comT(cm),{a:dnh(W)}));
-      $('ablog').insertAdjacentHTML('beforeend',`<div><i>${$('abdn').textContent}.</i>${abF(abT('log'),{0:dnh(W),1:dnh(lastL),2:hpF(e.hp!=null?e.hp:Math.ceil(e.pct/100*HM[e.p]))})}</div>`);
+      standLog(e);
       await say(t('stands',dnh(W),hpF(e.hp!=null?e.hp:Math.ceil(e.pct/100*HM[e.p]))+'/'+hpF(e.hm||HM[e.p])),1300);
     }else if(e.t==='end'){
+      cmClose();
       await say(e.w<0?t('tie'):t('wins',e.w+1),200);
       // victoria: rótulo enorme con el color del ganador antes de los resultados
       tmp(`<div class="ab-win${e.w<0?' tie':''}" style="--c:${e.w<0?'#ffffff':`var(--p${e.w+1})`}"><i class="aw-r"></i><b>${abT(e.w<0?'draw':'victory')}</b><small>${e.w<0?t('tie'):t('winsH',e.w+1)}</small></div>`,2500);sfx(e.w<0?'ko':'sig');await z(1900);
@@ -1422,6 +1539,7 @@ async function run(tk,script){
       const mv=e.mvp&&C(e.mvp.n)?`<div class="ab-mvp" style="--c:var(--p${e.mvp.p+1})"><em>${abT('mvp')}</em><i class="ab-th" data-n="${e.mvp.n}" style="--h:${C(e.mvp.n).h}">${spr(C(e.mvp.n))}</i><span><b>${dnh(C(e.mvp.n))}</b><small>${t('player',e.mvp.p+1)} · ${e.mvp.ko===1?abT('kos1'):abF(abT('kos'),{0:e.mvp.ko})}</small></span></div>`:'';
       E.insertAdjacentHTML('beforeend',`<div class="res ab-res"${e.w>=0?` style="--c:var(--p${e.w+1})"`:''}><h2>${e.w<0?t('tie'):t('winsH',e.w+1)}</h2><p class="ab-note"></p><div class="ab-sv">${sv||`<small>${t('nobody')}</small>`}</div>${mv}<button onclick="again()">${t('again')}</button></div>`);
       E.querySelector('.ab-res').scrollIntoView({behavior:'smooth',block:'nearest'});
+      break;
     }
   }
 }
