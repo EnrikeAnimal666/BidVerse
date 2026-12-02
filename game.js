@@ -36,52 +36,115 @@ stampRand:(p,nm,broke)=>`<small>${u(broke?'noMoney':'nobodyBids')}</small><stron
 randInfo:(p,nm,broke)=>lang==='es'?`${broke?'Nadie tiene dinero':'Nadie ha pujado'} por ${nm}: se lo lleva ${u('player',p)} al azar. La subasta sigue.`:`${broke?'Nobody has money':'Nobody bid'} for ${nm}: ${u('player',p)} gets it at random. The auction goes on.`};
 const t=(k,...a)=>X[k]?X[k](...a):u(k,...a);
 const dn=c=>LANGS[lang].names?.[c.n]||c.n,dnh=c=>`<span translate="no">${dn(c)}</span>`,an=a=>LANGS[lang].animes?.[a]||a,fe=c=>LANGS[lang].feats?.[c.n]||c.f;
-/* ---------- SONIDO (generado con el navegador, sin archivos) ---------- */
+/* ---------- ICONOS PROPIOS (SVG en lugar de emojis): golpe, guardia, técnica, definitivo, habilidad ★, aturdido, auto, sonido, micro ----------
+   Siluetas macizas del color del texto (currentColor); los huecos se recortan con «evenodd», así se ven nítidas a cualquier tamaño. */
+const ICO=(()=>{const n=v=>+v.toFixed(2),s=(b,vb='0 0 32 32')=>`<svg class="ico" viewBox="${vb}" aria-hidden="true" focusable="false">${b}</svg>`,
+  F=d=>`<path fill="currentColor" fill-rule="evenodd" d="${d}"/>`,L=(d,w=2.2)=>`<path fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`,
+  O=(x,y,r)=>`M${x} ${n(y-r)}A${r} ${r} 0 1 1 ${x} ${n(y+r)}A${r} ${r} 0 1 1 ${x} ${n(y-r)}Z`, // círculo
+  B=(x,y,w,h,r)=>`M${n(x+r)} ${y}H${n(x+w-r)}A${r} ${r} 0 0 1 ${n(x+w)} ${n(y+r)}V${n(y+h-r)}A${r} ${r} 0 0 1 ${n(x+w-r)} ${n(y+h)}H${n(x+r)}A${r} ${r} 0 0 1 ${x} ${n(y+h-r)}V${n(y+r)}A${r} ${r} 0 0 1 ${n(x+r)} ${y}Z`, // rectángulo redondeado
+  spk='M4 12.2h5.6l6.8-5.8v19.2l-6.8-5.8H4z';
+  return{
+    S:s(F(B(4.6,6,5,8.6,2.5)+B(10.8,4.6,5,10,2.5)+B(17,5.2,5,9.4,2.5)+B(23.2,6.8,4.4,7.8,2.2)+ // Golpe: puño (nudillos, pulgar y palma)
+      'M7.1 15.8H16.5A2.5 2.5 0 0 1 16.5 20.8H7.1A2.5 2.5 0 0 1 7.1 15.8ZM20.2 15.8H25.6Q27.6 15.8 27.6 17.8V22.6Q27.6 27.6 22.6 27.6H9.6Q4.6 27.6 4.6 22.6V22H16.5A3.7 3.7 0 0 0 20.2 18.3Z')),
+    G:s(F('M16 2.6L27.4 6.6V15C27.4 22.4 22.6 27.3 16 29.6C9.4 27.3 4.6 22.4 4.6 15V6.6ZM16 5.3L25 8.4V15.1C25 20.9 21.2 25 16 27C10.8 25 7 20.9 7 15.1V8.4ZM16 8.1L9.3 10.4V15.2C9.3 19.6 12.1 22.8 16 24.5Z')), // Guardia: escudo partido
+    T:s(F(O(20.2,16,8.6)+O(20.2,16,5.3)+O(20.2,16,2.7))+F('M12.4 12.4L3 8.2L14.1 9.9ZM11.7 14.8L1 16L11.7 17.2ZM12.4 19.6L3 23.8L14.1 22.1Z')), // Técnica: esfera de ki lanzada
+    U:s(F('M16 1.2L18.2 7.9L22.5 4.8L22.3 9.7L28.5 8.8L23.9 13.9L28.6 16L24.5 18.3L29 23.5L22 22L22.6 27.3L18.3 24.4L16 30.2L13.9 24L9.7 27L9.7 22.3L3.2 23.4L7.9 18.2L2.7 16L7.7 13.8L3.6 8.8L10.2 10.2L9.6 4.9L13.7 7.5Z'+
+      'M14.4 11.4A1.6 1.6 0 0 1 17.6 11.4V17A1.6 1.6 0 0 1 14.4 17Z'+O(16,21.8,1.75))), // Definitivo: estallido con «!»
+    A:s(F(O(16,16,14.4)+O(16,16,12.2)+'M16 7.4L18.3 13.4L24.7 13.8L19.7 17.8L21.4 24L16 20.5L10.6 24L12.3 17.8L7.3 13.8L13.7 13.4Z')), // habilidad ★: sello con estrella
+    N:s(L('M17 16L17.2 16.4L17.2 17L16.9 17.5L16.4 18L15.6 18.3L14.7 18.2L13.9 17.8L13.1 17L12.7 16L12.6 14.8L13.1 13.5L14 12.5L15.2 11.7L16.8 11.5L18.4 11.8L19.9 12.7L21.1 14.2L21.6 16L21.5 18L20.7 20L19.2 21.6L17.2 22.6L14.8 22.8L12.4 22.2L10.3 20.8L8.8 18.6L8 16L8.3 13.2L9.5 10.6L11.6 8.4L14.4 7.1L17.6 6.9L20.8 7.8L23.5 9.7L25.4 12.6L26.3 16L25.9 19.6L24.3 22.9L21.5 25.6L18 27.1L14 27.4L10.1 26.2L6.7 23.8L4.4 20.2L3.4 16',2.3)), // aturdido: espiral
+    ok:s(L('M6.5 16.8l6 6L25.5 9.5',3.2)),
+    auto:s('<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/><rect x="9.5" y="9.5" width="5" height="5" rx=".5"/><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"/></g>','0 0 24 24'),
+    snd:s(F(spk)+L('M20.4 11.6q2.4 4.4 0 8.8M24 8.2q4.6 7.8 0 15.6')),
+    mute:s(F(spk)+L('M20.8 12.6l6.8 6.8M27.6 12.6l-6.8 6.8')),
+    mic:s(F(B(12,3.5,8,14,4))+L('M7.6 14.6q0 8.8 8.4 8.8t8.4-8.8M16 23.4v5M11.2 28.4h9.6'))}})();
+/* ---------- SONIDO: sintetizado en el navegador (sin archivos de audio) ----------
+   Nada de pitidos de 8 bits: un golpe es un cuerpo grave que cae de tono + el chasquido de ruido filtrado; la guardia suena a metal
+   (parciales inarmónicos); el ki, a ruido que sube con ondas desafinadas tras un filtro que se abre; todo pasa por una sala (reverb
+   generada) y un compresor, y cada golpe cambia un poco de tono para que dos seguidos nunca suenen idénticos.
+   fx(k, pan, at): pan = -1 izquierda … 1 derecha · at = retraso en segundos. */
 const SND=(()=>{
-  let ctx=null,on=true;try{on=localStorage.getItem('bvsnd')!=='0'}catch(e){}
-  const unlock=()=>{if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==='suspended')ctx.resume()};
+  let ctx=null,dead=false,on=true,out=null,rev=null,NB=null,SAT=null,DL=0;try{on=localStorage.getItem('bvsnd')!=='0'}catch(e){}
+  const build=c=>{
+    const comp=c.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=12;comp.ratio.value=4;comp.attack.value=.002;comp.release.value=.2;comp.connect(c.destination);
+    out=c.createGain();out.gain.value=.85;out.connect(comp);
+    const sr=c.sampleRate;NB=c.createBuffer(1,sr*2,sr);const nd=NB.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1; // ruido blanco
+    SAT=new Float32Array(1025);for(let i=0;i<1025;i++){const x=i/512-1;SAT[i]=Math.tanh(x*3)/Math.tanh(3)}                               // saturación suave
+    const len=Math.floor(sr*1.8),ir=c.createBuffer(2,len,sr);                                                                              // sala: ruido estéreo que se apaga
+    for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)*Math.min(1,i/(sr*.01))}
+    const cv=c.createConvolver(),hp=c.createBiquadFilter();cv.buffer=ir;hp.type='highpass';hp.frequency.value=200;rev=c.createGain();rev.gain.value=.5;rev.connect(hp);hp.connect(cv);cv.connect(out)};
+  const unlock=()=>{if(!ctx&&!dead){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){dead=true;return}try{build(ctx)}catch(e){if(!out)out=ctx.destination;rev=null}}if(ctx&&ctx.state==='suspended')ctx.resume()};
   ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,unlock,{passive:true})); // los navegadores exigen un clic antes de dejar sonar
-  const tone=(f,at,d,type,v)=>{if(!on||!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+at;
-    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
-    o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+d+.02)};
-  const sweep=(f1,f2,d,type,v)=>{if(!on||!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;
-    o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);
-    o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+d+.02)};
+  const R=(a,b)=>a+Math.random()*(b-a),now=()=>ctx.currentTime+DL;
+  const dst=(pan,wet)=>{const g=ctx.createGain();let n=out; // salida seca (con su lado) + envío a la sala
+    if(pan&&ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));p.connect(out);n=p}
+    g.connect(n);if(wet&&rev){const w=ctx.createGain();w.gain.value=wet;g.connect(w);w.connect(rev)}return g};
+  const env=(p,t,a,d,v)=>{p.setValueAtTime(.0001,t);p.exponentialRampToValueAtTime(Math.max(.0002,v),t+a);p.exponentialRampToValueAtTime(.0001,t+a+d)};
+  // ruido filtrado · f (→ f2 si barre, en fd s), q, ty = tipo de filtro, a = ataque, d = caída, v = volumen, pan, wet = cuánto va a la sala
+  const nz=(at,o)=>{if(!NB)return;const t=now()+at,a=o.a||.003,s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),e=ctx.createGain();
+    s.buffer=NB;s.loop=true;f.type=o.ty||'bandpass';f.Q.value=o.q==null?1:o.q;f.frequency.setValueAtTime(o.f,t);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t+(o.fd||a+o.d));
+    env(e.gain,t,a,o.d,o.v);s.connect(f);f.connect(e);e.connect(dst(o.pan,o.wet));s.start(t,Math.random()*1.8);s.stop(t+a+o.d+.05)};
+  // oscilador · ty, f (→ f2 en fd s), det = desafinado, sat = saturado, lp (→ lp2 en lfd s) = filtro que se abre
+  const os=(at,o)=>{const t=now()+at,a=o.a||.002,s=ctx.createOscillator(),e=ctx.createGain();let n=s;
+    s.type=o.ty||'sine';s.frequency.setValueAtTime(o.f,t);if(o.f2)s.frequency.exponentialRampToValueAtTime(o.f2,t+(o.fd||a+o.d));if(o.det)s.detune.value=o.det;
+    if(o.sat&&SAT){const w=ctx.createWaveShaper();w.curve=SAT;n.connect(w);n=w}
+    if(o.lp){const f=ctx.createBiquadFilter();f.type='lowpass';f.Q.value=o.q||.8;f.frequency.setValueAtTime(o.lp,t);if(o.lp2)f.frequency.exponentialRampToValueAtTime(o.lp2,t+(o.lfd||a+o.d*.4));n.connect(f);n=f}
+    env(e.gain,t,a,o.d,o.v);n.connect(e);e.connect(dst(o.pan,o.wet));s.start(t);s.stop(t+a+o.d+.05)};
+  const thump=(at,f,f2,d,v,o)=>os(at,{f,f2,d,v,sat:1,...o});                                                                 // cuerpo grave que cae de tono
+  const metal=(at,f,d,v,o={})=>[1,2.76,5.4,8.93].forEach((m,i)=>os(at,{f:f*m,a:.001,d:d/(1+i*.6),v:v/(1+i*.8),pan:o.pan,wet:o.wet==null?.35:o.wet})); // parciales inarmónicos
+  const swish=(at,f,f2,d,v,pan)=>nz(at,{f,f2,fd:d,q:1.4,a:d*.35,d:d*.65,v,pan});                                            // barrido de aire
+  const taiko=(at,v=.8,pan)=>{thump(at,R(92,100),52,.42,v,{pan,wet:.22});nz(at,{ty:'lowpass',f:700,f2:160,d:.2,v:v*.45,pan})};
+  const crash=(at,v=.2,d=1.2)=>{nz(at,{ty:'highpass',f:4200,q:.5,d,v,wet:.45});nz(at,{f:7000,q:.6,d:d*.6,v:v*.6})};
+  const brass=(at,fs,d,v)=>fs.forEach(f=>[-9,8].forEach(det=>os(at,{ty:'sawtooth',f:f*.985,f2:f,fd:.07,a:.035,d,v,det,lp:450,lp2:2600,lfd:.12,wet:.35}))); // metales: entra un pelín bajo y sube
+  const gavel=(at,v)=>{thump(at,190,95,.09,v*.6);nz(at,{f:850,q:2.5,d:.08,v:v*.5,wet:.15})};                                    // martillo de subastador
+  const whistle=(at,d)=>{const t=now()+at,s=ctx.createOscillator(),l=ctx.createOscillator(),lg=ctx.createGain(),tr=ctx.createGain(),e=ctx.createGain(); // silbato con su trino
+    s.frequency.value=R(2900,2980);l.type='square';l.frequency.value=33;lg.gain.value=.35;tr.gain.value=.6;l.connect(lg);lg.connect(tr.gain);
+    env(e.gain,t,.012,d,.11);s.connect(tr);tr.connect(e);e.connect(dst(0,.12));s.start(t);l.start(t);s.stop(t+d+.06);l.stop(t+d+.06)};
+  const play=f=>{if(!on||!ctx||!out)return;try{f()}catch(e){}finally{DL=0}};
   return{
     get on(){return on},
     toggle(){on=!on;try{localStorage.setItem('bvsnd',on?'1':'0')}catch(e){}return on},
-    bid(p,amt){const f=(p?392:330)*(1+Math.min(amt||0,40)/100);tone(f,0,.1,'square',.05);tone(f*1.5,.08,.14,'triangle',.06)},  // puja: dos notas, más agudas cuanto más alta
-    sold(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.22,'triangle',.07))},                                              // vendido: arpegio
-    tick(){tone(880,0,.06,'square',.035)},
-    fx(k){if(!on||!ctx)return;switch(k){                                                                                     // combate de anime
-      case 'hit':tone(140,0,.07,'square',.07);tone(90,.02,.1,'sawtooth',.05);break;
-      case 'crit':tone(160,0,.08,'square',.08);tone(70,.02,.16,'sawtooth',.07);tone(1320,.03,.12,'triangle',.05);break;
-      case 'whiff':sweep(900,300,.12,'triangle',.035);break;
-      case 'charge':sweep(220,880,.55,'sawtooth',.03);break;
-      case 'beam':sweep(600,180,.35,'sawtooth',.05);tone(90,0,.4,'square',.04);break;
-      case 'hum':tone(110+Math.random()*30,0,.2,'sawtooth',.035);break;
-      case 'boom':sweep(160,40,.45,'square',.09);tone(55,0,.5,'sawtooth',.06);break;
-      case 'awake':[392,523,659,784,1047].forEach((f,i)=>tone(f,i*.07,.25,'square',.04));break;
-      case 'ko':sweep(440,60,.7,'sawtooth',.07);break
-      case 'time':sweep(1400,90,1,'sine',.07);tone(60,0,1,'sawtooth',.04);break
-      case 'domain':[130,98,73].forEach((f,i)=>tone(f,i*.12,.7,'sawtooth',.045));sweep(300,1200,.8,'triangle',.03);break
-      case 'sig':tone(110,0,.55,'sawtooth',.05);tone(165,0,.55,'sawtooth',.035);sweep(300,1400,.35,'triangle',.03);tone(880,.32,.35,'square',.03);break // habilidad única
-      case 'write':for(let i=0;i<10;i++)tone(1700+Math.random()*900,i*.08,.04,'square',.012);break
-      case 'heart':[0,.45].forEach(t=>tone(980,t,.12,'sine',.08));tone(980,.95,.9,'sine',.07);break
-      case 'slot':for(let i=0;i<10;i++)tone(700+i*40,i*.08,.05,'square',.03);[784,988,1175,1568].forEach((f,i)=>tone(f,.85+i*.08,.25,'triangle',.06));break
-      case 'quake':tone(45,0,.9,'sawtooth',.08);sweep(120,30,.8,'square',.05);break
-      case 'slash':sweep(3000,600,.12,'sawtooth',.04);sweep(2400,500,.1,'sawtooth',.03);break
-      case 'haki':tone(60,0,.7,'sawtooth',.08);for(let i=0;i<6;i++)tone(200+Math.random()*300,i*.06,.05,'square',.03);break
-      case 'chain':[1200,1500,1100,1650].forEach((f,i)=>tone(f,i*.06,.08,'triangle',.04));break
-      case 'nuke':sweep(200,30,1.2,'sawtooth',.1);tone(40,0,1.3,'square',.07);break
-      case 'whistle':[0,.12,.24].forEach(t=>{tone(2900,t,.09,'square',.03);tone(3100,t+.045,.06,'square',.025)});tone(2950,.36,.45,'square',.03);break // fútbol
-      case 'kick':tone(95,0,.06,'square',.06);break
-      case 'save':tone(120,0,.09,'square',.07);tone(70,.02,.12,'sawtooth',.05);break
-      case 'post':tone(1250,0,.35,'triangle',.07);tone(1870,0,.25,'triangle',.04);break
-      case 'goal':[392,523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.08,.3,'square',.04));sweep(200,900,1.2,'sawtooth',.025);break}}};
+    bid(p,amt){play(()=>{const f=(p?1180:980)*(1+Math.min(amt||0,40)/160),pn=p?.25:-.25;nz(0,{f,q:9,d:.07,v:.55,pan:pn});os(0,{ty:'triangle',f:f/2,d:.06,v:.12,pan:pn})})}, // bloque de madera: más agudo cuanto más alta la puja
+    sold(){play(()=>{gavel(0,.55);gavel(.15,.55);gavel(.42,.9);metal(.48,1568,1,.05,{wet:.5})})},                                                         // vendido: martillazos
+    tick(){play(()=>{nz(0,{ty:'highpass',f:3800,d:.012,v:.35});os(0,{f:1900,d:.025,v:.04})})},                                                         // reloj
+    fx(k,pan,at){play(()=>{DL=at||0;const p=pan||0;switch(k){                                                                                          // combate
+      case 'hit':thump(0,R(150,180),R(46,54),.13,.6,{pan:p});nz(0,{f:R(1500,2300),q:.9,d:.055,v:.38,pan:p});nz(0,{ty:'lowpass',f:900,d:.08,v:.22,pan:p,wet:.12});break;
+      case 'crit':thump(0,R(128,140),36,.24,.75,{pan:p,wet:.25});nz(0,{ty:'highpass',f:2600,q:.7,d:.07,v:.32,pan:p});nz(0,{ty:'lowpass',f:1800,f2:180,d:.32,v:.48,pan:p,wet:.32});os(0,{ty:'square',f:R(2100,2500),f2:800,d:.035,v:.05,pan:p});break;
+      case 'whiff':swish(0,R(2400,2900),R(420,520),.2,.32,p);break;
+      case 'guard':metal(0,R(430,470),.55,.13,{pan:p});nz(0,{ty:'highpass',f:3200,d:.03,v:.3,pan:p});thump(0,180,90,.08,.3,{pan:p});break;      // bloqueo: metal
+      case 'parry':metal(0,R(640,690),.7,.15,{pan:p});nz(0,{ty:'highpass',f:3800,d:.025,v:.35,pan:p});swish(.06,1800,600,.16,.22,-p);break; // parada: metal más agudo y el contraataque sale
+      case 'select':nz(0,{f:2900,q:7,d:.028,v:.5});nz(.034,{f:4100,q:9,d:.03,v:.35});thump(0,240,140,.05,.12);break;                          // «clac» al elegir jugada
+      case 'reveal':nz(0,{ty:'lowpass',f:2600,f2:300,d:.12,v:.45});thump(0,120,60,.1,.4);break;                                              // las cartas caen boca arriba
+      case 'read':taiko(0,.85);nz(0,{f:1700,q:.7,d:.2,v:.3,wet:.3});metal(.02,R(880,940),.9,.06);break;                                       // ¡Leído!
+      case 'charge':nz(0,{f:260,f2:2800,fd:.62,q:2.6,a:.3,d:.36,v:.3});[-14,13].forEach(det=>os(0,{ty:'sawtooth',f:98,f2:196,fd:.6,a:.22,d:.42,v:.07,det,lp:300,lp2:2200,lfd:.6}));break;
+      case 'beam':nz(0,{f:1300,q:.6,a:.02,d:.5,v:.3,wet:.3});[0,7].forEach(st=>os(0,{ty:'sawtooth',f:82*Math.pow(2,st/12),a:.02,d:.48,v:.08,det:R(-10,10),lp:900,lp2:3600,lfd:.08,wet:.25}));thump(0,70,40,.5,.45);break;
+      case 'hum':os(0,{ty:'sawtooth',f:R(66,78),a:.04,d:.3,v:.09,lp:320});nz(0,{ty:'lowpass',f:420,a:.05,d:.3,v:.1});break;
+      case 'boom':nz(0,{ty:'lowpass',f:2400,f2:110,fd:.9,d:.95,v:.72,wet:.45});thump(0,72,26,.75,.75);nz(.02,{ty:'highpass',f:3000,d:.3,v:.16});break;
+      case 'awake':swish(0,240,3200,.55,.3);[523.3,659.3,784,1046.5].forEach((f,i)=>os(.18+i*.03,{ty:'triangle',f,a:.12,d:1,v:.05,wet:.55}));taiko(.5,.7);crash(.5,.16);break;
+      case 'ko':thump(0,118,28,.7,.85,{wet:.4});nz(0,{ty:'lowpass',f:3200,f2:90,fd:1,d:1.05,v:.6,wet:.6});[64,154,250].forEach((f,i)=>os(.02,{f,a:.01,d:1.8-i*.4,v:.12/(i+1),wet:.6}));break;
+      case 'time':nz(0,{f:4200,f2:260,fd:.9,q:1.2,a:.5,d:.4,v:.26,wet:.5});os(0,{f:1400,f2:90,fd:1,a:.01,d:1,v:.07,wet:.5});nz(.95,{ty:'highpass',f:5000,d:.02,v:.4});break; // el mundo se para… y «tic»
+      case 'domain':[55,82.4].forEach(f=>os(0,{ty:'sawtooth',f,a:.3,d:1.3,v:.07,lp:240,lp2:900,lfd:1,wet:.4}));metal(.25,330,1.6,.07,{wet:.6});break;
+      case 'sig':taiko(0,.8);nz(0,{f:1500,q:.8,d:.25,v:.3,wet:.3});nz(.05,{ty:'highpass',f:2800,f2:7000,fd:.35,a:.25,d:.15,v:.12});metal(.3,R(1180,1240),.9,.05,{wet:.55});break; // habilidad única
+      case 'write':for(let i=0;i<12;i++)nz(i*.075+R(0,.03),{f:R(2800,5200),q:5,d:R(.02,.05),v:.18});break;                                 // la pluma rasca el papel
+      case 'heart':[0,.45].forEach(t=>{thump(t,70,42,.13,.5);thump(t+.17,62,40,.12,.35)});os(.95,{f:980,a:.005,d:.85,v:.05});break;
+      case 'slot':for(let i=0;i<10;i++)nz(i*.08,{f:2600,q:6,d:.016,v:.3});metal(.85,1568,.9,.06,{wet:.5});metal(.97,2093,1,.05,{wet:.5});break;
+      case 'quake':nz(0,{ty:'lowpass',f:140,a:.08,d:1.2,v:.85});thump(0,46,30,1,.6);nz(.1,{f:900,q:.6,d:.5,v:.08});break;
+      case 'slash':nz(0,{ty:'highpass',f:6500,f2:1600,fd:.1,d:.1,v:.32});metal(.01,R(2100,2300),.35,.05,{wet:.3});break;
+      case 'haki':thump(0,52,36,.8,.65,{a:.04});for(let i=0;i<7;i++)nz(.04+i*.06+R(0,.03),{f:R(1400,4200),q:3,d:.02,v:.2});break;
+      case 'chain':for(let i=0;i<4;i++)metal(i*.065,R(1700,2500),.22,.05,{wet:.25});break;
+      case 'nuke':nz(0,{ty:'lowpass',f:3000,f2:60,fd:1.4,d:1.5,v:.85,wet:.6});thump(0,60,22,1.3,.85);crash(.05,.2,1.6);break;
+      case 'curtain':swish(0,500,2200,.42,.32,-.7);swish(.05,500,2200,.42,.32,.7);taiko(.55,.85);thump(.55,60,30,.6,.4);crash(.62,.14,1.3);break; // la cortinilla se cierra
+      case 'vs':swish(0,700,2600,.22,.3,-.6);swish(.07,700,2600,.22,.3,.6);taiko(.26,.9);crash(.26,.18,1.1);break;                          // presentación del duelo
+      case 'land':thump(0,92,36,.34,.7,{pan:p});nz(0,{ty:'lowpass',f:700,f2:80,d:.45,v:.4,pan:p,wet:.2});nz(.03,{f:2400,q:.7,d:.18,v:.1,pan:p});break; // un luchador cae a la arena
+      case 'win':[0,.14,.24].forEach((t,i)=>taiko(t,.45+i*.1));taiko(.38,.95);crash(.38,.22,1.6);brass(.38,[220,277.2,329.6,440],.8,.03);brass(.92,[293.7,370,440,587.3],1.5,.034);break; // victoria
+      case 'draw':taiko(0,.7);metal(.05,98,2.2,.09,{wet:.6});brass(.1,[196,233.1,293.7],1.4,.026);break;
+      case 'whistle':[0,.13,.26].forEach(t=>whistle(t,.09));whistle(.4,.5);break;                                                            // fútbol
+      case 'kick':thump(0,130,55,.1,.5);nz(0,{f:900,q:.8,d:.04,v:.22});break;
+      case 'save':nz(0,{f:1100,q:.7,d:.09,v:.45});thump(0,160,80,.08,.3);break;
+      case 'post':metal(0,R(600,640),.9,.12,{wet:.35});thump(0,140,70,.08,.35);break;
+      case 'goal':nz(0,{f:900,q:.45,a:.35,d:2.2,v:.38,wet:.4});nz(.1,{f:2300,q:.6,a:.4,d:1.8,v:.18,wet:.4});brass(.15,[261.6,329.6,392],1.2,.03);break}})}};
 })();
-function toggleSnd(){const b=$('snd');if(b)b.textContent=SND.toggle()?'🔊':'🔇'}
-(function(){const b=$('snd');if(b)b.textContent=SND.on?'🔊':'🔇'})();
+function toggleSnd(){const b=$('snd');if(b)b.innerHTML=SND.toggle()?ICO.snd:ICO.mute}
+(function(){const b=$('snd');if(b)b.innerHTML=SND.on?ICO.snd:ICO.mute})();
 const tickSnd=()=>{if(left<=3&&left>0)SND.tick()};
 function popBid(e,prev){ // efecto visual de la última puja: número que salta, destello del color de quien puja y "+$N" flotando
   const b=$('bid');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
@@ -374,13 +437,14 @@ const spr=c=>imgOf(c.n)?`<img src="${imgOf(c.n)}" alt="${c.n}">`:`<div class="e"
 /* Cortinilla de entrada al combate: dos mitades del color de cada jugador se cierran en diagonal y chocan en el centro.
    Con vs = [[nombres del equipo 1],[nombres del equipo 2]] (anime) cada mitad presenta a su equipo y un «VS» enorme cae entre los dos;
    al abrirse, las mitades se van cada una por su lado y aparece el escenario. */
+const WR=[-2.5,1.8,-1.2,2.2,-1.8]; // cartas de la cortinilla, cada una un poco torcida (壱 / 弐 = jugador 1 / 2, de marca de agua)
 const wipeHtml=vs=>{
   const side=p=>{const cs=vs?(vs[p]||[]).map(n=>C(n)).filter(Boolean):[];
-    return `<div class="wp w${p}" style="--c:var(--p${p+1});--on:var(--on${p+1})"><div class="wp-in"><small>${t('player',p+1)}</small>${cs.length?`<div class="wp-tm">${cs.map((c,i)=>`<span class="wp-c" style="--h:${c.h};--i:${i}">${spr(c)}<b>${dnh(c)}</b></span>`).join('')}</div>`:''}</div></div>`};
-  return side(0)+side(1)+(vs?`<b class="wp-vs">${t('vs')}</b>`:'')+`<span class="wp-go">${t('fightWipe')}</span>`;
+    return `<div class="wp w${p}" style="--c:var(--p${p+1});--on:var(--on${p+1})"><i class="wp-k">${p?'弐':'壱'}</i><div class="wp-in"><small>${t('player',p+1)}</small>${cs.length?`<div class="wp-tm">${cs.map((c,i)=>`<span class="wp-c" style="--h:${c.h};--i:${i};--r:${WR[(i+p*2)%WR.length]}deg"><i class="wp-p">${spr(c)}</i><b>${dnh(c)}</b></span>`).join('')}</div>`:''}</div></div>`};
+  return side(0)+side(1)+(vs?`<i class="wp-cut"></i><b class="wp-vs"><span>${t('vs')}</span></b>`:'')+`<span class="wp-go">${t('fightWipe')}</span>`;
 };
 async function arenaIn(z,html,ready,vs){ // transición común · ready(E): monta el escenario mientras la cortinilla aún tapa la pantalla
-  const w=$('wipe'),k=vs?' vs':'';w.innerHTML=wipeHtml(vs);w.className='wipe in'+k;await z(vs?900:700);
+  const w=$('wipe'),k=vs?' vs':'';w.innerHTML=wipeHtml(vs);w.className='wipe in'+k;SND.fx(vs?'curtain':'vs');await z(vs?900:700);
   document.querySelector('.board').style.display='none';
   const E=$('end');E.className='end battle';E.style.display='block';E.innerHTML=html;scrollTo(0,0);
   if(ready)try{ready(E)}catch(e){console.warn(e)}
@@ -414,7 +478,7 @@ const AB_T={
   block:['<b>{d}</b> bloquea el golpe de {a}','<b>{d}</b> para el ataque de {a} con la guardia'],guardBreak:'¡<b>{a}</b> rompe la guardia de {d}!',blockPop:'Bloqueo',breakPop:'¡Guardia rota!',
   defi:'¡<b>{a}</b> lo da todo: «{m}»!',defiTag:'Ataque definitivo',defiPop:'¡Definitivo!',
   cmS:'Golpe',cmG:'Guardia',cmT:'Técnica',cmU:'Definitivo',cmN:'Aturdido',cmSh:'Interrumpe la técnica',cmGh:'Para el golpe y contraataca',cmTh:'Rompe la guardia · 34 % de ki',cmUh:'Bajo el 45 % de vida y con 60 % de ki',
-  cmAok:'¡Lista!',cmAx:'Ya usada',cmAno:'Aún no está lista',cmPick:'Elige tu jugada',cmPick2:'Elegid en secreto',cmOk:'✓ Elegido',cmWait:'Esperando al rival…',cmRival:'Eligiendo…',cmRivalOk:'✓ Listo',cmCpu:'Pensando…',
+  cmAok:'¡Lista!',cmAx:'Ya usada',cmAno:'Aún no está lista',cmPick:'Elige tu jugada',cmPick2:'Elegid en secreto',cmOk:'Elegido',cmWait:'Esperando al rival…',cmRival:'Eligiendo…',cmRivalOk:'Listo',cmCpu:'Pensando…',cmYou:'Tú',cmRv:'Rival',pw:'Poder',enIn:'Entra',fin:'Fin del combate',
   cmAuto:'AUTO',cmAutoH:'La CPU elige por ti',cmStun:'Aturdido: pierde este intercambio',cmLg:'Golpe gana a Técnica · Técnica gana a Guardia · Guardia gana a Golpe',
   hardRead:'¡Leído!',readL:'¡<b>{a}</b> le ha leído la jugada a {d}!',chg:'<b>{a}</b> se pone en guardia y carga ki',chg2:'Los dos se ponen en guardia y cargan ki',chgPop:'+KI',
   parry:'¡<b>{d}</b> para el golpe de {a}!',parryPop:'¡Parada!',ctrPop:'¡Contraataque!',it:'¡<b>{a}</b> interrumpe la técnica de {d}!',itPop:'¡Interrumpida!',gb:'¡«{m}» de <b>{a}</b> rompe la guardia de {d}!',
@@ -439,7 +503,7 @@ const AB_T={
   block:['<b>{d}</b> blocks {a}’s strike','<b>{d}</b> guards against {a}’s attack'],guardBreak:'<b>{a}</b> breaks {d}’s guard!',blockPop:'Block',breakPop:'Guard break!',
   defi:'<b>{a}</b> goes all out: “{m}”!',defiTag:'Ultimate attack',defiPop:'Ultimate!',
   cmS:'Strike',cmG:'Guard',cmT:'Technique',cmU:'Ultimate',cmN:'Stunned',cmSh:'Interrupts techniques',cmGh:'Parries strikes and counters',cmTh:'Breaks guards · 34% ki',cmUh:'Below 45% HP with 60% ki',
-  cmAok:'Ready!',cmAx:'Already used',cmAno:'Not ready yet',cmPick:'Choose your move',cmPick2:'Choose in secret',cmOk:'✓ Chosen',cmWait:'Waiting for your rival…',cmRival:'Choosing…',cmRivalOk:'✓ Ready',cmCpu:'Thinking…',
+  cmAok:'Ready!',cmAx:'Already used',cmAno:'Not ready yet',cmPick:'Choose your move',cmPick2:'Choose in secret',cmOk:'Chosen',cmWait:'Waiting for your rival…',cmRival:'Choosing…',cmRivalOk:'Ready',cmCpu:'Thinking…',cmYou:'You',cmRv:'Rival',pw:'Power',enIn:'Steps in',fin:'Fight over',
   cmAuto:'AUTO',cmAutoH:'Let the CPU choose for you',cmStun:'Stunned: loses this exchange',cmLg:'Strike beats Technique · Technique beats Guard · Guard beats Strike',
   hardRead:'Hard read!',readL:'<b>{a}</b> read {d}’s move!',chg:'<b>{a}</b> guards and charges ki',chg2:'Both guard and charge ki',chgPop:'+KI',
   parry:'<b>{d}</b> parries {a}’s strike!',parryPop:'Parry!',ctrPop:'Counter!',it:'<b>{a}</b> interrupts {d}’s technique!',itPop:'Interrupted!',gb:'<b>{a}</b>’s “{m}” breaks {d}’s guard!',
@@ -664,7 +728,8 @@ function abArena(){
 <div class="ab-com" id="abcom" aria-live="polite"></div>
 <div class="ab-bot"><div class="ab-dlg" id="abdl"></div></div>
 <div class="ab-cmd" id="abcmd" aria-live="polite"></div>
-<div class="ab-log" id="ablog"></div></div>`;
+<div class="ab-log" id="ablog"></div>
+<svg class="ab-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="abInk" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter></svg></div>`; // abInk: borde de sello de tinta (Leído, 勝)
 }
 // Elemento de las técnicas (solo cambia el color y el estilo del rayo). Sin elemento = color del jugador.
 const ELEM={fire:['Mereoleona','Deidara','Ace','Tanjiro','Feitan','Rengoku','Roy Mustang','Jogo','Escanor','Demon King'],
@@ -1124,7 +1189,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
   roster(0);roster(1);
   const say=async(h,ms)=>{$('abdl').innerHTML='<span>'+h+'</span>';if(ms)await z(ms)};
   const re=(el,c)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
-  const com=h=>{const c=$('abcom');c.innerHTML='<span>🎙 '+h+'</span>';re(c,'on')};
+  const com=h=>{const c=$('abcom');c.innerHTML=`<span>${ICO.mic}${h}</span>`;re(c,'on')};
   const tmp=(html,ms)=>{const w=document.createElement('div');w.innerHTML=html;const el=w.firstElementChild;FX.appendChild(el);setTimeout(()=>el.remove(),ms/Math.min(ABS,2));return el};
   const ctr=(p,f=.42)=>{if(D3)return F3.screen(p,f);const s=ST.getBoundingClientRect(),r=$('abc'+p).getBoundingClientRect();return{x:r.left+r.width/2-s.left,y:r.top+r.height*f-s.top}};
   const hpS=[0,0],hpTw=[0,0]; // PS que se ven ahora y animación en curso de cada lado
@@ -1148,10 +1213,22 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
   const mark=(p,c,on=true)=>$('abf'+p).classList.toggle(c,on),stg=(c,on=true)=>ST.classList.toggle(c,on);
   const fa=(p,c)=>{const f=$('abf'+p);f.classList.remove('in','atk','hit','dodge');void f.offsetWidth;f.classList.add(c)};
   const lunge=(p,sp,o)=>{if(D3){if(!sp)F3.attack(p,o||{});speed(1-p);return}fa(p,'atk');speed(1-p);V.dash(p)},hurt=(p,big)=>{if(D3)F3.hurt(p,big);else fa(p,'hit');re($('abfc'+p),'hit')},dodge=p=>D3?F3.dodge(p):fa(p,'dodge');
-  const sfx=k=>{if(ABS<=2)SND.fx(k)};
+  const sfx=(k,p,at)=>{if(ABS<=2)SND.fx(k,p,at)},PN=p=>p?.4:-.4; // PN: el sonido sale por el lado de ese jugador
   const dmgT=(p,x)=>'-'+hpF(Math.max(1,Math.round(x*HM[p]))),healT=(p,x)=>'+'+hpF(Math.max(1,Math.round(x*HM[p]))); // daño y curas en PS de quien los recibe
   const badge=(p,k,cut)=>{$('abtr'+p).innerHTML=cut?`<span class="trx">${$('abtr'+p).innerHTML}</span>`:trB(k)};
-  const entry=(p,c)=>tmp(`<div class="ab-entry${p?' r':''}" style="--c:var(--p${p+1});--on:var(--on${p+1})"><span class="en-p" style="--h:${c.h}">${spr(c)}</span><span class="en-t"><small>${t('player',p+1)}</small><b>${dnh(c)}</b></span></div>`,1400);
+  // dibujo de cuerpo entero (luchadores/) mirando hacia el centro; si no hay o no carga, su retrato. cls = clase del marco
+  const artTag=(c,p,cls)=>{const u=ASSETS?artOf(c.n).full[0]:'luchadores/'+encodeURIComponent(picNames(c)[0])+'.webp?v='+ART_V,fl=window.BV_FACE_L&&BV_FACE_L.has(c.n)?!p:!!p;
+    return `<span class="${cls}${fl?' fl':''}${u?'':' miss'}" style="--h:${c.h}">${u?`<img class="art" src="${u}" alt="" decoding="async" onerror="this.parentNode.classList.add('miss')">`:''}${spr(c)}</span>`};
+  // a mitad de combate entra el siguiente: banda de su color y el luchador asomando por encima
+  const entry=(p,c)=>tmp(`<div class="ab-entry e${p}" style="--c:var(--p${p+1});--on:var(--on${p+1})"><i class="en-bd"></i>${artTag(c,p,'en-art')}<span class="en-t"><small>${t('player',p+1)} · ${abT('enIn')}</small><b>${dnh(c)}</b></span></div>`,1500);
+  // presentación del duelo: pantalla partida en diagonal; en cada mitad el luchador sobre su color y su trama, con nombre, serie y poder
+  const vsHalf=(c,p)=>`<div class="vs-h h${p}" style="--c:var(--p${p+1});--on:var(--on${p+1})">${artTag(c,p,'vs-art')}<span class="vs-id"><span class="vs-pw">${abT('pw')}<b>${c.pw}</b></span><small>${t('player',p+1)} · ${an(c.a)}</small><b>${dnh(c)}</b>${c.tr?`<em style="--sc:${UNQ.has(c.tr)&&SIGC[c.tr]||'#f3ecdc'}">${UNQ.has(c.tr)?'★':'✦'} ${trT(c.tr,0)}</em>`:''}</span></div>`;
+  const vsCard=(A,B,n)=>`<div class="ab-vs">${vsHalf(A,0)}${vsHalf(B,1)}<i class="vs-cut"></i><small class="vs-n">${abT('duel')} ${n}</small><b class="vs-x"><span>${t('vs')}</span></b><b class="vs-go">${abT('go')}</b></div>`;
+  const koCard=txt=>tmp(`<div class="ab-ko"><i></i><b>${txt}</b></div>`,1300); // K.O.: banda de tinta que cruza la pantalla
+  // victoria: banda del color del ganador, su luchador estrella rompiendo el marco, la palabra letra a letra y el sello rojo «勝» (empate: «引分»)
+  const winCard=e=>{const w=e.w,tie=w<0,c=tie?null:(e.mvp&&e.mvp.p===w&&C(e.mvp.n))||(e.sv&&e.sv[0]&&C(e.sv[0].n))||cur[w];
+    const wd=[...abT(tie?'draw':'victory').replace(/[¡!]/g,'')].map((ch,i)=>`<span style="--i:${i}">${ch===' '?'&nbsp;':ch}</span>`).join('');
+    return `<div class="ab-win ${tie?'tie':'w'+w}" style="--c:${tie?'#3a3843':`var(--p${w+1})`}"><i class="aw-band"></i>${c?artTag(c,w,'aw-art'):''}<div class="aw-t"><small>${abT('fin')}</small><b>${wd}</b><em>${tie?t('tie'):t('winsH',w+1)}</em></div><i class="aw-seal">${tie?'引分':'勝'}</i></div>`};
   const mkk=(a,d)=>{const A=ctr(a,.3),D=ctr(d,.42);tmp(`<i class="ab-mkk" style="left:${Math.min(A.x,D.x)}px;width:${Math.abs(D.x-A.x)}px;top:${(A.y+D.y)/2}px;--o:${a?'right':'left'}"></i>`,1100)}; // Makankosappo: el rayo con su espiral
   const cutin=async(p,c,m)=>{V.charge(p);const el=tmp(`<div class="ab-cut${p?' r':''}" style="--c:var(--p${p+1});--on:var(--on${p+1})"><span class="ci" style="--h:${c.h}">${spr(c)}</span><span class="ct"><small>${dnh(c)}</small><b>${m}</b></span></div>`,1000);sfx('charge');await z(820);return el};
   // cut-in de firma de las habilidades únicas: retrato enorme, banda del color de la habilidad y su nombre
@@ -1202,7 +1279,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       if(h.it){V.charge(d);say(abF(abT('it'),{a:An,d:Dn}));pop(abT('itPop'),'',`var(--p${a+1})`);sfx('whiff');await z(420)} // táctico: le corta la técnica mientras la carga
       else{say(abF(abT('combo'),{a:An,d:Dn,n}));pop(abT('comboPop'),'',`var(--p${a+1})`)}
       if(lethal)await finisher(d);
-      const onHit=(i,last)=>{i=Math.max(1,Math.min(n,i));const part=tot*wt[i-1]/ws;cum+=part;if(!bump)bump=hitsBox(a);bump(i);num(d,dmgT(d,part),last&&big?'crit':'');sfx(last?'crit':'hit');setB(d,Math.max(0,prev[d]-cum),null);if(!D3){hurt(d,last);burst(d,last,ec)}};
+      const onHit=(i,last)=>{i=Math.max(1,Math.min(n,i));const part=tot*wt[i-1]/ws;cum+=part;if(!bump)bump=hitsBox(a);bump(i);num(d,dmgT(d,part),last&&big?'crit':'');sfx(last?'crit':'hit',PN(d));setB(d,Math.max(0,prev[d]-cum),null);if(!D3){hurt(d,last);burst(d,last,ec)}};
       if(D3)await race(F3.combo(a,n,big,onHit),3400);
       else{for(let i=1;i<=n;i++){lunge(a,0,{big:i===n});await z(i===1?170:110);onHit(i,i===n);if(i<n)await z(150)}crack()}
       shake();zoom(d);imp();if(lethal){flash(ec);V.boom(d,ec,1.4)}V.knock(d,lethal?2:1);comboHit(a);upd();await z(lethal?950:650);return}
@@ -1219,7 +1296,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
     if(h.bk){ // bloqueo (si aun así lo tumba, la guardia se rompe)
       say(lethal?abF(abT('guardBreak'),{a:An,d:Dn}):h.pr?abF(abT('parry'),{a:An,d:Dn}):abF(abT('block',rnd(0,1)),{a:An,d:Dn}));if(lethal)await finisher(d);
       lunge(a,0,{});await z(170);grd(d,lethal);
-      num(d,dmgT(d,tot),lethal?'crit':'');sfx(lethal?'crit':h.pr?'hit':'whiff');combo={a:-1,n:0};
+      num(d,dmgT(d,tot),lethal?'crit':'');sfx(lethal?'crit':h.pr?'parry':'guard',PN(d));combo={a:-1,n:0};
       if(lethal){hurt(d,true);burst(d,true,ec);pop(abT('breakPop'),'','#ffd23f');shake();flash(ec);imp();V.boom(d,ec,1.4);V.knock(d,2)}
       else if(h.pr){num(d,abT('parryPop'),'txt');pop(abT('parryPop'),'','#5fd0ff');flash('#5fd0ff')} // táctico: la guardia para el golpe… y ahora contraataca
       else num(d,abT('blockPop'),'txt');
@@ -1364,29 +1441,35 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
     upd();
   };
   /* ---- BARRA DE ÓRDENES (combate táctico): en cada intercambio los dos eligen a la vez y en secreto ----
-     Golpe / Guardia / Técnica (piedra, papel o tijera), Definitivo y la habilidad ★ cuando están listos. Teclado: jugador 1 A S D Q W,
-     jugador 2 J K L U I; si solo juega uno, también 1-5. AUTO = la CPU elige por ti. Si se acaba el tiempo, elige la CPU (online, el servidor). */
-  const HUM=on?[net.me===0,net.me===1]:LB?[true,!CPU]:[false,false],SOLO=HUM[0]!==HUM[1],XMS=BidEngine.XA.MS,AUTO=[false,false];
+     Golpe / Guardia / Técnica (piedra, papel o tijera), Definitivo y la habilidad ★ cuando están listos. Solo se ven TUS botones: del rival,
+     una etiqueta pequeña que dice si ya ha elegido (nunca qué). En local el jugador 2 siempre lo lleva la CPU (también en el modo admin).
+     Teclado: 1-5, o A S D Q W (también J K L U I). AUTO = la CPU elige por ti. Si se acaba el tiempo, elige la CPU (online, el servidor). */
+  const HUM=on?[net.me===0,net.me===1]:LB?[true,false]:[false,false],SOLO=HUM[0]!==HUM[1],ME=HUM[1]&&!HUM[0]?1:0,XMS=BidEngine.XA.MS,AUTO=[false,false];
   const KEY=[{KeyA:'S',KeyS:'G',KeyD:'T',KeyQ:'U',KeyW:'A'},{KeyJ:'S',KeyK:'G',KeyL:'T',KeyU:'U',KeyI:'A'}],KEYL=[['A','S','D','Q','W'],['J','K','L','U','I']];
   const DIG={Digit1:'S',Digit2:'G',Digit3:'T',Digit4:'U',Digit5:'A',Numpad1:'S',Numpad2:'G',Numpad3:'T',Numpad4:'U',Numpad5:'A'};
-  const CMI={S:'👊',G:'🛡️',T:'⚡',U:'💥',A:'★',N:'💫'},akN=k=>k==='legend'?'wrath':k,akC=k=>SIGC[k==='wrath'?'legend':k]||'#ffd23f'; // el ★ de Broly es su Ira
+  const akN=k=>k==='legend'?'wrath':k,akC=k=>SIGC[k==='wrath'?'legend':k]||'#ffd23f'; // el ★ de Broly es su Ira
+  const LEG=['S','T','G','S'].map(k=>`<i class="k${k}">${ICO[k]}</i>`).join('<b>›</b>'); // Golpe › Técnica › Guardia › Golpe
   const CB=$('abcmd');let cs=null; // cs = la elección en curso: { x, can, pick, auto, left, go, iv, res }
-  const cmSide=p=>{const s=cs,c=s.can[p]||{},pk=s.pick[p],me=HUM[p];
-    const hd=`<div class="cm-h"><small>${t('player',p+1)}</small><b>${cur[p]?dnh(cur[p]):''}</b>${me?`<button class="cm-auto${AUTO[p]?' on':''}" data-auto="${p}" title="${abT('cmAutoH')}">${abT('cmAuto')}</button>`:''}</div>`;
-    const box=(cls,body)=>`<div class="cm-s a${p}${me?' me':''}${cls}" style="--c:var(--p${p+1});--on:var(--on${p+1})">${hd}${body}</div>`;
-    if(c.s)return box(' st',`<p class="cm-st">💫 ${abT('cmStun')}</p>`);
-    if(!me)return box(' rv',`<p class="cm-st${pk!=null?' ok':''}">${pk!=null?abT('cmRivalOk'):LB?abT('cmCpu'):abT('cmRival')}</p>`);
-    if(pk!=null)return box(' ok',`<p class="cm-st ok">${abT('cmOk')}${s.auto[p]?' · '+abT('cmAuto'):''}${on&&s.pick[1-p]==null?`<small>${abT('cmWait')}</small>`:''}</p>`);
+  const cmRival=p=>{const c=cs.can[p]||{},pk=cs.pick[p];
+    return `<div class="cm-rv a${p}${c.s?' st':pk!=null?' ok':''}" style="--c:var(--p${p+1})"><i class="cm-dot">${c.s?ICO.N:pk!=null?ICO.ok:''}</i><span><small>${abT('cmRv')}</small><b>${cur[p]?dnh(cur[p]):''}</b></span><em>${c.s?abT('cmN'):pk!=null?abT('cmRivalOk'):LB?abT('cmCpu'):abT('cmRival')}</em></div>`};
+  const cmSide=p=>{const s=cs,c=s.can[p]||{},pk=s.pick[p];
+    if(!HUM[p])return cmRival(p);
+    const hd=`<div class="cm-h">${SOLO?`<em class="cm-you">${abT('cmYou')}</em>`:`<small>${t('player',p+1)}</small>`}<b>${cur[p]?dnh(cur[p]):''}</b><button class="cm-auto${AUTO[p]?' on':''}" data-auto="${p}" title="${abT('cmAutoH')}">${ICO.auto}${abT('cmAuto')}</button></div>`;
+    const box=(cls,body)=>`<div class="cm-s a${p} me${cls}" style="--c:var(--p${p+1});--on:var(--on${p+1})">${hd}${body}</div>`;
+    if(c.s)return box(' st',`<p class="cm-st"><i class="kN">${ICO.N}</i>${abT('cmStun')}</p>`);
+    if(pk!=null)return box(' ok',`<p class="cm-st ok"><i>${ICO.ok}</i>${abT('cmOk')}${s.auto[p]?' · '+abT('cmAuto'):''}${on&&s.pick[1-p]==null?`<small>${abT('cmWait')}</small>`:''}</p>`);
     const kl=SOLO?['1','2','3','4','5']:KEYL[p],ak=akN(c.a||c.k);
-    const b=(k,i,ok,lbl,hint,st='')=>`<button class="cm-b k${k}" data-p="${p}" data-k="${k}"${ok?'':' disabled'} title="${hint}"${st}><i>${CMI[k]}</i><b>${lbl}</b><small>${hint}</small><kbd>${kl[i]}</kbd></button>`;
+    const b=(k,i,ok,lbl,hint,st='')=>`<button class="cm-b k${k}" data-p="${p}" data-k="${k}"${ok?'':' disabled'} title="${hint}"${st}><i>${ICO[k]}</i><b>${lbl}</b><small>${hint}</small><kbd>${kl[i]}</kbd></button>`;
     return box('',`<div class="cm-bs">${b('S',0,1,abT('cmS'),abT('cmSh'))}${b('G',1,1,abT('cmG'),abT('cmGh'))}${b('T',2,c.t,abT('cmT'),abT('cmTh'))}${b('U',3,c.u,abT('cmU'),c.u?mvOf(cur[p],0):abT('cmUh'))}${ak?b('A',4,c.a,trT(ak,0),c.a?abT('cmAok'):c.x?abT('cmAx'):abT('cmAno'),` style="--sc:${akC(ak)}"`):''}</div>`)};
-  const cmPaint=()=>{if(!cs)return;CB.innerHTML=`<div class="cm-row${SOLO?' solo':''}">${cmSide(0)}<div class="cm-m"><small class="cm-hd">${abT(SOLO?'cmPick':'cmPick2')}</small><b class="cm-t" id="abcmt"></b><i class="cm-tb"><u id="abcmb"></u></i><small class="cm-lg" title="${abT('cmLg')}">👊 › ⚡ › 🛡️ › 👊</small></div>${cmSide(1)}</div>`;cmTime()};
+  const cmPaint=()=>{if(!cs)return;
+    const mid=`<div class="cm-m"><small class="cm-hd">${abT(SOLO?'cmPick':'cmPick2')}</small><b class="cm-t" id="abcmt"></b><i class="cm-tb"><u id="abcmb"></u></i><small class="cm-lg" title="${abT('cmLg')}">${LEG}</small>${SOLO?cmRival(1-ME):''}</div>`;
+    CB.innerHTML=SOLO?`<div class="cm-row solo m${ME}">${cmSide(ME)}${mid}</div>`:`<div class="cm-row">${cmSide(0)}${mid}${cmSide(1)}</div>`;cmTime()};
   const cmTime=()=>{if(!cs)return;const n=$('abcmt'),b=$('abcmb');if(n)n.textContent=cs.go?Math.ceil(cs.left/1000):'';if(b)b.style.width=(cs.go?cs.left/XMS*100:100)+'%';CB.classList.toggle('low',cs.go&&cs.left<=3000)};
   const cmClose=()=>{if(cs)clearInterval(cs.iv);cs=null;CMD=null;CB.innerHTML='';CB.classList.remove('low');AB.classList.remove('chs')};
   const cmDone=()=>{const s=cs;if(!s||!s.res||s.pick[0]==null||s.pick[1]==null)return;const r=s.res;s.res=null;cmClose();r(s.pick.slice())}; // local: ya han elegido los dos
   const cmPick=(p,k)=>{const s=cs;if(!s||!HUM[p]||s.pick[p]!=null)return false;const c=s.can[p]||{};
     if(c.s||!(k==='S'||k==='G'||k==='T'&&c.t||k==='U'&&c.u||k==='A'&&c.a))return false;
-    s.pick[p]=k;sfx('whiff');if(on)net.send({t:'act',x:s.x,k});cmPaint();cmDone();return true};
+    s.pick[p]=k;sfx('select');if(on)net.send({t:'act',x:s.x,k});cmPaint();cmDone();return true};
   const cmAuto=p=>{AUTO[p]=!AUTO[p];const s=cs;if(s&&AUTO[p]&&s.pick[p]==null&&!(s.can[p]||{}).s){s.auto[p]=1;s.pick[p]=LB?BidEngine.bAuto(LB,p,2):'auto';if(on)net.send({t:'act',x:s.x,k:'auto'})}cmPaint();cmDone()};
   const cmSync=()=>{const s=cs;if(!s||!on)return;if(on.goX===s.x&&s.goT!==on.goT){s.goT=on.goT;s.go=true;s.left=on.goMs}if(on.actX===s.x)on.acted.forEach((v,p)=>{if(v&&s.pick[p]==null)s.pick[p]='?'});cmPaint()}; // online: lo que dice el servidor
   if(on)on.ping=cmSync;
@@ -1397,7 +1480,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       else if(!HUM[p]){if(LB)s.pick[p]=BidEngine.bAuto(LB,p,CPU?CPU.lvl:2)}  // la CPU (online, el rival elige en su pantalla)
       else if(AUTO[p]){s.auto[p]=1;s.pick[p]=LB?BidEngine.bAuto(LB,p,2):'auto'}}
     if(on&&s.pick[net.me]!=null)net.send({t:'act',x:s.x,k:s.pick[net.me]});
-    CMD=ev=>{const c=ev.code;if(SOLO){const k=DIG[c]||KEY[0][c]||KEY[1][c];return k?cmPick(HUM[0]?0:1,k):false}for(const p of [0,1])if(KEY[p][c])return cmPick(p,KEY[p][c]);return false};
+    CMD=ev=>{const c=ev.code;if(SOLO){const k=DIG[c]||KEY[0][c]||KEY[1][c];return k?cmPick(ME,k):false}for(const p of [0,1])if(KEY[p][c])return cmPick(p,KEY[p][c]);return false};
     CB.onclick=ev=>{const tg=ev.target;if(!tg||!tg.closest)return;const au=tg.closest('[data-auto]');if(au){cmAuto(+au.dataset.auto);return}const bn=tg.closest('[data-k]');if(bn&&!bn.disabled)cmPick(+bn.dataset.p,bn.dataset.k)};
     AB.classList.add('chs');re(CB,'in');cmSync();cmPaint();if(!D3&&CB.scrollIntoView)CB.scrollIntoView({block:'nearest',behavior:'smooth'});
     s.iv=setInterval(()=>{if(tk!==bt||cs!==s){clearInterval(s.iv);if(cs===s){cs=null;CMD=null}return}
@@ -1405,12 +1488,12 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       if(LB&&s.left<=0){for(const p of [0,1])if(s.pick[p]==null){s.pick[p]=BidEngine.bAuto(LB,p,2);s.auto[p]=1}cmDone()}},250); // se acabó el tiempo: elige la CPU por quien falte
     return s};
   const pickLocal=e=>new Promise(res=>{const s=cmOpen(e);s.res=res;if(s.pick[0]!=null&&s.pick[1]!=null)setTimeout(cmDone,s.can.some(c=>c&&c.s)?900:350)}); // nadie tiene que pulsar nada
-  // la jugada de cada uno, boca arriba; «¡Leído!» sobre quien gana el piedra, papel o tijera
+  // la jugada de cada uno, boca arriba; sello rojo «¡Leído!» sobre quien gana el piedra, papel o tijera
   const reveal=async e=>{
     const c=e.c||[],r=e.r==null?-1:e.r,ak=e.ak||['',''];
-    const card=p=>{const k=c[p]||'S',a=ak[p];return `<div class="rv-c a${p}${r===p?' win':''}${a?' sg':''}" style="--c:var(--p${p+1});--on:var(--on${p+1})${a?';--sc:'+akC(a):''}"><i>${a?'★':CMI[k]||'?'}</i><b>${a?trT(a,0):abT('cm'+k)}</b>${r===p?`<em>${abT('hardRead')}</em>`:''}</div>`};
-    tmp(`<div class="ab-rv">${card(0)}<b class="rv-x">${t('vs')}</b>${card(1)}</div>`,1500);
-    if(r>=0){say(abF(abT('readL'),{a:dnh(cur[r]),d:dnh(cur[1-r])}));sfx('crit')}else sfx('whiff');
+    const card=p=>{const k=c[p]||'S',a=ak[p];return `<div class="rv-c a${p} k${a?'A':k}${r===p?' win':''}${a?' sg':''}" style="--c:var(--p${p+1});--on:var(--on${p+1})${a?';--sc:'+akC(a):''}"><i>${a?ICO.A:ICO[k]||ICO.S}</i><b>${a?trT(a,0):abT('cm'+k)}</b>${r===p?`<em>${abT('hardRead')}</em>`:''}</div>`};
+    tmp(`<div class="ab-rv">${card(0)}<b class="rv-x">${t('vs')}</b>${card(1)}</div>`,1500);sfx('reveal');
+    if(r>=0){say(abF(abT('readL'),{a:dnh(cur[r]),d:dnh(cur[1-r])}));sfx('read',0,.28)}
     await z(r>=0?1100:850)};
   const playHits=async hs=>{ // los golpes de un duelo o de un intercambio, cada uno con su animación
     for(const h of hs){
@@ -1430,7 +1513,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
           if(lethal)await finisher(d);
           if(h.rr){drop(d,'roller');await z(560)}else if(h.cl){ghost(a,d);await z(220)}else{lunge(a,0,{big:h.crit||lethal,ts:h.ts});await z(h.ts?110:170)}
           const big=h.crit||lethal||h.bf||h.rr;
-          hurt(d,big);burst(d,big,h.bf?'#ff1f3d':h.as?'#7dff8a':null);num(d,dmgT(d,dm(d)),big?'crit':'');sfx(big?'crit':'hit');
+          hurt(d,big);burst(d,big,h.bf?'#ff1f3d':h.as?'#7dff8a':null);num(d,dmgT(d,dm(d)),big?'crit':'');sfx(big?'crit':'hit',PN(d));
           if(h.bf){at(d,.45,'ab-bfl','<b>黒閃</b>',950);V.bf(d);pop(abT('bfPop'),'','#ff1f3d');imp()}
           else if(h.as){slashes(d,'#7dff8a',3);pop(abT('asPop'),'','#7dff8a')}
           else if(h.ui)pop(abT('uiPop'),'','#dfe7ff');
@@ -1446,7 +1529,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
             const big=h.k==='spc'||lethal,bc=h.cp!=null?elC(d):h.fc!=null?SIGC.counter:null;
             lunge(a,1);const tw=V.tech(a,h.cp!=null?mvEn(cur[d],h.cp):h.fc!=null?mvEn(cur[d],h.fc):mvEn(cur[a],v),big,bc,{snd:()=>sfx('hit')}); // cada técnica famosa con su animación
             if(tw){sfx('beam');await Promise.race([tw,sleep(2600)]);if(tk!==bt)throw 0}else{beam(a,big,bc);await z(240)}
-            hurt(d,true);burst(d,true,elC(a));shake();zoom(d);flash(elC(a));num(d,dmgT(d,dm(d)),'crit');if(h.gb){grd(d,true);pop(abT('breakPop'),'','#ffd23f')}else if(h.k==='spc'&&!lethal)pop(abT('critPop')); // gb: la técnica le rompe la guardiaif(h.k==='spc'||lethal)imp();if(lethal)V.boom(d,elC(a),1.6);V.knock(d,lethal?2:1);
+            hurt(d,true);burst(d,true,elC(a));shake();zoom(d);flash(elC(a));num(d,dmgT(d,dm(d)),'crit');if(h.gb){grd(d,true);pop(abT('breakPop'),'','#ffd23f')}else if(h.k==='spc'&&!lethal)pop(abT('critPop'));if(h.k==='spc'||lethal)imp();if(lethal)V.boom(d,elC(a),1.6);V.knock(d,lethal?2:1); // gb: la técnica le rompe la guardia
             sfx('boom');comboHit(a);upd();await z(lethal?1050:760);
           }
         }else if(h.k==='miss'){
@@ -1500,14 +1583,12 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
     else if(e.t==='send'){
       const c=sendSet(e),p=e.p;
       if(team[p].length>1&&e.k===team[p].length-1)com(abF(comT('last'),{a:dnh(c),p:t('player',p+1)}));
-      if(dno>0)entry(p,c); // a mitad de combate: cortinilla con el que entra
+      sfx('land',PN(p),.28);if(dno>0)entry(p,c); // cae a la arena · a mitad de combate: banda con el que entra
       await say(t('sends',p+1,dnh(c)),1150);
     }else if(e.t==='duel'){
       const A=C(e.a),B=C(e.b);$('abdn').textContent=++dno;
       STAGE_FX.forEach(c=>stg(c,false));[0,1].forEach(p=>{mark(p,'win',false);if(cur[p])$('abtr'+p).innerHTML=trBadge(cur[p])});
-      const vsS=(c,s)=>`<div class="vs-s ${s}"><span class="vs-p" style="--h:${c.h}">${spr(c)}</span><span class="vs-t"><b>${dnh(c)}</b>${c.tr?`<small>${UNQ.has(c.tr)?'★':'✦'} ${trT(c.tr,0)}</small>`:''}</span></div>`;
-      tmp(`<div class="ab-vs">${vsS(A,'l')}<b class="vs-x">${t('vs')}</b>${vsS(B,'r')}<small class="vs-n">${abT('duel')} ${dno}</small><b class="vs-go">${abT('go')}</b></div>`,1700);
-      sfx('charge');
+      tmp(vsCard(A,B,dno),1750);sfx('vs');
       const gp=A.pw-B.pw;if(Math.abs(gp)>=250){const s=gp>0?[A,B]:[B,A];com(abF(comT('gap')[dno%2],{a:dnh(s[0]),b:dnh(s[1])}))}else if(Math.abs(gp)<=40)com(comT('even'));
       combo={a:-1,n:0};behind=[0,0];
       await say(`<b>${dnh(A)}</b> ${t('vs')} <b>${dnh(B)}</b>`,1650);
@@ -1517,11 +1598,11 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       if(LB){const acts=await pickLocal(e);SRC.push(BidEngine.bStep(LB,acts))}
       else if(on&&!SRC.q.length){net.send({t:'seen',x:e.x});cmOpen(e)} // online: si ya hay más eventos, el servidor ha seguido sin esperar a este cliente
     }else if(e.t==='down'){
-      ko[e.p][e.k]=true;lastL=C(e.n);lastDown=dn(lastL);pop('K.O.','ko');sfx('ko');shake();STAGE_FX.filter(c=>c!=='ecl').forEach(c=>stg(c,false));
+      ko[e.p][e.k]=true;lastL=C(e.n);lastDown=dn(lastL);koCard('K.O.');sfx('ko');shake();STAGE_FX.filter(c=>c!=='ecl').forEach(c=>stg(c,false));
       await say(t('down',dnh(lastL)),250);if(V.dissolve(e.p))$('abf'+e.p).classList.add('dust');$('abf'+e.p).classList.add('ko');$('abfc'+e.p).classList.add('ko');roster(e.p);await z(1300);
       clearCard(e.p);
     }else if(e.t==='dko'){
-      pop(abT('dko'),'ko');sfx('ko');shake();dkoLog(e);
+      koCard(abT('dko'));sfx('ko');shake();dkoLog(e);
       await say(dkoTxt(e),1500);
     }else if(e.t==='stands'){
       [0,1].forEach(p=>$('abf'+p).classList.remove('aw','rg','fzg','fzb','sick','lgd','lgw','frz','snk','mkc','swell'));if(e.e!=null)setB(e.p,null,e.e);mark(e.p,'win');
@@ -1533,11 +1614,11 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
     }else if(e.t==='end'){
       cmClose();
       await say(e.w<0?t('tie'):t('wins',e.w+1),200);
-      // victoria: rótulo enorme con el color del ganador antes de los resultados
-      tmp(`<div class="ab-win${e.w<0?' tie':''}" style="--c:${e.w<0?'#ffffff':`var(--p${e.w+1})`}"><i class="aw-r"></i><b>${abT(e.w<0?'draw':'victory')}</b><small>${e.w<0?t('tie'):t('winsH',e.w+1)}</small></div>`,2500);sfx(e.w<0?'ko':'sig');await z(1900);
+      // victoria: pantalla del ganador (winCard) antes de los resultados
+      tmp(winCard(e),2700);sfx(e.w<0?'draw':'win');await z(2100);
       const sv=(e.sv||[]).map(s=>{const c=C(s.n);return `<span class="ab-svc"><i class="ab-th" data-n="${s.n}" style="--h:${c.h}">${spr(c)}</i><b>${dnh(c)}</b><small>${hpF(Math.max(1,Math.ceil(s.f*(s.hm||BidEngine.hpMax(BidEngine.stats(c))))))} ${u('ps')}</small></span>`}).join('');
       const mv=e.mvp&&C(e.mvp.n)?`<div class="ab-mvp" style="--c:var(--p${e.mvp.p+1})"><em>${abT('mvp')}</em><i class="ab-th" data-n="${e.mvp.n}" style="--h:${C(e.mvp.n).h}">${spr(C(e.mvp.n))}</i><span><b>${dnh(C(e.mvp.n))}</b><small>${t('player',e.mvp.p+1)} · ${e.mvp.ko===1?abT('kos1'):abF(abT('kos'),{0:e.mvp.ko})}</small></span></div>`:'';
-      E.insertAdjacentHTML('beforeend',`<div class="res ab-res"${e.w>=0?` style="--c:var(--p${e.w+1})"`:''}><h2>${e.w<0?t('tie'):t('winsH',e.w+1)}</h2><p class="ab-note"></p><div class="ab-sv">${sv||`<small>${t('nobody')}</small>`}</div>${mv}<button onclick="again()">${t('again')}</button></div>`);
+      E.insertAdjacentHTML('beforeend',`<div class="res ab-res${e.w<0?' tie':''}"${e.w>=0?` style="--c:var(--p${e.w+1})"`:''}><div class="ar-h"><i class="ar-seal">${e.w<0?'引分':'勝'}</i><h2>${e.w<0?t('tie'):t('winsH',e.w+1)}</h2></div><p class="ab-note"></p><div class="ab-sv">${sv||`<small>${t('nobody')}</small>`}</div>${mv}<button onclick="again()">${t('again')}</button></div>`);
       E.querySelector('.ab-res').scrollIntoView({behavior:'smooth',block:'nearest'});
       break;
     }
