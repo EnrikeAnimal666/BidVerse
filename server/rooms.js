@@ -9,6 +9,7 @@ const CODE_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';           // sin 0/O/1/I/L
 const NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} ._-]{1,15}$/u;          // 2-16 caracteres; nada de < > & " ' que pueda romper el HTML
 const CODE_RE = /^[A-Z2-9]{5}$/;
 const CATS = ['anime', 'ufc', 'futbol'];
+const ACTS = ['S', 'G', 'T', 'U', 'A', 'N', 'auto']; // jugadas del combate táctico (auto = que elija la CPU)
 
 const cleanName = s => {
   if (typeof s !== 'string' || s.length > 64) return null;
@@ -35,7 +36,7 @@ class Room {
 
   startGame() {
     this.g = BE.create({ cat: this.cat, pool: this.hub.pools[this.cat], divs: this.cat === 'futbol' ? (this.hub.futDivs || BE.FUT_DIVS) : this.hub.divs, rng: this.hub.rng });
-    Object.assign(this, { phase: 'auction', time: 0, sched: null, ticking: false, pausedMs: 0, wantAgain: [false, false], fight: null, scored: false });
+    Object.assign(this, { phase: 'auction', time: 0, sched: null, ticking: false, pausedMs: 0, wantAgain: [false, false], fight: null, scored: false, B: null, bx: null, blog: null });
     [0, 1].forEach(i => this.send(i, { t: 'start', cat: this.cat, names: this.names(), avs: this.avs(), you: i }));
     if (this.cat === 'futbol') this.startForm(); else this.apply(BE.next(this.g), null);
   }
@@ -80,6 +81,7 @@ class Room {
   }
   fightNow() {
     this.phase = 'fight'; this.sched = null; this.ticking = false;
+    if (this.cat === 'anime') return this.startBattle(); // anime: combate táctico, intercambio a intercambio
     const f = Object.assign({ t: 'fight' }, BE.resolve(this.g)), g = this.g; // { kind: 'anime' | 'ufc' | 'futbol', script }
     const w = f.kind === 'ufc' ? f.script.result.w : f.script.winner;        // 0 | 1 | -1 (empate)
     this.fight = null; // se envía cuando la partida ya está guardada (la base de datos puede tardar un poco)
@@ -87,6 +89,47 @@ class Room {
       if (this.g !== g || !this.hub.rooms.has(this.code)) return; // la sala ya no existe
       f.pts = pts; this.fight = f; this.all(f); // pts = puntos del ranking: { d: [Δ jugador 1, Δ jugador 2], r: [puntos nuevos…] } o null
     });
+  }
+  /* COMBATE TÁCTICO (anime): el servidor lleva el combate (engine.js battle / bStep) y los clientes solo eligen. En cada intercambio:
+     1) manda lo que ha pasado ('bt'); 2) cuando los dos lo han terminado de ver ('seen') —o ha pasado de sobra lo que tarda en verse— abre la
+     elección ('btGo', XA.MS para elegir); 3) en cuanto han elegido los dos ('act') —o se acaba el tiempo: por quien falte elige la CPU— resuelve
+     el intercambio y vuelta a empezar. Si alguien se desconecta, el combate espera (y si no vuelve, abandono, como en la subasta).
+     Al acabar se guarda la partida y los últimos eventos van con los puntos. blog = todo lo que ha pasado (para quien se reconecta). */
+  startBattle() {
+    const B = BE.battle(this.g);
+    Object.assign(this, { phase: 'battle', B, bx: null, blog: [], fight: null, pausedMs: 0 });
+    this.btSend(B.ev);
+  }
+  btSend(ev) {
+    const B = this.B; this.blog.push(...ev);
+    if (B.need) { // toca elegir
+      this.all({ t: 'bt', ev });
+      this.bx = { x: B.need.x, acts: [null, null], seen: [false, false], go: false, at: 0, seenAt: this.time + BE.bMs(ev) * 1.5 + 5000 };
+      return;
+    }
+    this.phase = 'fight'; this.bx = null; // se acabó
+    const g = this.g, log = this.blog;
+    Promise.resolve(this.score(B.w, 'fight')).then(pts => {
+      if (this.g !== g || !this.hub.rooms.has(this.code)) return; // la sala ya no existe
+      this.fight = { t: 'bt', ev: log, sync: 1, pts }; this.all({ t: 'bt', ev, pts });
+    });
+  }
+  btGo() { const b = this.bx; if (!b || b.go) return; b.go = true; b.at = this.time + BE.XA.MS; this.all({ t: 'btGo', x: b.x, ms: BE.XA.MS }); }
+  btSeen(s, x) {
+    const i = this.idx(s), b = this.bx;
+    if (i < 0 || this.phase !== 'battle' || !b || x !== b.x || b.seen[i]) return;
+    b.seen[i] = true; if (b.seen[0] && b.seen[1]) this.btGo();
+  }
+  btAct(s, x, k) {
+    const i = this.idx(s), b = this.bx;
+    if (i < 0 || this.phase !== 'battle' || !b || x !== b.x || b.acts[i] != null || !ACTS.includes(k)) return;
+    b.acts[i] = k; this.all({ t: 'btAct', x: b.x, p: i }); // el rival solo sabe que ya has elegido, no qué
+    if (b.acts[0] != null && b.acts[1] != null) this.btStep();
+  }
+  btStep() { // resuelve el intercambio: por quien no haya elegido (o tenga AUTO) elige la CPU
+    const b = this.bx, B = this.B; if (!b) return;
+    const acts = b.acts.map((k, p) => (k == null || k === 'auto' ? BE.bAuto(B, p, 2) : k));
+    this.bx = null; this.btSend(BE.bStep(B, acts));
   }
   // Guarda la partida en la base de datos y reparte los puntos. Solo cuenta entre dos cuentas distintas y una vez por partida.
   // Devuelve una promesa con los puntos, o null si la partida no cuenta.
@@ -114,6 +157,14 @@ class Room {
     const anyConn = this.players.some(s => s && s.conn);
     this.idleMs = anyConn ? 0 : this.idleMs + dt;
     if (this.phase === 'order') { this.time += dt; if (this.time >= this.ordAt) this.fightNow(); return; }
+    if (this.phase === 'battle') { // el combate se para si falta alguien (y si no vuelve, abandono)
+      if (this.paused()) { this.pausedMs += dt; if (this.pausedMs > this.hub.abandonMs) this.abandon(); return; }
+      this.pausedMs = 0; this.time += dt;
+      const b = this.bx; if (!b) return;
+      if (!b.go && this.time >= b.seenAt) this.btGo(); // alguien no avisa de que lo ha visto: se abre la elección igual
+      else if (b.go && this.time >= b.at) this.btStep(); // se acabó el tiempo para elegir
+      return;
+    }
     if (this.phase === 'form') { // el reloj de la formación se para si falta alguien (y si no vuelve, abandono)
       if (this.paused()) { this.pausedMs += dt; if (this.pausedMs > this.hub.abandonMs) this.abandon(); return; }
       this.pausedMs = 0; this.time += dt; if (this.time >= this.fmAt) this.beginAuction(); return;
@@ -141,6 +192,15 @@ class Room {
     if (this.phase === 'order') s.conn.send({ t: 'order', ms: Math.max(0, this.ordAt - this.time), done: this.ord.map(Boolean) });
     if (this.phase === 'form') s.conn.send({ t: 'form', ms: Math.max(0, this.fmAt - this.time), done: [...this.fm] });
     if (this.phase === 'fight' && this.fight) s.conn.send(this.fight);
+    if (this.phase === 'battle') { // a mitad del combate táctico: todo lo que ha pasado (el cliente lo coloca sin animarlo) y lo que se está eligiendo
+      s.conn.send({ t: 'bt', ev: this.blog, sync: 1 });
+      const b = this.bx;
+      if (b) {
+        if (b.go) { b.at = Math.max(b.at, this.time + BE.XA.MS); this.all({ t: 'btGo', x: b.x, ms: b.at - this.time }); } // tiempo para elegir después de volver
+        else { b.seen[i] = false; b.seenAt = Math.max(b.seenAt, this.time + 15000); }
+        b.acts.forEach((k, p) => { if (k != null) s.conn.send({ t: 'btAct', x: b.x, p }); });
+      }
+    }
     this.send(1 - i, { t: 'peer', i, connected: true });
   }
   again(s) {
@@ -152,7 +212,7 @@ class Room {
   leave(s) {
     const i = this.idx(s); if (i < 0) return;
     const other = this.players[1 - i];
-    const p = other && (this.phase === 'auction' || this.phase === 'order' || this.phase === 'form') ? this.score(1 - i, 'leave') : null; // abandonar a mitad = derrota
+    const p = other && (this.phase === 'auction' || this.phase === 'order' || this.phase === 'form' || this.phase === 'battle') ? this.score(1 - i, 'leave') : null; // abandonar a mitad = derrota
     if (other) { other.room = null; other.idx = -1; }
     s.room = null; s.idx = -1; this.hub.rooms.delete(this.code);
     if (other) Promise.resolve(p).then(pts => { if (!other.room) this.send(1 - i, { t: 'peerleft', pts, you: 1 - i }); });
@@ -262,6 +322,8 @@ class Hub {
       case 'bid': if (s.room) s.room.bid(s, msg.amount); return;
       case 'skip': if (s.room) s.room.skip(s); return;
       case 'order': if (s.room) s.room.setOrder(s, msg.order); return;
+      case 'seen': if (s.room) s.room.btSeen(s, msg.x); return; // combate táctico: ya ha visto el intercambio
+      case 'act': if (s.room) s.room.btAct(s, msg.x, msg.k); return;  // combate táctico: su jugada
       case 'form': if (s.room) s.room.setForm(s, msg.k); return;
       case 'rematch': if (s.room) s.room.again(s); return;
       case 'leave': this.unseek(s); if (s.room) s.room.leave(s); return;

@@ -1773,3 +1773,90 @@ button.ps-o:focus-visible,.ps-lv button:focus-visible{outline:3px solid #ffb02e;
 @keyframes abwq{to{opacity:1;transform:none}}
 @keyframes abwqe{from{opacity:0;transform:scale(1.8)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.ab-win .aw-r,.ab-f.lgd .ab-aura,.ab-f.spc .ab-aura,.ab-f.swell .ab-card,.ab-f.mkc::after,.ab-mkk::before{animation:none!important}}
+/* ---------- COMBATE TÁCTICO (anime): barra de órdenes y jugadas boca arriba ----------
+   Cada intercambio los dos eligen en secreto Golpe / Guardia / Técnica (piedra, papel o tijera), Definitivo o su habilidad ★.
+   En 2D la barra va debajo del diálogo; en 3D flota sobre la parte baja del escenario (y el diálogo se aparta mientras se elige). */
+.ab-cmd{display:grid}
+.ab-cmd:empty{display:none}
+.ab-cmd.in{animation:cmin calc(.25s*var(--k)) ease-out}
+@keyframes cmin{from{opacity:0;transform:translateY(12px)}}
+.cm-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch}
+.cm-s{display:grid;gap:8px;align-content:start;min-width:0;padding:10px 12px 12px;background:linear-gradient(105deg,color-mix(in srgb,var(--c) 26%,#0c0b12),#0b0a10 75%);
+  border-top:3px solid var(--c);border-radius:4px;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 12px 30px -18px #000}
+.cm-s.a1{background:linear-gradient(255deg,color-mix(in srgb,var(--c) 26%,#0c0b12),#0b0a10 75%)}
+.cm-h{display:flex;align-items:center;gap:8px;min-width:0;font:800 .74rem/1.2 var(--mono);color:#9a9aa3;text-transform:uppercase;letter-spacing:.04em}
+.cm-h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:900 1.05rem/1.1 var(--disp);color:#fff;letter-spacing:.02em}
+.cm-s.a1 .cm-h{flex-direction:row-reverse;text-align:right}
+.cm-auto{flex:none;padding:4px 9px;font:900 .68rem/1 var(--mono);letter-spacing:.08em;color:#cfd3dc;background:transparent;border:1px solid rgba(255,255,255,.28);border-radius:99px;cursor:pointer}
+.cm-auto:hover{border-color:#5fd0ff;color:#fff}
+.cm-auto.on{color:#06121a;background:#5fd0ff;border-color:#5fd0ff}
+.cm-bs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.cm-b{position:relative;display:grid;justify-items:center;align-content:start;gap:3px;min-width:0;padding:10px 6px 9px;font:inherit;color:#fff;cursor:pointer;
+  background:linear-gradient(180deg,#201f2a,#121119);border:1px solid rgba(255,255,255,.14);border-radius:4px;transition:transform .12s,border-color .12s,background .12s,box-shadow .12s}
+.cm-b i{font-style:normal;font-size:1.5rem;line-height:1}
+.cm-b b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:900 .9rem/1.1 var(--disp);text-transform:uppercase;letter-spacing:.03em}
+.cm-b small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 .64rem/1.25 var(--mono);color:#a9adba}
+.cm-b kbd{position:absolute;top:4px;right:5px;font:800 .62rem/1 var(--mono);color:rgba(255,255,255,.42)}
+.cm-b:not(:disabled):hover,.cm-b:not(:disabled):focus-visible{transform:translateY(-3px);border-color:var(--c);outline:none;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 38%,#201f2a),#121119);box-shadow:0 8px 18px -10px var(--c)}
+.cm-b:not(:disabled):active{transform:translateY(0) scale(.96)}
+.cm-b:disabled{opacity:.32;cursor:default}
+.cm-b.kU:not(:disabled){border-color:#ffd23f;box-shadow:0 0 14px -3px #ffd23f}
+.cm-b.kU:not(:disabled) b{color:#ffd23f}
+.cm-b.kA i{color:var(--sc,#ffd23f);text-shadow:0 0 10px var(--sc,#ffd23f)}
+.cm-b.kA:not(:disabled){border-color:var(--sc,#ffd23f);animation:cmglow 1.1s ease-in-out infinite alternate}
+@keyframes cmglow{from{box-shadow:0 0 10px -4px var(--sc,#ffd23f)}to{box-shadow:0 0 24px 1px var(--sc,#ffd23f)}}
+.cm-st{margin:0;padding:12px 4px;display:grid;gap:5px;justify-items:center;align-content:center;text-align:center;font:800 .95rem/1.3 var(--mono);color:#cfd3dc}
+.cm-st.ok{color:#7dff8a}
+.cm-st small{font-weight:700;font-size:.74rem;color:#9a9aa3}
+.cm-s.rv .cm-st:not(.ok)::after{content:"";width:34px;height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--c),transparent);animation:cmthink 1s ease-in-out infinite}
+@keyframes cmthink{50%{transform:scaleX(.3);opacity:.5}}
+.cm-s.st .cm-st{color:#ffd23f}
+.cm-m{display:grid;align-content:center;justify-items:center;gap:6px;min-width:92px;padding:6px 4px;text-align:center}
+.cm-hd{font:800 .68rem/1.2 var(--mono);color:#9a9aa3;text-transform:uppercase;letter-spacing:.06em}
+.cm-t{min-height:1em;font:900 2.4rem/1 var(--disp);color:#fff;font-variant-numeric:tabular-nums}
+.cm-tb{display:block;width:76px;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
+.cm-tb u{display:block;width:100%;height:100%;background:#ffd23f;transition:width .25s linear}
+.ab-cmd.low .cm-t{color:#ff4d4d;animation:cmlow .5s steps(2) infinite}
+.ab-cmd.low .cm-tb u{background:#ff4d4d}
+@keyframes cmlow{50%{opacity:.35}}
+.cm-lg{font:800 .82rem/1 var(--mono);color:#cfd3dc;white-space:nowrap;cursor:help}
+/* 3D: flota sobre el escenario */
+.ab.d3>.ab-cmd{grid-row:1;grid-column:1;z-index:7;align-self:end;justify-self:center;width:min(1000px,calc(100% - 28px));margin-bottom:14px}
+.ab.d3.chs>.ab-bot,.ab.d3.chs>.ab-com{opacity:0}
+.ab.d3 .cm-s{background:linear-gradient(105deg,color-mix(in srgb,var(--c) 32%,rgba(9,7,15,.8)),rgba(9,7,15,.62) 75%);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ab.d3 .cm-s.a1{background:linear-gradient(255deg,color-mix(in srgb,var(--c) 32%,rgba(9,7,15,.8)),rgba(9,7,15,.62) 75%)}
+.ab.d3 .cm-m{background:rgba(9,7,15,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:4px;border-bottom:2px solid #ffd23f}
+/* las dos jugadas boca arriba: cada carta entra por su lado; «¡Leído!» sobre quien ha ganado el piedra, papel o tijera */
+.ab-rv{position:absolute;left:50%;top:44%;z-index:8;display:flex;align-items:center;gap:16px;transform:translate(-50%,-50%);pointer-events:none;animation:abrv calc(1.5s*var(--k)) ease-out forwards}
+.rv-c{position:relative;display:grid;justify-items:center;gap:5px;min-width:128px;padding:14px 18px 12px;background:color-mix(in srgb,var(--c) 32%,#0b0a10);
+  border:3px solid #000;box-shadow:0 0 0 2px var(--c),6px 6px 0 #000;transform:skewX(-8deg);animation:rvl calc(.32s*var(--k)) cubic-bezier(.2,1.3,.4,1) both}
+.rv-c.a1{animation-name:rvr}
+.rv-c i{font-style:normal;font-size:2.5rem;line-height:1;transform:skewX(8deg)}
+.rv-c b{font:900 1.3rem/1 var(--disp);color:#fff;text-transform:uppercase;white-space:nowrap;transform:skewX(8deg)}
+.rv-c.sg i{color:var(--sc,#ffd23f);text-shadow:0 0 14px var(--sc,#ffd23f)}
+.rv-c.win{z-index:1;box-shadow:0 0 0 2px var(--c),0 0 34px 8px var(--c),6px 6px 0 #000}
+.rv-c em{position:absolute;left:50%;top:-16px;padding:4px 11px;font:900 .95rem/1 var(--disp);font-style:normal;text-transform:uppercase;white-space:nowrap;color:#0b0a10;
+  background:#ffd23f;border:2px solid #000;box-shadow:3px 3px 0 #000;transform:translateX(-50%) skewX(8deg) rotate(-6deg);animation:rvst calc(.4s*var(--k)) calc(.28s*var(--k)) cubic-bezier(.2,1.6,.4,1) both}
+.rv-x{font:900 1.7rem/1 var(--disp);color:#fff;-webkit-text-stroke:1.5px #000;text-shadow:3px 3px 0 #000}
+@keyframes abrv{0%,82%{opacity:1}100%{opacity:0}}
+@keyframes rvl{from{opacity:0;transform:translateX(-90px) skewX(-8deg)}}
+@keyframes rvr{from{opacity:0;transform:translateX(90px) skewX(-8deg)}}
+@keyframes rvst{from{opacity:0;transform:translateX(-50%) skewX(8deg) rotate(-6deg) scale(2.3)}}
+@media(max-width:760px){
+  .cm-row{grid-template-columns:1fr;gap:6px}
+  .cm-m{grid-auto-flow:column;gap:10px;min-width:0;padding:4px 8px}
+  .cm-t{font-size:1.5rem}
+  .cm-row.solo{grid-template-columns:minmax(0,1fr) auto}
+  .cm-row.solo>.cm-s.me{grid-row:2;grid-column:1/-1}
+  .cm-row.solo>.cm-s:not(.me){grid-row:1;grid-column:1;padding:6px 10px}
+  .cm-row.solo>.cm-s:not(.me) .cm-st{padding:2px 4px;font-size:.82rem}
+  .cm-row.solo>.cm-m{grid-row:1;grid-column:2;grid-auto-flow:row;gap:4px}
+  .cm-row.solo .cm-hd,.cm-row.solo .cm-lg{display:none}
+  .cm-s{padding:8px 8px 9px;gap:6px}
+  .cm-b{padding:8px 3px 7px}.cm-b i{font-size:1.25rem}.cm-b b{font-size:.74rem}.cm-b small{display:none}
+  .ab.d3>.ab-cmd{width:calc(100% - 16px);margin-bottom:8px}
+  .rv-c{min-width:0;padding:10px 12px 9px}.rv-c i{font-size:1.8rem}.rv-c b{font-size:.95rem}.rv-c em{font-size:.78rem}.ab-rv{gap:8px}.rv-x{font-size:1.2rem}
+}
+@media(hover:none){.cm-b kbd{display:none}}
+@media(prefers-reduced-motion:reduce){.cm-b.kA,.ab-cmd.low .cm-t,.cm-s.rv .cm-st::after{animation:none!important}}
