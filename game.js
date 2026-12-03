@@ -423,7 +423,8 @@ function flyTo(slot,c,delay){const sa=slot&&(slot.querySelector('.pp-sa')||slot)
     const dx=b.left+b.width/2-(ax+cw/2),dy=b.top+b.height/2-(ay+ch/2),k=Math.max(.06,b.width/cw),r=dx>0?7:-7;
     const an=f.animate([{transform:'scale(.9)',opacity:0},{transform:'scale(1)',opacity:1,offset:.16},{transform:`translate(${dx*.5}px,${dy*.5-Math.min(90,ch*.25)}px) scale(${(1+k)/2}) rotate(${r}deg)`,opacity:1,offset:.58},
       {transform:`translate(${dx}px,${dy}px) scale(${k}) rotate(0deg)`,opacity:.85}],{duration:780,easing:'cubic-bezier(.5,0,.35,1)'});
-    an.onfinish=an.oncancel=()=>{f.remove();if(slot.isConnected){slot.classList.remove('new');void slot.offsetWidth;slot.classList.add('new')}}},delay||0);
+    const done=()=>{f.remove();if(slot.isConnected){slot.classList.remove('new');void slot.offsetWidth;slot.classList.add('new')}};
+    if(an)an.onfinish=an.oncancel=done;else done()},delay||0); // sin objeto Animation (navegador viejo): al momento
   return true}
 const skipLocked=p=>skips[p]<=0&&!gives(p);
 function skip(p){if(net){if(p===net.me)net.send({t:'skip'});return}apply(BidEngine.skip(G,p))}
