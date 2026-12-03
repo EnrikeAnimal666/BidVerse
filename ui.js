@@ -124,6 +124,54 @@
   new MutationObserver(()=>{want()?lock():unlock();if(body.classList.contains('fs3d'))requestAnimationFrame(dockY);else if(ro){ro.disconnect();ro=null;roEl=null}})
     .observe(body,{attributes:true,attributeFilter:['class']});
 
+  /* ---------- FONDO DEL INICIO: TRAMA DE IMPRENTA VIVA (canvas) ----------
+     Antes eran tres manchas de luz que se movían (las auroras de cualquier web). Ahora es la trama de puntos de un manga impreso, viva:
+     nubes de tinta roja, violeta y azul que se desplazan despacio por la rejilla (cada punto crece o mengua según la tinta que le toca),
+     una lupa que hincha los puntos bajo el ratón o el dedo, y ondas como las de un martillazo de subastador donde pulsas y, cada pocos
+     segundos, solas por los bordes. Debajo del titular la trama se aclara para que se lea. Sin archivos ni librerías: ~4.000 puntos
+     en 8 trazados por fotograma (unos 30-40 fps y ~1 ms). Solo en el inicio (en partida está oculto y se para), en pausa con la
+     pestaña oculta; con «reducir movimiento», un único fotograma quieto. */
+  (()=>{
+    const host=D.querySelector('.ui-bg'),cv=D.createElement('canvas'),g=cv.getContext&&cv.getContext('2d',{alpha:false});if(!host||!g)return;
+    cv.className='ui-ink';host.prepend(cv);host.classList.add('ink');
+    const PAL=['230,57,70','140,82,255','74,163,255','243,236,220'],rip=[],P=Array.from({length:8},()=>[]); // rojo, violeta, azul, papel × 2 tamaños
+    let W=0,H=0,S=22,dpr=1,raf=0,last=0,T=0,mx=0,my=0,tx=0,ty=0,on=0,ls=0,nextRip=0; // on/ls: hay puntero · fuerza de la lupa (aparece y se apaga, no cruza la pantalla)
+    const live=()=>!body.classList.contains('ingame')&&D.visibilityState==='visible';
+    const size=()=>{dpr=Math.min(1.5,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);S=W<640?17:22;g.setTransform(dpr,0,0,dpr,0,0)};
+    const hit=(x,y,v)=>{rip.push({x,y,t:T,v});if(rip.length>5)rip.shift()};
+    function frame(){
+      g.fillStyle='#07070a';g.fillRect(0,0,W,H);
+      for(const p of P)p.length=0;
+      if(ls<.03){mx=tx;my=ty}else{mx+=(tx-mx)*.14;my+=(ty-my)*.14}ls+=(on-ls)*.08;
+      const cx=W/2,cy=Math.min(H*.3,300),rx=Math.max(260,W*.38),ry=Math.max(150,H*.2),R=S*.46,o=(W%S)/2,live2=rip.filter(r=>T-r.t<2.4);
+      for(let y=S/2;y<H+S;y+=S){const sy=Math.sin(y*.0042+T*.21)*1.7,vy=((y-cy)/ry)**2;
+        for(let x=o;x<W+S;x+=S){
+          let f=.5+.5*(.58*Math.sin(x*.0056+T*.34+sy)+.42*Math.sin((x*.6-y)*.0047-T*.45));
+          const e=Math.min(1,((x-cx)/rx)**2+vy);f*=.32+.68*e;                                   // bajo el titular, más clara
+          const dx=x-mx,dy=y-my,d2=dx*dx+dy*dy;let hl=0;
+          if(ls>.01&&d2<160000){const k=Math.exp(-d2/33800)*ls;f+=.7*k;hl=k}                    // la lupa
+          for(const r of live2){const a=T-r.t,d=Math.hypot(x-r.x,y-r.y)-a*400;if(d>-90&&d<90){const k=Math.exp(-d*d/1400)*(1-a/2.4)*r.v;f+=.9*k;if(k>hl)hl=k}}
+          let q=(f-.42)/.58;if(q<=.03)continue;if(q>1)q=1;const rad=R*Math.pow(q,1.3);if(rad<.45)continue;
+          const h=.5+.5*Math.sin(x*.0023-T*.08+y*.0016+Math.sin(T*.05)*2),c=hl>.45?3:h<.36?0:h<.68?1:2;
+          P[c*2+(q>.55?1:0)].push(x,y,rad)}}
+      for(let i=0;i<8;i++){const p=P[i];if(!p.length)continue;g.beginPath();
+        for(let j=0;j<p.length;j+=3){g.moveTo(p[j]+p[j+2],p[j+1]);g.arc(p[j],p[j+1],p[j+2],0,6.2832)}
+        g.fillStyle='rgba('+PAL[i>>1]+','+((i&1)?(i>>1===3?.85:.72):(i>>1===3?.5:.38))+')';g.fill()}
+    }
+    function loop(now){raf=0;if(!live())return;raf=requestAnimationFrame(loop);if(now-last<24)return;last=now;T=now/1000;
+      if(T>nextRip){nextRip=T+3.5+Math.random()*3;const side=Math.random()<.5;hit(side?W*(.06+Math.random()*.2):W*(.74+Math.random()*.2),H*(.2+Math.random()*.7),.75)} // un martillazo solo
+      frame()}
+    const go=()=>{if(RM.matches){T=40;frame();return}if(!raf&&live())raf=requestAnimationFrame(loop)};
+    addEventListener('pointermove',e=>{tx=e.clientX;ty=e.clientY;on=1},{passive:true});
+    addEventListener('mouseout',e=>{if(!e.relatedTarget)on=0});
+    addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')on=0},{passive:true});
+    addEventListener('pointerdown',e=>{tx=e.clientX;ty=e.clientY;if(!body.classList.contains('ingame')&&!RM.matches)hit(e.clientX,e.clientY,1)},{passive:true});
+    addEventListener('resize',()=>{size();if(RM.matches)frame()});
+    D.addEventListener('visibilitychange',go);
+    new MutationObserver(go).observe(body,{attributes:true,attributeFilter:['class']});
+    size();go();
+  })();
+
   window.UI={t:tx,toast,confirm:ask,paintSnd,fullscreen};
   paint();
 })();

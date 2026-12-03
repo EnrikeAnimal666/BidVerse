@@ -103,12 +103,27 @@ const SND=(()=>{
   /* MUESTRAS GRABADAS (anime-sounds/, solo en partidas de anime): la puja, la compra de un personaje, la cortinilla del combate, la entrada
      de cada luchador, los puñetazos (tres, al azar y con el tono un pelín cambiado), el crítico, el golpe final, los rayos, la ráfaga de
      golpes, el ataque definitivo y la victoria. Se piden al empezar la partida y se decodifican en cuanto el navegador deja sonar; si una
-     aún no ha llegado (o falta el archivo), suena la sintetizada de siempre. [archivo, volumen]: medidos para que todas suenen parejas. */
+     aún no ha llegado (o falta el archivo), suena la sintetizada de siempre. [archivo, volumen]: medidos para que todas suenen parejas.
+     Más muestras de Pixabay (licencia de Pixabay: libres, sin atribución obligatoria; el autor y el número de cada una van en el nombre del
+     archivo): esquiva, guardia, parada, carga de ki, despertar, explosiones, caída K.O., espadazo, terremoto, latido, la pluma de la Death
+     Note, cadenas, el taiko de «¡Leído!», las cartas boca arriba, el corte de la habilidad única, el reloj de la subasta, el martillo de
+     subastador (UFC y fútbol), la campana y el público de la UFC, y el silbato, el chut y el gol del fútbol. Volumen medido (RMS de la
+     ventana de 300 ms más fuerte) para que suenen a la par que los puñetazos. Solo las de estilo anime (ANI) se quedan en el anime. */
   const SMP={bid:[['bid',.75]],sold:[['BuyingCharacter',1]],curtain:[['FightStartPresentation',1.05]],land:[['SpawnFighterSound',.85]],ult:[['UltimateUse',1.8]],
     beam:[['beamHabilities',.6]],rush:[['jojosStandsHitsRafaga',.65]],crit:[['universfield-power-punch-192118',1]],fin:[['universfield-punch-impact-FINALIZADOR',1]],win:[['victoriaFinal',1]],
-    hit:[['universfield-punch-04-383965',1],['universfield-punch-06-635893',.9],['khoamthanh-punch-knuckle-blunt-medium-503895',.9]]};
-  const CUT={bid:1,hit:1,crit:1,fin:1,rush:1}; // golpes: suenan desde el impacto (los archivos empiezan con un silencio corto que los retrasaba)
-  const SV={hit:.07,crit:.04,fin:0,rush:.02,beam:.03,land:0,curtain:0,win:0,ult:0}; // fx() con muestra · cuánto puede cambiar el tono
+    hit:[['universfield-punch-04-383965',1],['universfield-punch-06-635893',.9],['khoamthanh-punch-knuckle-blunt-medium-503895',.9]],
+    whiff:[['floraphonic-scifi-anime-whoosh-52-205271',.7],['freesound-fast-simple-chop-5-6270',1.9]],guard:[['freesound-block-6839',.75]],parry:[['sword-clash-241729',1.1]],
+    charge:[['freesound-sci-fi-charge-up-37395',.55]],awake:[['freesound-anime-charge-03-96230',1.3]],boom:[['universfield-epic-cinematic-explosion-454857',.75]],
+    nuke:[['soundreality-explosion-fx-343683',.73]],ko:[['universfield-heavy-body-fall-352446',.8]],slash:[['daviddumaisaudio-sword-slash-and-swing-185432',.7]],
+    quake:[['themediaguy-earthquake-rumble-cracking-379298',1.2]],heart:[['universfield-heartbeat-single-383748',.65]],write:[['dragon-studio-pencil-writing-asmr-401726',.65]],
+    chain:[['freesound-chains-48217',1.05]],sig:[['alexis-gaming-cam-impact-dramatic-boom-346103',.7]],read:[['freesound-taiko-43348',1.2]],reveal:[['freesound-flip-card-91468',2.4]],
+    tick:[['freesound-clock-tick-tik-tak-76043',1.6]],gavel:[['intrepidmedia-gavel-of-justice-124029',1]],bell:[['opening-bell-421471',1.25]],
+    crowd:[['dragon-studio-crowd-cheer-and-applause-406644',.34]],goal:[['dragon-studio-crowd-cheer-406646',.37]],whistle:[['freesound-referee-whistle-6320',.46]],kick:[['freesound-soccer-ball-kick-37625',1.4]]};
+  const CUT={bid:1,hit:1,crit:1,fin:1,rush:1,whiff:1,guard:1,parry:1,awake:1,ko:1,slash:1,heart:1,chain:1,sig:1,read:1,reveal:1,tick:1,gavel:1,bell:1,kick:1}; // suenan desde el golpe (sin el silencio del principio)
+  const DUR={awake:2.2,quake:2.4,write:2.3,chain:1.6,tick:.42,sig:2.6,crowd:3.2,whistle:1.5,charge:1.3,nuke:4,boom:3,gavel:1.6}; // las largas se cortan aquí con un fundido
+  const ANI={bid:1,sold:1,curtain:1,land:1,ult:1,beam:1,rush:1,win:1,sig:1,awake:1}; // de estilo anime: en la UFC y el fútbol suena la sintetizada
+  const SV={hit:.07,crit:.04,fin:0,rush:.02,beam:.03,land:0,curtain:0,win:0,ult:0, // fx() con muestra · cuánto puede cambiar el tono
+    whiff:.08,guard:.05,parry:.04,charge:0,awake:0,boom:.05,nuke:0,ko:.03,slash:.06,quake:0,heart:0,write:0,chain:.04,sig:0,read:.03,reveal:.06,bell:0,crowd:0,goal:0,whistle:0,kick:.08};
   const RAW={},BUF={};let want=false;
   const smpUrl=f=>{const n=f+'.mp3';return assetUrl('anime-sounds',n)||'anime-sounds/'+encodeURIComponent(n)};
   const lead=a=>{const d=a.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v}
@@ -118,22 +133,23 @@ const SND=(()=>{
   const fetchSmp=()=>{if(want||typeof fetch!=='function')return;want=true;
     const go=()=>{for(const k in SMP)SMP[k].forEach(([f])=>{if(!RAW[f])RAW[f]=fetch(smpUrl(f)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)});decAll()};
     assetsReady.then(go,go)};
-  // suena la muestra k y devuelve true; false si no la hay (o la partida no es de anime): entonces el que llama hace el sonido sintetizado
-  const smp=(k,o={})=>{const L=BUF[k];if(!L||!L.length||cat!=='anime')return false;const s=L[L.length>1?Math.floor(Math.random()*L.length):0];
-    const src=ctx.createBufferSource(),g=dst(o.pan,o.wet==null?.1:o.wet);src.buffer=s.a;src.playbackRate.value=(o.rate||1)*(o.vary?R(1-o.vary,1+o.vary):1);
-    g.gain.value=s.v*(o.v==null?1:o.v);src.connect(g);src.start(now(),s.o);return true};
+  // suena la muestra k y devuelve true; false si no la hay (o es de estilo anime y la partida no lo es): entonces el que llama hace el sonido sintetizado
+  const smp=(k,o={})=>{const L=BUF[k];if(!L||!L.length||ANI[k]&&cat!=='anime')return false;const s=L[L.length>1?Math.floor(Math.random()*L.length):0];
+    const src=ctx.createBufferSource(),g=dst(o.pan,o.wet==null?.1:o.wet),t=now(),v=s.v*(o.v==null?1:o.v),d=DUR[k];src.buffer=s.a;src.playbackRate.value=(o.rate||1)*(o.vary?R(1-o.vary,1+o.vary):1);
+    g.gain.setValueAtTime(v,t);if(d){g.gain.setValueAtTime(v,t+d-.25);g.gain.linearRampToValueAtTime(.0001,t+d);src.stop(t+d+.02)} // las largas, con fundido
+    src.connect(g);src.start(t,s.o);return true};
   return{
     get on(){return on},
     get vol(){return vol},
     toggle(){on=!on;try{localStorage.setItem('bvsnd',on?'1':'0')}catch(e){}return on},
     setVol(v){vol=Math.max(0,Math.min(1,+v||0));try{localStorage.setItem('bvvol',String(vol))}catch(e){} // volumen general (deslizador del dock, ui.js)
       if(ctx&&out&&out.gain)out.gain.setTargetAtTime(.85*vol,ctx.currentTime,.03);return vol},
-    pre(){fetchSmp()}, // empieza una partida de anime: que vayan llegando las muestras
+    pre(){fetchSmp()}, // empieza una partida: que vayan llegando las muestras
     bid(p,amt){play(()=>{const pn=sideOf(p)?.25:-.25;if(smp('bid',{pan:pn,rate:1+Math.min(amt||0,40)/220,wet:.04}))return; // más agudo cuanto más alta la puja
       const f=(p?1180:980)*(1+Math.min(amt||0,40)/160);nz(0,{f,q:9,d:.07,v:.55,pan:pn});os(0,{ty:'triangle',f:f/2,d:.06,v:.12,pan:pn})})}, // bloque de madera
-    sold(){play(()=>{if(smp('sold',{wet:.08}))return;gavel(0,.55);gavel(.15,.55);gavel(.42,.9);metal(.48,1568,1,.05,{wet:.5})})},             // vendido: martillazos
-    tick(){play(()=>{nz(0,{ty:'highpass',f:3800,d:.012,v:.35});os(0,{f:1900,d:.025,v:.04})})},                                                         // reloj
-    fx(k,pan,at){play(()=>{DL=at||0;const p=pan||0;if(k in SV&&smp(k,{pan:p*.8,vary:SV[k]}))return;switch(k){                                      // combate
+    sold(){play(()=>{if(smp('sold',{wet:.08})||smp('gavel',{wet:.08}))return;gavel(0,.55);gavel(.15,.55);gavel(.42,.9);metal(.48,1568,1,.05,{wet:.5})})},             // vendido: martillazos
+    tick(){play(()=>{if(smp('tick',{wet:.02}))return;nz(0,{ty:'highpass',f:3800,d:.012,v:.35});os(0,{f:1900,d:.025,v:.04})})},                                                         // reloj
+    fx(k,pan,at){play(()=>{DL=at||0;const p=pan||0;if(k in SV&&smp(k,{pan:p*.8,vary:SV[k]})){if(k==='heart'){DL+=.62;smp(k,{pan:p*.8,v:.75})}return}switch(k){                                      // combate
       case 'fin':thump(0,R(108,118),28,.42,.85,{pan:p,wet:.3});nz(0,{ty:'highpass',f:2400,q:.7,d:.09,v:.36,pan:p});nz(0,{ty:'lowpass',f:2200,f2:120,fd:.5,d:.55,v:.6,pan:p,wet:.4});crash(.02,.14,.9);break; // golpe final
       case 'rush':for(let i=0;i<9;i++){const t=i*.075;thump(t,R(150,190),R(50,60),.09,.42,{pan:p});nz(t,{f:R(1400,2400),q:.9,d:.04,v:.25,pan:p})}break;        // ráfaga de golpes
       case 'hit':thump(0,R(150,180),R(46,54),.13,.6,{pan:p});nz(0,{f:R(1500,2300),q:.9,d:.055,v:.38,pan:p});nz(0,{ty:'lowpass',f:900,d:.08,v:.22,pan:p,wet:.12});break;
@@ -236,9 +252,9 @@ const load3d=(()=>{const on={};return k=>{try{if(on[k]||!document.head)return;on
 if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('load',()=>setTimeout(()=>load3d('main'),2500));
 function start(c,keepCpu){
   if(c!=='ufc')load3d(c==='futbol'?'foot':'main');
-  if(!keepCpu)CPU=null;CMD=null;closeLineup();gameBg(c);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';document.body.classList.remove('fs3d');
+  if(!keepCpu)CPU=null;CMD=null;closeLineup();gameBg(c);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';document.body.classList.remove('fs3d');document.body.classList.add('auc');
   $('end').className='end';$('end').innerHTML='';
-  net=null;cat=c;document.body.classList.remove('me2');if(c==='anime')SND.pre();$('game').classList.toggle('ufc',c==='ufc');$('game').classList.toggle('fut',c==='futbol');
+  net=null;cat=c;document.body.classList.remove('me2');SND.pre();$('game').classList.toggle('ufc',c==='ufc');$('game').classList.toggle('fut',c==='futbol');
   G=BidEngine.create({cat:c,pool:POOLS[c],divs:c==='futbol'?FDIVS:UFC_DIVS});mirror();wantImg(G.deck);
   $('P1').innerHTML=panel(0);$('P2').innerHTML=panel(1);
   $('menu').style.display='none';$('game').style.display='block';$('end').style.display='none';
@@ -257,9 +273,9 @@ function startCpu(c,lvl){
 /* ---------- ONLINE: el servidor manda; aquí solo se prepara la pantalla y se pinta lo que llega ---------- */
 function startOnline(cat_,names,me,send,avs){
   if(cat_!=='ufc')load3d(cat_==='futbol'?'foot':'main');
-  CPU=null;BT=null;CMD=null;closeLineup();gameBg(cat_);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';document.body.classList.remove('fs3d');
+  CPU=null;BT=null;CMD=null;closeLineup();gameBg(cat_);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';document.body.classList.remove('fs3d');document.body.classList.add('auc');
   $('end').className='end';$('end').innerHTML='';$('end').style.display='none';
-  askReset();cat=cat_;net={names,me,send,avs:avs||[]};document.body.classList.toggle('me2',me===1);if(cat==='anime'){SND.pre();prePoolAll('anime')} /* online el siguiente lote es secreto: se bajan todas sus fotos en reposo */$('game').classList.toggle('ufc',cat==='ufc');$('game').classList.toggle('fut',cat==='futbol');
+  askReset();cat=cat_;net={names,me,send,avs:avs||[]};document.body.classList.toggle('me2',me===1);SND.pre();if(cat==='anime')prePoolAll('anime'); /* online el siguiente lote es secreto: se bajan todas sus fotos en reposo */$('game').classList.toggle('ufc',cat==='ufc');$('game').classList.toggle('fut',cat==='futbol');
   G={cat,divs:cat==='futbol'?FDIVS:[],P:[{m:0,c:[]},{m:0,c:[]}],dv:'',phase:'idle',cur:null,bid:0,leader:-1,left:SECS,free:-1,fp:false,passed:[false,false],skips:[2,2],locked:true};netForms(G,null);mirror();
   wantImg(POOLS[cat]);
   $('P1').innerHTML=panel(0);$('P2').innerHTML=panel(1);
@@ -280,7 +296,7 @@ function netState(s,ev){if(unk([s.cur,...s.P.flatMap(p=>p.c.map(c=>c.n))]))retur
   for(const e of ev)onEv(e);
 }
 function netFight(f){closeLineup();if(unk(evNames(f.script)))return;const tk=++bt,me=net&&net.me;(f.kind==='ufc'?night:f.kind==='futbol'?match:run)(tk,f.script).then(()=>{if(tk===bt&&f.pts&&window.bvPts)bvPts(f.pts,me)}).catch(er=>{if(er!==0)throw er})}
-function toMenu(){CPU=null;BT=null;CMD=null;closeLineup();if(net){net.send({t:'leave'});net=null;if(window.olReset)olReset()}$('gbg').style.display='none';document.body.classList.remove('night','ingame','fs3d','me2');bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';$('game').style.display='none';$('menu').style.display='block'}
+function toMenu(){CPU=null;BT=null;CMD=null;closeLineup();if(net){net.send({t:'leave'});net=null;if(window.olReset)olReset()}$('gbg').style.display='none';document.body.classList.remove('night','ingame','fs3d','me2','auc');bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';$('game').style.display='none';$('menu').style.display='block'}
 const out=p=>BidEngine.out(G,p);
 function hint(){$('info').textContent=free<0?t((net||CPU)&&typeof matchMedia==='function'&&matchMedia('(max-width:860px)').matches?'hintBaseM':'hintBase'):fp?t('hintPass',2-free,free+1):gives(free)?t('hintGift',2-free,free+1):t('hintFree',2-free,free+1,skips[free])}
 const gives=p=>BidEngine.gives(G,p); // pasar ahora le regala el lote al rival sin gastar saltos
@@ -555,7 +571,7 @@ const wipeHtml=vs=>{
 };
 async function arenaIn(z,html,ready,vs){ // transición común · ready(E): monta el escenario mientras la cortinilla aún tapa la pantalla
   const w=$('wipe'),k=vs?' vs':'';w.innerHTML=wipeHtml(vs);w.className='wipe in'+k;SND.fx(vs?'curtain':'vs');await z(vs?900:700);
-  document.querySelector('.board').style.display='none';
+  document.querySelector('.board').style.display='none';document.body.classList.remove('auc'); // auc: subasta a pantalla completa (ui.css)
   const E=$('end');E.className='end battle';E.style.display='block';E.innerHTML=html;scrollTo(0,0);
   if(ready)try{ready(E)}catch(e){console.warn(e)}
   await z(vs?1300:450);w.className='wipe out'+k;await z(700);w.className='wipe';return E;
@@ -639,13 +655,13 @@ const TR_T={
   ultra:['Ultra Instinct','Rivals miss 42% more, and every dodge and every parry becomes a full-power counter',''],
   ego:['Ultra Ego','Every hit taken raises all stats by 22 (up to 6 times)','<b>{a}</b> grows stronger with the pain'],
   hakai:['Hakai','Once per duel: destroys a rival below 20% HP (you choose when)','<b>{a}</b> raises a hand: “Hakai.”'],
-  erase:['Erase','Each duel starts with a 50% chance of erasing the rival on a whim','<b>{a}</b> points at {d}… and erases them.','<b>{a}</b> is distracted, playing…'],
+  erase:['Erase','From the 2nd exchange, when you choose: 50% chance of erasing the rival on a whim','<b>{a}</b> points at {d}… and erases them.','<b>{a}</b> is distracted, playing…'],
   rewind:['Temporal Do-Over','Once per duel: undoes the first hit of 15%+ and the rival loses a turn','<b>{a}</b> rewinds time three seconds'],
   copy:['Mimicry','When hit by a technique, copies it and fires it back (twice per duel)','<b>{a}</b> copies “{m}”!'],
   clones:['Shadow Clones','A clone also strikes in their first 3 attacks','<b>{a}</b>: “Multi Shadow Clone Jutsu!”'],
   amaterasu:['Amaterasu','The first hit sets black flames: the rival burns 4% every turn','Black flames engulf {d}!'],
   burn:['','','{d} burns in the black flames'],
-  meteor:['Tengai Shinsei','Opens each duel by dropping 2 meteors','<b>{a}</b>: “Tengai Shinsei!”'],
+  meteor:['Tengai Shinsei','From the 2nd exchange, when you choose: drops 2 meteors','<b>{a}</b>: “Tengai Shinsei!”'],
   rock:['','','A meteor crashes onto {d}!','{d} dodges the meteor'],
   tsukuyomi:['Tsukuyomi','First turn: the rival loses 2 turns, 12% HP and 30% ki','<b>{a}</b>: “Welcome to my Tsukuyomi.”'],
   kamui:['Kamui','Sends the rival’s first technique to another dimension','<b>{a}</b> swallows “{m}” into another dimension!'],
@@ -653,7 +669,7 @@ const TR_T={
   gear5:['Gear 5','Once below 50%: heals 25%, +70 to all stats and hits more often','<b>{a}</b> laughs… the Drums of Liberation are beating!'],
   asura:['Asura','More critical hits, and they hit ×2.4',''],
   quake:['Gura Gura','Techniques shake the world: 50% chance the rival loses a turn','The world cracks: {d} loses their footing!'],
-  haki:['Conqueror’s Haki','Rivals 200+ power weaker faint; the rest lose their first turn','<b>{a}</b> unleashes Conqueror’s Haki','{d} faints from the pressure!'],
+  haki:['Conqueror’s Haki','From the 2nd exchange, when you choose: rivals 200+ power weaker faint; the rest lose 2 turns','<b>{a}</b> unleashes Conqueror’s Haki','{d} faints from the pressure!'],
   mugetsu:['Mugetsu','Once below 30%: a 65%+ blow, then loses their powers','<b>{a}</b> becomes the Getsuga itself: “Mugetsu.”'],
   kyoka:['Kyōka Suigetsu','The rival’s first 2 attacks hit an illusion','<b>{a}</b>: “Since when were you under the impression…?”'],
   mirage:['','','{b} attacks… an illusion. <b>{a}</b> was never there.'],
@@ -675,7 +691,7 @@ const TR_T={
   roller:['','','“ROAD ROLLER DA!”'],
   heaven:['Made in Heaven','Time accelerates: almost always acts first and strikes again every 3 exchanges','<b>{a}</b>: “Made in Heaven!” Time accelerates'],
   counter:['Full Counter','Sends the rival’s first technique back at double power','<b>{a}</b>: “Full Counter!”'],
-  arise:['Arise','Opens each duel with the shadow army: 2 shadows +1 per rival defeated · heals 15% twice per duel below 60%, but not when badly hurt (below 25%)','<b>{a}</b>: “Arise.”'],
+  arise:['Arise','From the 2nd exchange, when you choose: the shadow army attacks, 2 shadows +1 per rival defeated · heals 15% twice per duel below 60%, but not when badly hurt (below 25%)','<b>{a}</b>: “Arise.”'],
   shadow:['','','A shadow soldier strikes {d}'],
   geass:['Geass','One order per person: the rival’s first attack turns against them','<b>{a}</b>: “Lelouch vi Britannia commands you!”'],
   self:['','','<b>{a}</b> obeys the Geass and strikes themselves'],
@@ -686,19 +702,19 @@ const TR_T={
   sheal:['','','<b>{a}</b> drinks a System healing potion'],
   noheal:['','','<b>{a}</b> is too badly hurt to heal'],
   supreme:['Supreme Angel','Cancels the ability of any weaker rival, and rivals miss 45% more (angel instinct)','<b>{a}</b> raises a finger: {d}’s “{s}” has no power here'],
-  creator:['Fragments of Light','Opens each duel with 3 strikes from the Rulers, his fragments of light, that can’t be dodged','<b>{a}</b> releases the Fragments of Light'],
+  creator:['Fragments of Light','From the 2nd exchange, when you choose: 3 strikes from the Rulers, his fragments of light, that can’t be dodged','<b>{a}</b> releases the Fragments of Light'],
   light:['','','A Fragment of Light strikes {d}'],
   forms:['Golden · Black','Below 70% becomes Golden Frieza (+50 to all); below 40%, Black Frieza (+80 more and heals 10%)','<b>{a}</b> shines gold: Golden Frieza!','<b>{a}</b> turns black… Black Frieza!','Golden Frieza','Black Frieza'],
   sixpaths:['Truth-Seeking Balls','The Truth-Seeking Balls swallow the rival’s first 2 techniques, and each one heals him 6%','The Truth-Seeking Balls swallow {b}’s “{m}”'],
   phase:['Kamui','25% of the rival’s attacks pass right through him (except ultimates)','{b}’s attack passes right through <b>{a}</b>'],
-  calamity:['The Five Calamities','Each duel brings a random calamity from the Dark Continent: Brion, Ai, Pap, Hellbell or Zobae','<b>{a}</b> brings back a calamity from the Dark Continent…'],
+  calamity:['The Five Calamities','From the 2nd exchange, when you choose: brings a random calamity from the Dark Continent: Brion, Ai, Pap, Hellbell or Zobae','<b>{a}</b> brings back a calamity from the Dark Continent…'],
   cal0:['Brion','','<b>Brion</b>, the living weapon, tears through {d}'],
   cal1:['Ai','','The gas life form <b>Ai</b> drains {d}’s life and gives it to <b>{a}</b>'],
   cal2:['Pap','','<b>Pap</b> traps {d}: two turns without moving'],
   cal3:['Hellbell','','<b>Hellbell</b> sucks out {d}’s ki'],
   cal4:['Zobae','','{d} catches the <b>Zobae</b> disease'],
   sick:['','','The Zobae disease eats away at {d}'],
-  gravity:['Gravity Magic','Each duel crushes the rival with gravity: −70 to all stats and −8% HP','<b>{a}</b> crushes {d} under his gravity'],
+  gravity:['Gravity Magic','From the 2nd exchange, when you choose: crushes the rival with gravity for the rest of the duel, −140 to all stats and −14% HP','<b>{a}</b> crushes {d} under his gravity'],
   command:['Commandment','Whoever wounds him first breaks the commandment and is cursed: loses a turn and −80 to all stats','{d} broke the Demon King’s commandment… and is cursed'],
   wood:['Wood Release','Heals without hand signs (like Regeneration) and, once below 50%: Shin Sūsenju, a 40%+ blow that can’t be dodged','<b>{a}</b>: “Sage Art: Wood Release!”'],
   legend:['Legendary Super Saiyan','His power has no ceiling: +12 to all stats on each of his turns (up to 8 times). Once per duel below 45%: Wrath, full power (+60 more, heals 12%), and his Gigantic Roar leaves the rival a turn without moving','<b>{a}</b>’s power keeps rising… there is no ceiling'],
@@ -711,7 +727,7 @@ const TR_T={
   perfect:['Super Perfect','Namekian cells: below 60% heals 7% per turn (up to 4 times). Once per battle, a blow that would knock him out makes him self-destruct: the blast hits the rival 10% and he reforms from his core with 12% HP as Super Perfect Cell (+40 to all stats for the rest of the battle)','<b>{a}</b> swells up… “I’ll take this planet with me!”','<b>{a}</b> regenerates from a single cell: Super Perfect Cell!'],
   superp:['Super Perfect Cell','','<b>{a}</b> is still Super Perfect'],
   makanko:['Special Beam Cannon','Namekian regeneration and, from the start of each duel, he charges the Special Beam Cannon: on his 3rd turn it fires a beam that pierces everything (no dodging, no Infinity, no illusions): 30%+','<b>{a}</b> puts two fingers to his forehead and starts charging…'],
-  wish:['Nanika’s Requests','Each duel opens with 3 requests to the rival: each one granted costs 15% ki and 5% HP; whoever refuses all three dies on the spot','<b>{a}</b>: “Ai… will you do something for me?”','{d} refused three times… and dies'],
+  wish:['Nanika’s Requests','From the 2nd exchange, when you choose: 3 requests to the rival, each one granted costs 27% ki and 9% HP; whoever refuses all three dies on the spot','<b>{a}</b>: “Ai… will you do something for me?”','{d} refused three times… and dies'],
   mih:['Made in Heaven','','Time accelerates: <b>{a}</b> strikes again'],
   pops:{stun:'Trapped!',adapt:'Adapted',regen:'Regen',frozen:'Frozen!'}},
  es:{touch:['Toque de Dios','Actúa primero y borra a cualquiera de un solo toque','<b>{a}</b> extiende la mano… basta un toque.'],
@@ -731,13 +747,13 @@ const TR_T={
   ultra:['Ultra Instinto','El rival falla un 42 % más, y cada esquiva y cada parada es un contraataque a plena potencia',''],
   ego:['Ultra Ego','Cada golpe que recibe le sube 22 a todo (hasta 6 veces)','<b>{a}</b> se crece con el dolor'],
   hakai:['Hakai','1 vez por duelo: destruye a un rival por debajo del 20 % (tú eliges cuándo)','<b>{a}</b> levanta la mano: «Hakai».'],
-  erase:['Borrar','Cada duelo empieza con un 50 % de borrar al rival por capricho','<b>{a}</b> señala a {d}… y lo borra.','<b>{a}</b> se distrae jugando…'],
+  erase:['Borrar','Desde el 2.º intercambio, cuando tú quieras: 50 % de borrar al rival por capricho','<b>{a}</b> señala a {d}… y lo borra.','<b>{a}</b> se distrae jugando…'],
   rewind:['Retroceso temporal','1 vez por duelo: deshace el primer golpe de más del 15 % y el rival pierde un turno','<b>{a}</b> rebobina el tiempo tres segundos'],
   copy:['Imitación','Cuando le alcanza una técnica, la copia y la devuelve (2 veces por duelo)','¡<b>{a}</b> copia «{m}»!'],
   clones:['Multiclones de Sombra','En sus 3 primeros ataques un clon también golpea','<b>{a}</b>: «¡Multiclones de Sombra!»'],
   amaterasu:['Amaterasu','Su primer golpe prende llamas negras: el rival arde un 4 % cada turno','¡Las llamas negras envuelven a {d}!'],
   burn:['','','{d} arde en las llamas negras'],
-  meteor:['Tengai Shinsei','Empieza cada duelo dejando caer 2 meteoritos','<b>{a}</b>: «¡Tengai Shinsei!»'],
+  meteor:['Tengai Shinsei','Desde el 2.º intercambio, cuando tú quieras: deja caer 2 meteoritos','<b>{a}</b>: «¡Tengai Shinsei!»'],
   rock:['','','¡Un meteorito se estrella contra {d}!','{d} esquiva el meteorito'],
   tsukuyomi:['Tsukuyomi','Primer turno: el rival pierde 2 turnos, un 12 % de vida y un 30 % de ki','<b>{a}</b>: «Bienvenido a mi Tsukuyomi».'],
   kamui:['Kamui','Manda la primera técnica del rival a otra dimensión','¡<b>{a}</b> se traga «{m}» a otra dimensión!'],
@@ -745,7 +761,7 @@ const TR_T={
   gear5:['Gear 5','1 vez por debajo del 50 %: se cura un 25 %, +70 a todo y acierta más','<b>{a}</b> se ríe… ¡suenan los Tambores de la Liberación!'],
   asura:['Asura','Más críticos, y sus críticos pegan ×2,4',''],
   quake:['Gura Gura','Sus técnicas parten el mundo: 50 % de que el rival pierda un turno','¡El mundo se agrieta: {d} pierde el equilibrio!'],
-  haki:['Haki del Rey','Los rivales con 200 de poder menos se desmayan; el resto pierde su primer turno','<b>{a}</b> desata el Haki del Rey','¡{d} se desmaya por la presión!'],
+  haki:['Haki del Rey','Desde el 2.º intercambio, cuando tú quieras: los rivales con 200 de poder menos se desmayan; el resto pierde 2 turnos','<b>{a}</b> desata el Haki del Rey','¡{d} se desmaya por la presión!'],
   mugetsu:['Mugetsu','1 vez por debajo del 30 %: un golpe de más del 65 %, y después pierde sus poderes','<b>{a}</b> se convierte en el Getsuga: «Mugetsu».'],
   kyoka:['Kyōka Suigetsu','Los 2 primeros ataques del rival golpean una ilusión','<b>{a}</b>: «¿Desde cuándo creías que…?»'],
   mirage:['','','{b} ataca… a una ilusión. <b>{a}</b> nunca estuvo ahí.'],
@@ -767,7 +783,7 @@ const TR_T={
   roller:['','','«¡ROAD ROLLER DA!»'],
   heaven:['Made in Heaven','El tiempo se acelera: casi siempre actúa primero y cada 3 intercambios golpea otra vez','<b>{a}</b>: «¡Made in Heaven!» El tiempo se acelera'],
   counter:['Full Counter','Devuelve la primera técnica del rival con el doble de fuerza','<b>{a}</b>: «¡Full Counter!»'],
-  arise:['Arise','Empieza cada duelo con su ejército de sombras: 2 sombras +1 por cada rival derrotado · se cura un 15 % dos veces por duelo por debajo del 60 %, pero no si está muy tocado (menos del 25 %)','<b>{a}</b>: «Arise».'],
+  arise:['Arise','Desde el 2.º intercambio, cuando tú quieras: ataca su ejército de sombras, 2 sombras +1 por cada rival derrotado · se cura un 15 % dos veces por duelo por debajo del 60 %, pero no si está muy tocado (menos del 25 %)','<b>{a}</b>: «Arise».'],
   shadow:['','','Un soldado de las sombras golpea a {d}'],
   geass:['Geass','Una orden por persona: el primer ataque del rival se vuelve contra él','<b>{a}</b>: «¡Lelouch vi Britannia te lo ordena!»'],
   self:['','','<b>{a}</b> obedece el Geass y se golpea'],
@@ -778,19 +794,19 @@ const TR_T={
   sheal:['','','<b>{a}</b> se bebe una poción de curación del Sistema'],
   noheal:['','','<b>{a}</b> está demasiado tocado para curarse'],
   supreme:['Ángel Supremo','Anula la habilidad de cualquier rival con menos poder que él, y el rival falla un 45 % más (instinto de ángel)','<b>{a}</b> levanta un dedo: «{s}» de {d} no sirve de nada aquí'],
-  creator:['Fragmentos de Luz','Empieza cada duelo con 3 golpes de los Gobernantes, sus fragmentos de luz, que no se pueden esquivar','<b>{a}</b> libera los Fragmentos de Luz'],
+  creator:['Fragmentos de Luz','Desde el 2.º intercambio, cuando tú quieras: 3 golpes de los Gobernantes, sus fragmentos de luz, que no se pueden esquivar','<b>{a}</b> libera los Fragmentos de Luz'],
   light:['','','Un Fragmento de Luz golpea a {d}'],
   forms:['Golden · Black','Por debajo del 70 % se vuelve Golden Freezer (+50 a todo); por debajo del 40 %, Black Freezer (+80 más y se cura un 10 %)','<b>{a}</b> brilla en oro: ¡Golden Freezer!','<b>{a}</b> se vuelve negro… ¡Black Freezer!','Golden Freezer','Black Freezer'],
   sixpaths:['Esferas Buscadoras de la Verdad','Las Esferas Buscadoras de la Verdad se tragan las 2 primeras técnicas del rival, y cada una le cura un 6 %','Las Esferas Buscadoras de la Verdad se tragan «{m}» de {b}'],
   phase:['Kamui','El 25 % de los ataques del rival le atraviesan (menos los definitivos)','El ataque de {b} atraviesa a <b>{a}</b>'],
-  calamity:['Las Cinco Calamidades','Cada duelo trae una calamidad del Continente Oscuro al azar: Brion, Ai, Pap, Hellbell o Zobae','<b>{a}</b> trae una calamidad del Continente Oscuro…'],
+  calamity:['Las Cinco Calamidades','Desde el 2.º intercambio, cuando tú quieras: trae una calamidad del Continente Oscuro al azar: Brion, Ai, Pap, Hellbell o Zobae','<b>{a}</b> trae una calamidad del Continente Oscuro…'],
   cal0:['Brion','','<b>Brion</b>, el arma viviente, arrasa a {d}'],
   cal1:['Ai','','La forma de vida gaseosa <b>Ai</b> le roba la vida a {d} y se la da a <b>{a}</b>'],
   cal2:['Pap','','<b>Pap</b> atrapa a {d}: dos turnos sin moverse'],
   cal3:['Hellbell','','<b>Hellbell</b> le chupa el ki a {d}'],
   cal4:['Zobae','','{d} contrae la enfermedad <b>Zobae</b>'],
   sick:['','','La enfermedad Zobae consume a {d}'],
-  gravity:['Magia de Gravedad','Cada duelo aplasta al rival con su gravedad: −70 a todo y −8 % de vida','<b>{a}</b> aplasta a {d} con su gravedad'],
+  gravity:['Magia de Gravedad','Desde el 2.º intercambio, cuando tú quieras: aplasta al rival con su gravedad el resto del duelo, −140 a todo y −14 % de vida','<b>{a}</b> aplasta a {d} con su gravedad'],
   command:['Mandamiento','El primero que le hiere rompe el mandamiento y queda maldito: pierde un turno y −80 a todo','{d} ha roto el mandamiento del Rey Demonio… y queda maldito'],
   wood:['Mokuton','Se cura sin sellos (como la Regeneración) y, 1 vez por debajo del 50 %: Shin Sūsenju, un golpe de más del 40 % que no se esquiva','<b>{a}</b>: «¡Arte Sabio: Mokuton!»'],
   legend:['Súper Saiyajin Legendario','Su poder no tiene techo: +12 a todo en cada uno de sus turnos (hasta 8 veces). 1 vez por duelo, por debajo del 45 %: la Ira, a plena potencia (+60 más, se cura un 12 %), y su Rugido Gigante deja al rival un turno sin moverse','El poder de <b>{a}</b> no deja de subir… no tiene techo'],
@@ -803,7 +819,7 @@ const TR_T={
   perfect:['Súper Perfecto','Células de namekiano: por debajo del 60 % se cura un 7 % por turno (hasta 4 veces). 1 vez por combate, un golpe que lo iba a tumbar le hace autodestruirse: la explosión le quita un 10 % al rival y renace de su núcleo con un 12 % de vida como Cell Súper Perfecto (+40 a todo el resto del combate)','<b>{a}</b> se hincha… «¡Me llevaré este planeta conmigo!»','<b>{a}</b> se regenera desde una sola célula: ¡Cell Súper Perfecto!'],
   superp:['Cell Súper Perfecto','','<b>{a}</b> sigue siendo Súper Perfecto'],
   makanko:['Makankosappo','Se regenera como un namekiano y, desde que empieza cada duelo, carga el Makankosappo: en su 3.er turno dispara un rayo que lo atraviesa todo (no se esquiva, ni lo paran el Infinito ni las ilusiones): 30 %+','<b>{a}</b> se lleva dos dedos a la frente y empieza a cargar…'],
-  wish:['Las peticiones de Nanika','Cada duelo empieza con 3 peticiones al rival: cada una que cumple le cuesta un 15 % de ki y un 5 % de vida; si se niega a las tres, muere al instante','<b>{a}</b>: «Ai… ¿harías algo por mí?»','{d} se ha negado tres veces… y muere'],
+  wish:['Las peticiones de Nanika','Desde el 2.º intercambio, cuando tú quieras: 3 peticiones al rival, cada una que cumple le cuesta un 27 % de ki y un 9 % de vida; si se niega a las tres, muere al instante','<b>{a}</b>: «Ai… ¿harías algo por mí?»','{d} se ha negado tres veces… y muere'],
   mih:['Made in Heaven','','El tiempo se acelera: <b>{a}</b> golpea otra vez'],
   pops:{stun:'¡Atrapado!',adapt:'Adaptado',regen:'Regenera',frozen:'¡Congelado!'}}};
 const trT=(k,i)=>{const d=TR_T[lang]||TR_T.en,v=d[k];return v?v[i]||'':''};
@@ -1545,7 +1561,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       case 'cal3':at(d,.45,'ab-vtx','',1000);sfx('time');await z(400);dmgOn(d,false);upd();await z(500);break;
       case 'cal4':mark(d,'sick');flash('#3dff6a');sfx('hum');await z(800);break;
       case 'sick':hurt(d);num(d,dmgT(d,h.dmg));sfx('hum');upd();await z(450);break;
-      case 'gravity':await sig(a,k);stg('hki');shake();crack();hurt(d,true);if(h.dmg)num(d,dmgT(d,h.dmg),'crit');num(d,'−70','txt');sfx('quake');upd();await z(900);stg('hki',false);break;
+      case 'gravity':await sig(a,k);stg('hki');shake();crack();hurt(d,true);if(h.dmg)num(d,dmgT(d,h.dmg),'crit');num(d,'−'+(h.g||70),'txt');sfx('quake');upd();await z(900);stg('hki',false);break;
       case 'command':at(d,.45,'ab-ring','',1100);flash('#d4142e');pop(nm,'',col);num(d,pops().stun,'txt');sfx('haki');await z(950);break;
       case 'wood':await sig(a,k);break;
       // ---- únicas del top 30 (Broly, Kaguya, Cell, Piccolo, Nanika) ----
@@ -1786,11 +1802,11 @@ async function night(tk,script){ // sin saltar ni acelerar: la velada se ve ente
     const A=C(b.a),B=C(b.b),wp=b.w,lp=1-wp,W=wp?B:A,L=wp?A:B;
     $('fst').innerHTML=`<div class="fbt">${u('fnBout',b.k+1,bs.length)} · ${u('div_'+b.cls)}</div><div class="fvs">${card(A,0)}<span class="vs">${u('vs')}</span>${card(B,1)}</div>`;
     await say(u('fnIntro',`<b>${dnh(A)}</b>`,`<b>${dnh(B)}</b>`),b.k?750:1100);
-    await say(u('fnBell'),450);
+    SND.fx('bell');await say(u('fnBell'),450); // la velada ya no es muda: campana, puñetazos (por el lado de quien pega), golpe final y público
     for(const rd of b.rounds){
       await say(u('fnRound',rd.r,rd.time),300);
       for(const ex of rd.ex){
-        for(let q=0;q<ex.length;q++){const bx=ex[q];if(q>0)await z(140);hx(bx.a,'atk');await z(120);hx(1-bx.a,'hit');hp(0,bx.hp[0]);hp(1,bx.hp[1])}
+        for(let q=0;q<ex.length;q++){const bx=ex[q];if(q>0)await z(140);hx(bx.a,'atk');await z(120);hx(1-bx.a,'hit');SND.fx('hit',sideOf(1-bx.a)?.35:-.35);hp(0,bx.hp[0]);hp(1,bx.hp[1])}
         await z(200);
       }
     }
@@ -1798,11 +1814,12 @@ async function night(tk,script){ // sin saltar ni acelerar: la velada se ve ente
     const txt=u(b.key,dn(W),dn(L),b.sc);
     sc[wp]++;board();
     const cs=document.querySelectorAll('#fst .fc');cs[wp].classList.add('win');cs[lp].classList.add('lose');
+    if(b.fin&&!b.key.startsWith('sub'))SND.fx('fin');SND.fx('crowd',0,b.fin?.35:0);
     await say(`<b>${txt}</b>`,1500);
     $('flg').insertAdjacentHTML('beforeend',`<div><i>${b.k+1}.</i> ${txt}</div>`);
   }
   const r=F.result,msg=r.w<0?u('fnDrawCard',r.sc[0],r.sc[1]):u('fnWinsCard',r.w+1,r.sc[r.w],r.sc[1-r.w])+(r.tb?' · '+u('fnTieBreak'):'');
-  $('dlg').innerHTML=r.w<0?u('tie'):u('wins',r.w+1);
+  $('dlg').innerHTML=r.w<0?u('tie'):u('wins',r.w+1);SND.fx(r.w<0?'draw':'win');
   E.insertAdjacentHTML('beforeend',`<div class="res"><h2>${r.w<0?u('tie'):u('winsH',r.w+1)}</h2><p>${msg}</p><button onclick="again()">${u('again')}</button></div>`);
 }
 
