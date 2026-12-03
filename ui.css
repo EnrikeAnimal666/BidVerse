@@ -425,10 +425,45 @@ body.fs3d .end.battle>.ab-res{position:fixed;left:50%;top:calc(var(--dockY,96px)
   #game .pp:not(.me,.rv) .pp-s>b{font-size:.64rem}
 }
 
-/* ---------- orden de combate: retratos más grandes y enteros (antes recortados por la cara) ---------- */
-.lu-c{grid-template-columns:auto 52px minmax(0,1fr) auto}
-.lu-av{width:52px;height:68px;border-radius:8px}
-.lu-av img{object-fit:contain;object-position:50% 100%}
+/* ---------- ORDEN DE COMBATE: tú a la izquierda y el rival a la derecha EN ESPEJO, con «VS» en medio. Las dos columnas son iguales:
+   sus cartas centradas en vertical y del mismo alto que las tuyas (su poder ocupa el sitio de tus flechas) y abajo, a la misma altura,
+   tu botón Listo y su estado. Los retratos llenan su marco: antes, al cambiar de puesto, se veían franjas de color arriba y a los lados ---------- */
+.lu-box{width:min(960px,100%)}
+.lu-cols{grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);gap:12px;align-items:stretch}
+.lu-col{grid-template-rows:auto 1fr auto;align-content:stretch;gap:12px;padding:14px;border-radius:14px}
+.lu-col h4{display:flex;align-items:baseline;gap:10px;font-size:.8rem}
+.lu-col h4 small{font:700 .62rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.lu-col.s1 h4{flex-direction:row-reverse}
+.lu-col ol{align-content:center;gap:8px}
+.lu-c{grid-template-columns:auto 52px minmax(0,1fr) auto auto;gap:10px;padding:7px 9px;border-radius:10px}
+.lu-av{width:52px;height:68px;border-radius:8px;background:#111116;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.lu-av img{object-fit:cover;object-position:50% 18%}
+.lu-pw{display:grid;justify-items:center;align-content:center;gap:2px;min-width:58px;padding:6px 8px;border-radius:8px;border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.lu-pw small{font:800 .54rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.lu-pw b{font:900 1.12rem/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.lu-col.s1 .lu-c{direction:rtl}  /* en espejo: el número y el retrato hacia fuera, el poder hacia el centro */
+.lu-col.s1 .lu-c>*{direction:ltr}
+.lu-col.s1 .lu-t{justify-items:end;text-align:right}
+.lu-col.s1 .lu-t .trb{justify-self:end}
+.lu-mv button{display:grid;place-items:center;padding:0}
+.lu-mv svg,.lu-go svg,.lu-st svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.lu-go,.lu-st{min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box}
+.lu-st{border:2px dashed color-mix(in srgb,var(--c) 45%,transparent);border-radius:2px;font:800 .8rem var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.lu-st.ok{border-style:solid;border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.lu-dots{display:inline-flex;gap:3px;margin-left:-2px}
+.lu-dots i{width:4px;height:4px;background:currentColor;animation:lbdot 1.2s ease-in-out infinite}
+.lu-dots i:nth-child(2){animation-delay:.2s}.lu-dots i:nth-child(3){animation-delay:.4s}
+.lu-vs{display:flex;flex-direction:column;align-items:center;gap:10px;min-height:0}
+.lu-vs i{flex:1;width:2px;background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--ink) 30%,transparent) 0 6px,transparent 6px 12px)}
+.lu-vs b{display:grid;place-items:center;width:46px;height:46px;font:900 .95rem/1 var(--disp);text-transform:uppercase;color:#0b0a10;background:#f3ecdc;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+@media(max-width:620px){
+  .lu-cols{grid-template-columns:minmax(0,1fr);gap:10px}
+  .lu-vs{flex-direction:row}.lu-vs i{width:auto;height:2px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ink) 30%,transparent) 0 6px,transparent 6px 12px)}
+  .lu-vs b{width:40px;height:40px;font-size:.85rem}
+  .lu-col.s1 .lu-c{direction:ltr}.lu-col.s1 .lu-t{justify-items:start;text-align:left}.lu-col.s1 .lu-t .trb{justify-self:start}.lu-col.s1 h4{flex-direction:row}
+}
+@media(max-width:420px){.lu-pw{min-width:44px;padding:5px 6px}.lu-pw small{display:none}.lu-c{gap:8px}}
+@media(prefers-reduced-motion:reduce){.lu-dots i{animation:none}}
 
 /* ---------- PELEA 3D: las ilustraciones (VS, entrada, victoria, técnica especial, ojos del ultimate) empiezan DEBAJO de las placas
    de arriba, así nunca tapan las cabezas. ui.js mide hasta dónde llegan las placas (y en el móvil, el dock): --hudB ---------- */
@@ -445,3 +480,95 @@ body.fs3d .ab.d3 .ab-ult .ul-body{height:min(70%,calc(100% - var(--hudB,0px) - 8
 @media(prefers-reduced-motion:reduce){
   #game .pp.won,#game .pp-m b.pop,#game .pp-bid,#game .pp-s.new .pp-sa,#game .pp-sx::before,#game .pp.me .pp-msg{animation:none!important}
 }
+
+/* =====================================================================================================
+   TÚ EN AZUL, EL RIVAL EN ROJO, Y TÚ A LA IZQUIERDA (en partida). Contra la CPU eres el jugador 1; en local, el 1 es el azul de la
+   izquierda. Online, si eres el jugador 2, game.js pone body.me2: se cambian los colores y los lados (sideOf). --s0 / --s1 = color del
+   lado izquierdo / derecho de la pantalla, para lo que se pinta por lados (fondos, martillos) y no por jugador.
+   ===================================================================================================== */
+body.ingame{--p1:#4aa3ff;--on1:#00111f;--p2:#ff3344;--on2:#fff}
+body.ingame.me2{--p1:#ff3344;--on1:#fff;--p2:#4aa3ff;--on2:#00111f}
+body{--s0:var(--p1);--s1:var(--p2)}
+body.me2{--s0:var(--p2);--s1:var(--p1)}
+.lobby,.lobby.lb-anime{--p1:#4aa3ff;--on1:#00111f;--p2:#ff3344;--on2:#fff} /* sala de espera: tú (azul) y el hueco del rival (rojo) */
+@media(min-width:861px){ /* ordenador: online como jugador 2, tu panel (el ancho) pasa a la izquierda */
+  body.me2 #game #P2{order:-1}
+  body.me2 #game #P1{order:1}
+  body.me2 #game .board:has(#P2>.pp.me){grid-template-columns:minmax(0,1.32fr) minmax(300px,min(470px,36vw)) minmax(0,.82fr)}
+}
+#gbg.fx-auction{background:radial-gradient(ellipse at 0% 100%,color-mix(in srgb,var(--s0) 18%,transparent),transparent 50%),
+  radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--s1) 18%,transparent),transparent 50%),
+  radial-gradient(circle,rgba(243,230,200,.07) 1.2px,transparent 1.6px) 0 0/28px 28px,#0a0a0b}
+.gv-glow.p0{--gc:color-mix(in srgb,var(--s0) 45%,transparent)}.gv-glow.p1{--gc:color-mix(in srgb,var(--s1) 45%,transparent)}
+.ab-neb{background:radial-gradient(ellipse 42% 58% at 20% 58%,color-mix(in srgb,var(--s0) 42%,transparent),transparent 70%),radial-gradient(ellipse 42% 58% at 80% 58%,color-mix(in srgb,var(--s1) 42%,transparent),transparent 70%),radial-gradient(ellipse 30% 20% at 50% 30%,rgba(255,255,255,.06),transparent 70%)}
+.ab-floor{background:radial-gradient(ellipse 22% 24% at 20% 72%,color-mix(in srgb,var(--s0) 32%,transparent),transparent 72%),radial-gradient(ellipse 22% 24% at 80% 72%,color-mix(in srgb,var(--s1) 32%,transparent),transparent 72%),
+  radial-gradient(ellipse 70% 40% at 50% 28%,rgba(150,120,255,.1),transparent 75%),linear-gradient(180deg,transparent,rgba(6,4,12,.45) 50%,rgba(2,1,6,.8))}
+/* choque de técnicas (2D): cada rayo con el color de quien está en ese lado (game.js pone --cl / --cr) */
+.ab-clash .l{background:linear-gradient(180deg,transparent,var(--cl,var(--p1)) 22%,#fff 42% 58%,var(--cl,var(--p1)) 78%,transparent);box-shadow:0 0 24px 7px var(--cl,var(--p1))}
+.ab-clash .r{background:linear-gradient(180deg,transparent,var(--cr,var(--p2)) 22%,#fff 42% 58%,var(--cr,var(--p2)) 78%,transparent);box-shadow:0 0 24px 7px var(--cr,var(--p2))}
+/* combate 3D en espejo (online como jugador 2): el lienzo se refleja; F3D.screen() ya devuelve las x reflejadas */
+.ab-3d.flip{transform:scaleX(-1)}
+
+/* =====================================================================================================
+   ADJUDICADO (game.js, stamp): la foto sigue a la vista. Desde el lado de quien gana entra una banda de su color con trama de imprenta
+   (quién, a quién se lleva y una etiqueta con el precio), detrás unas líneas de acción y cae el sello rojo 落札 («adjudicado»).
+   Luego la foto sale como una carta y vuela a su hueco del equipo (.fly).
+   ===================================================================================================== */
+.stamp.sold{background:linear-gradient(180deg,transparent 40%,rgba(8,7,12,.6));place-items:end stretch;overflow:hidden;animation:none}
+.stamp.sold>span.win{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lb pr" "who pr" "tk pr";align-items:center;gap:3px 16px;
+  max-width:none;margin:0 -6% 9%;padding:12px calc(6% + 18px) 13px;text-align:left;font-weight:400;color:var(--wo);border:0;border-block:3px solid #0b0a10;
+  background:radial-gradient(circle,rgba(0,0,0,.2) 1.1px,transparent 1.5px) 0 0/7px 7px,var(--w);box-shadow:0 10px 0 -4px rgba(0,0,0,.35);transform:rotate(-4deg);animation:sdIn .45s cubic-bezier(.2,1.1,.3,1) both}
+.stamp.s1>span.win{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"pr lb" "pr who" "pr tk";text-align:right;transform:rotate(4deg);animation-name:sdInR}
+.stamp.sc>span.win{animation-name:sdInC}
+@keyframes sdIn{from{transform:translateX(-105%) rotate(-4deg)}}
+@keyframes sdInR{from{transform:translateX(105%) rotate(4deg)}}
+@keyframes sdInC{from{transform:translateY(140%) rotate(-4deg)}}
+.stamp.sold .win small{grid-area:lb;margin:0;font:800 .7rem var(--mono);letter-spacing:.3em;text-transform:uppercase;opacity:.85}
+.stamp.sold .win strong{grid-area:who;margin:0;font:900 clamp(1.45rem,3.2vw,2.2rem)/1 var(--disp);text-transform:uppercase}
+.stamp.sold .win u{grid-area:tk;text-decoration:none;font:700 .8rem/1.25 var(--mono);letter-spacing:.04em;overflow-wrap:anywhere}
+.stamp.sold .win u b{font-weight:900;text-transform:uppercase}
+.stamp.sold .win em{grid-area:pr;align-self:center;justify-self:center;padding:8px 12px 6px;font:500 clamp(1.3rem,3vw,2rem)/1 var(--mono);font-style:normal;white-space:nowrap;color:#0b0a10;background:#f3ecdc;
+  border:2px solid #0b0a10;box-shadow:3px 3px 0 #0b0a10;transform:rotate(3deg);animation:sdPr .3s .38s cubic-bezier(.2,1.6,.4,1) both}
+.stamp.s1 .win em{transform:rotate(-3deg)}
+@keyframes sdPr{from{transform:scale(1.9) rotate(0deg);opacity:0}}
+.st-seal{position:absolute;top:7%;z-index:2;display:grid;place-items:center;width:clamp(58px,8vw,84px);aspect-ratio:1;writing-mode:vertical-rl;letter-spacing:.06em;
+  font:900 clamp(1.15rem,2.3vw,1.65rem)/1.05 "Yu Mincho","Hiragino Mincho ProN","Noto Serif JP","MS Mincho",serif;font-style:normal;color:#f3ecdc;background:#c8202a;border-radius:9%;
+  box-shadow:inset 0 0 0 3px #c8202a,inset 0 0 0 5px rgba(243,236,220,.9),4px 4px 0 rgba(0,0,0,.35);filter:url(#stInk);animation:sdSeal .3s .55s cubic-bezier(.3,1.5,.5,1) both}
+.stamp.s0 .st-seal,.stamp.sc .st-seal{right:7%;transform:rotate(9deg)}
+.stamp.s1 .st-seal{left:7%;transform:rotate(-9deg)}
+@keyframes sdSeal{from{opacity:0;transform:scale(2.4) rotate(0deg)}}
+.st-tone{position:absolute;inset:0;z-index:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 62%,rgba(255,255,255,.08) 0 3deg,transparent 3deg 11deg);
+  -webkit-mask:radial-gradient(circle at 50% 62%,transparent 22%,#000 60%);mask:radial-gradient(circle at 50% 62%,transparent 22%,#000 60%);animation:sdTone .55s ease-out both}
+@keyframes sdTone{from{opacity:0;transform:scale(1.25)}}
+.st-defs{position:absolute;width:0;height:0;overflow:hidden}
+.fly{position:fixed;z-index:60;pointer-events:none;overflow:hidden;border:3px solid #f3ecdc;border-radius:10px;background:hsl(var(--h,30) 45% 22%);box-shadow:0 18px 40px -14px rgba(0,0,0,.7);will-change:transform}
+.fly img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+@media(max-width:560px){.stamp.sold>span.win{gap:2px 10px;padding:10px calc(6% + 12px) 11px}.stamp.sold .win u{font-size:.72rem}}
+@media(prefers-reduced-motion:reduce){.stamp.sold>span.win,.stamp.sold .win em,.st-seal,.st-tone{animation:none!important}}
+
+/* =====================================================================================================
+   CORTINILLA DEL COMBATE (anime): cada equipo de CUERPO ENTERO, con los dibujos del combate 3D. El que sale primero delante, el más
+   grande y pegado al centro; los demás detrás hacia fuera. Arriba, quién es y los nombres en orden. Sin dibujo, su carta de siempre.
+   ===================================================================================================== */
+.wipe.vs .wp{align-items:flex-start}
+.wipe.vs .wp-in{z-index:2;padding-top:clamp(54px,9vh,110px);gap:8px}
+.wipe .wp-lead{font:900 clamp(1.5rem,4.2vw,3.4rem)/.95 var(--disp);text-transform:uppercase;color:var(--on);text-shadow:3px 3px 0 rgba(11,10,16,.3);opacity:0}
+.wipe .wp-rest{display:flex;flex-wrap:wrap;gap:4px 12px;max-width:36ch;opacity:0}
+.wipe .w1 .wp-rest{justify-content:flex-end}
+.wipe .wp-rest em{font:800 clamp(.6rem,1.15vw,.8rem) var(--mono);font-style:normal;text-transform:uppercase;letter-spacing:.06em;color:var(--on)}
+.wipe .wp-rest u{margin-right:5px;padding:1px 4px 0;text-decoration:none;color:#f3ecdc;background:#0b0a10}
+.wipe.in .wp-lead,.wipe.in .wp-rest{animation:wpt .3s .45s ease-out forwards}.wipe.out .wp-lead,.wipe.out .wp-rest{opacity:1}
+@keyframes wpt{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.wipe .wp-tm{position:absolute;bottom:0;z-index:1;display:flex;align-items:flex-end;gap:0;--fh:min(62vh,84vw);height:var(--fh);pointer-events:none}
+.wipe .w0 .wp-tm{left:0;right:28%;justify-content:flex-end} /* hasta la diagonal de la otra mitad; si no caben, se salen por fuera */
+.wipe .w1 .wp-tm{left:15%;right:0;flex-direction:row-reverse;justify-content:flex-end}
+.wipe .wp-f{position:relative;flex:none;display:flex;align-items:flex-end;justify-content:center;height:calc(100% - var(--i)*11%);margin:0 calc(var(--fh)*-.085);opacity:0}
+.wipe .wp-f img.art{display:block;height:100%;width:auto;max-width:none;filter:drop-shadow(5px 5px 0 rgba(11,10,16,.45))}
+.wipe .wp-f.fl img.art{transform:scaleX(-1)}
+.wipe .wp-f .wp-p{display:none}
+.wipe .wp-f.miss img.art{display:none}
+.wipe .wp-f.miss .wp-p{display:grid;width:calc(var(--fh)*.36);margin:0 calc(var(--fh)*.1) 14%;border:clamp(3px,.5vw,6px) solid #f3ecdc;box-shadow:0 16px 26px -12px rgba(0,0,0,.65)}
+.wipe .wp-f .wp-p img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.wipe.in .wp-f{animation:wpf .5s calc(.3s + var(--i)*.08s) cubic-bezier(.2,1,.3,1) forwards}.wipe.out .wp-f{opacity:1}
+@keyframes wpf{from{opacity:0;transform:translateY(16%) scale(.95)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.wipe .wp-f,.wipe .wp-lead,.wipe .wp-rest{animation-duration:.01s!important;animation-delay:0s!important}}

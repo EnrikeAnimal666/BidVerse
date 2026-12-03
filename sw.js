@@ -1,6 +1,6 @@
 /* BidVerse · service worker
    · Páginas, scripts y estilos: primero la red (así nunca se mezcla una versión vieja de la web con el servidor nuevo); sin red, lo guardado.
-   · Fotos, fondos y dibujos de luchadores (pics/, bg/, luchadores/): primero lo guardado (no cambian: la ?v= de cada URL es la huella del
+   · Fotos, fondos, dibujos de luchadores y sonidos (pics/, bg/, luchadores/, anime-sounds/): primero lo guardado (no cambian: la ?v= de cada URL es la huella del
      archivo que da el índice assets.json, así que si se sustituye uno la URL es otra). El índice en sí va primero por la red, como las páginas.
    · three.js (el 3D de combates y partidos) viene de jsDelivr con la versión fija en la URL, así que también va primero de lo guardado:
      con la app instalada se puede jugar contra la IA en 3D sin conexión.
@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method === 'GET' && THREE_CDN.test(r.url)) return e.respondWith(cacheFirst(r));
   if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || u.pathname === '/ws') return;
-  const media = /^\/(pics|bg|luchadores)\//.test(u.pathname);
+  const media = /^\/(pics|bg|luchadores|anime-sounds)\//.test(u.pathname);
   e.respondWith(media ? cacheFirst(r) : networkFirst(r));
 });
 async function cacheFirst(r) {

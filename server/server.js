@@ -8,16 +8,16 @@ const http = require('http'), fs = require('fs'), path = require('path'), os = r
 const ws = require('./ws.js'), { Hub } = require('./rooms.js'), DB = require('./db.js'), { makeApi } = require('./api.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.webm': 'video/webm', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json; charset=utf-8' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 // Solo se sirve esto: nada de server/, tests/, .git, node_modules…
 const FILES = new Set(['index.html', 'styles.css', 'ui.css', 'ui.js', 'game.js', 'engine.js', 'online.js', 'cpu.js', 'extras.js', 'admin.js', 'sw.js', 'manifest.webmanifest', 'data-anime.js', 'data-ufc.js', 'data-futbol.js', 'data-imgs.js']);
-const DIRS = new Set(['lang', 'pics', 'bg', 'f3d', 'luchadores']); // f3d = combate de anime en 3D (módulos del navegador) · luchadores = dibujos de cuerpo entero
+const DIRS = new Set(['lang', 'pics', 'bg', 'f3d', 'luchadores', 'anime-sounds']); // f3d = combate de anime en 3D (módulos del navegador) · luchadores = dibujos de cuerpo entero · anime-sounds = sonidos del anime (subasta y combate)
 
-/* ÍNDICE DE IMÁGENES (/assets.json): qué hay en pics/, luchadores/ y bg/, con una huella corta del contenido de cada archivo.
+/* ÍNDICE DE IMÁGENES (/assets.json): qué hay en pics/, luchadores/, bg/ y anime-sounds/ (sonidos), con una huella corta del contenido de cada archivo.
    Así el cliente pide solo las fotos que existen (antes probaba 4 extensiones y varios nombres por personaje: ~1.000 peticiones
    y casi todas 404 al abrir la web) y la ?v= de cada imagen cambia sola cuando alguien sustituye un archivo con el mismo nombre.
    Se rehace como mucho cada 10 s; solo se vuelve a leer un archivo si ha cambiado su tamaño o su fecha. */
-const ASSET_DIRS = ['pics', 'luchadores', 'bg'], ASSET_EXT = /\.(jpe?g|png|webp|gif|svg|mp4|webm)$/i, assetHash = new Map();
+const ASSET_DIRS = ['pics', 'luchadores', 'bg', 'anime-sounds'], ASSET_EXT = /\.(jpe?g|png|webp|gif|svg|mp4|webm|mp3)$/i, assetHash = new Map();
 let assetIdx = null;
 function assetIndex() {
   const now = Date.now();

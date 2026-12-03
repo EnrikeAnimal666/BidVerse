@@ -431,7 +431,7 @@ const X = { THREE, get scene() { return scene; }, get fx() { return fx; }, get c
   ultAmb: c => { ULTC = c || null; }, // ataque definitivo: el mundo se oscurece con el color de quien lo lanza (null = vuelve)
   // suelo del choque: k 0..1 (0 = apagado), x = dónde está el frente, c0/c1 el color de cada lado
   clashFloor: (k, x, c0, c1) => { const U = floorM && floorM.uniforms; if (!U) return; U.clk.value = Math.max(0, k || 0); if (x != null) U.clx.value = x; if (c0) U.k0.value.set(c0); if (c1) U.k1.value.set(c1); },
-  word: (txt, pos, col) => { const box = stage && stage.querySelector('#abfx'); if (!box) return; const v = pos.clone().project(cam), el = document.createElement('span'); el.className = 'ab-num txt'; el.textContent = txt; el.style.left = ((v.x + 1) / 2 * W) + 'px'; el.style.top = ((1 - v.y) / 2 * H) + 'px'; if (col) el.style.color = col; box.appendChild(el); setTimeout(() => el.remove(), 800); } };
+  word: (txt, pos, col) => { const box = stage && stage.querySelector('#abfx'); if (!box) return; const v = pos.clone().project(cam), el = document.createElement('span'); el.className = 'ab-num txt'; el.textContent = txt; el.style.left = ((FLIP ? 1 - v.x : v.x + 1) / 2 * W) + 'px'; el.style.top = ((1 - v.y) / 2 * H) + 'px'; if (col) el.style.color = col; box.appendChild(el); setTimeout(() => el.remove(), 800); } };
 const TECH = makeTech(X);
 /* GOLPE BÁSICO de cada estilo. game.js llama a attack() y ~0,17 s después a hurt() + hit() en el rival: el golpe tiene que llegar a tiempo. */
 function melee(a, o = {}) {
@@ -498,12 +498,15 @@ function knock(d, lv) {
     later(.45, () => { fx.smoke(feet(d), 6, '#3a3344', { max: 2 }); fx.crater(FT[d] ? FT[d].A.R.x : 0, 0, .6, colOf(1 - d)); });
     later(.9, () => home(d, .38, .1)); }
 }
+/* FLIP: online, si eres el jugador 2, la escena se ve en espejo (el lienzo con .flip, ui.css) para que tú salgas a la izquierda;
+   screen() y word() devuelven la x ya reflejada, que es donde game.js pone sus textos encima */
+let FLIP = false;
 const API = {
   ok() { if (SUP === null) { try { SUP = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { SUP = false; } } return SUP && !failed; },
   start(st, o) {
     stop(); if (!API.ok()) return false;
     try { if (!R) init(); } catch (e) { failed = true; console.warn('F3D', e); return false; }
-    stage = st; opts = o || {}; readPC(); (st.querySelector('.ab-world') || st).appendChild(cv); W = H = 0; resize(); if (ro) ro.observe(st);
+    stage = st; opts = o || {}; FLIP = !!opts.flip; cv.classList.toggle('flip', FLIP); readPC(); (st.querySelector('.ab-world') || st).appendChild(cv); W = H = 0; resize(); if (ro) ro.observe(st);
     actor = -1; HS = 0; slowU = 0; CAM.shot = null; CAM.until = 0; CAM.trauma = 0; CAM.snap = 1; T = 0;
     // el ambiente vuelve al de siempre de golpe: sin esto el combate nuevo empezaba con el cielo y el suelo del anterior (eclipse, dominio…)
     // la arena: la que pida game.js o una fija según los luchadores (así los dos jugadores de una partida online ven la misma)
@@ -516,7 +519,7 @@ const API = {
   },
   stop,
   screen(p, f = .42) { const s = FT[p]; if (!cam || !W) return { x: 0, y: 0 }; const Hh = s ? s.F.H : 2.2, Rr = s ? s.A.R : { x: homeX(p), y: 0, z: 0 };
-    const v = tmp.set(Rr.x, Rr.y + Hh * (1 - f) * (s && s.lie ? .2 : 1), Rr.z).project(cam); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; },
+    const v = tmp.set(Rr.x, Rr.y + Hh * (1 - f) * (s && s.lie ? .2 : 1), Rr.z).project(cam); return { x: (FLIP ? 1 - v.x : v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; },
   enter(p) { if (!on) return; const card = document.getElementById('abc' + p), n = card && card.dataset.n; const s = addFighter(p, n);
     const A = s.A; A.R.y = 7; A.play([['airborne', .01, 'lin']], true); A.move({ y: 0, d: .34, e: 'in' }); busy(p, 1);
     shot('low', p, 1300);
@@ -576,6 +579,7 @@ const API = {
   combo(a, n, big, onHit) { return on ? TECH.combo(a, n, big, onHit) : null; }, grab(a, big) { return on ? TECH.grab(a, big) : null; }, cross(a) { return on ? TECH.cross(a) : null; },
   guard(d, broken) { TECH.guard(d, broken); }, ultimate(a) { return on ? TECH.ultimate(a) : null; },
   kind(p) { return styOf(p).k; }, // cómo pelea (f3d/style.js): ki, fist, blade, psy…
+  pre(n, src) { try { if (n && src) loadArt(n, src); } catch (e) { /* nada */ } }, // dibujo que va a salir pronto: recortado y listo antes del combate
   art(n) { return opts.artOf ? loadArt(n, opts.artOf(n)).then(a => (a && !a.bust ? a.c : null)) : null; }, // su dibujo de cuerpo entero ya recortado (para el cut-in)
   shield(p) { TECH.shield(p); }, meteor(p, miss) { TECH.meteor(p, miss); }, stomp(p) { TECH.stomp(p); }, clone(a, d) { TECH.clone(a, d); }, shades(a, n) { TECH.shades(a, n); }, shadeHit(a, d) { TECH.shadeHit(a, d); },
   finisher(t) { shot('hit', t, 900); X.kick(4); },
