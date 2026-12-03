@@ -108,7 +108,10 @@ const SND=(()=>{
      archivo): esquiva, guardia, parada, carga de ki, despertar, explosiones, caída K.O., espadazo, terremoto, latido, la pluma de la Death
      Note, cadenas, el taiko de «¡Leído!», las cartas boca arriba, el corte de la habilidad única, el reloj de la subasta, el martillo de
      subastador (UFC y fútbol), la campana y el público de la UFC, y el silbato, el chut y el gol del fútbol. Volumen medido (RMS de la
-     ventana de 300 ms más fuerte) para que suenen a la par que los puñetazos. Solo las de estilo anime (ANI) se quedan en el anime. */
+     ventana de 300 ms más fuerte) para que suenen a la par que los puñetazos. Solo las de estilo anime (ANI) se quedan en el anime.
+     Las elegidas por el jugador: el golpe de «¡Leído!» (hard_counter: solo el primer golpe, el archivo ya viene cortado; su silencio
+     inicial lo salta CUT), el toque suave al elegir jugada y en los demás botones (select: se pide nada más abrir la página, UI), las rocas
+     del Tengai Shinsei de Madara (cortadas a 2 s y algo más flojas que un puñetazo), Saltar en la subasta y el arranque del 3 contra 3 (start). */
   const SMP={bid:[['bid',.75]],sold:[['BuyingCharacter',1]],curtain:[['FightStartPresentation',1.05]],land:[['SpawnFighterSound',.85]],ult:[['UltimateUse',1.8]],
     beam:[['beamHabilities',.6]],rush:[['jojosStandsHitsRafaga',.65]],crit:[['universfield-power-punch-192118',1]],fin:[['universfield-punch-impact-FINALIZADOR',1]],win:[['victoriaFinal',1]],
     hit:[['universfield-punch-04-383965',1],['universfield-punch-06-635893',.9],['khoamthanh-punch-knuckle-blunt-medium-503895',.9]],
@@ -116,23 +119,26 @@ const SND=(()=>{
     charge:[['freesound-sci-fi-charge-up-37395',.55]],awake:[['freesound-anime-charge-03-96230',1.3]],boom:[['universfield-epic-cinematic-explosion-454857',.75]],
     nuke:[['soundreality-explosion-fx-343683',.73]],ko:[['universfield-heavy-body-fall-352446',.8]],slash:[['daviddumaisaudio-sword-slash-and-swing-185432',.7]],
     quake:[['themediaguy-earthquake-rumble-cracking-379298',1.2]],heart:[['universfield-heartbeat-single-383748',.65]],write:[['dragon-studio-pencil-writing-asmr-401726',.65]],
-    chain:[['freesound-chains-48217',1.05]],sig:[['alexis-gaming-cam-impact-dramatic-boom-346103',.7]],read:[['freesound-taiko-43348',1.2]],reveal:[['freesound-flip-card-91468',2.4]],
+    chain:[['freesound-chains-48217',1.05]],sig:[['alexis-gaming-cam-impact-dramatic-boom-346103',.7]],read:[['hard_counter',.9]],reveal:[['freesound-flip-card-91468',2.4]],
+    select:[['_sound-soft-app-button-tap-sound-',.75]],rock:[['-small-rock-break-',.2]],skip:[['skip_sound',.6]],start:[['fight_start',1.3]],
     tick:[['freesound-clock-tick-tik-tak-76043',1.6]],gavel:[['intrepidmedia-gavel-of-justice-124029',1]],bell:[['opening-bell-421471',1.25]],
     crowd:[['dragon-studio-crowd-cheer-and-applause-406644',.34]],goal:[['dragon-studio-crowd-cheer-406646',.37]],whistle:[['freesound-referee-whistle-6320',.46]],kick:[['freesound-soccer-ball-kick-37625',1.4]]};
-  const CUT={bid:1,hit:1,crit:1,fin:1,rush:1,whiff:1,guard:1,parry:1,awake:1,ko:1,slash:1,heart:1,chain:1,sig:1,read:1,reveal:1,tick:1,gavel:1,bell:1,kick:1}; // suenan desde el golpe (sin el silencio del principio)
-  const DUR={awake:2.2,quake:2.4,write:2.3,chain:1.6,tick:.42,sig:2.6,crowd:3.2,whistle:1.5,charge:1.3,nuke:4,boom:3,gavel:1.6}; // las largas se cortan aquí con un fundido
+  const CUT={bid:1,hit:1,crit:1,fin:1,rush:1,whiff:1,guard:1,parry:1,awake:1,ko:1,slash:1,heart:1,chain:1,sig:1,read:1,reveal:1,tick:1,gavel:1,bell:1,kick:1,select:1,start:1}; // suenan desde el golpe (sin el silencio del principio)
+  const DUR={rock:2,awake:2.2,quake:2.4,write:2.3,chain:1.6,tick:.42,sig:2.6,crowd:3.2,whistle:1.5,charge:1.3,nuke:4,boom:3,gavel:1.6}; // las largas se cortan aquí con un fundido
   const ANI={bid:1,sold:1,curtain:1,land:1,ult:1,beam:1,rush:1,win:1,sig:1,awake:1}; // de estilo anime: en la UFC y el fútbol suena la sintetizada
   const SV={hit:.07,crit:.04,fin:0,rush:.02,beam:.03,land:0,curtain:0,win:0,ult:0, // fx() con muestra · cuánto puede cambiar el tono
-    whiff:.08,guard:.05,parry:.04,charge:0,awake:0,boom:.05,nuke:0,ko:.03,slash:.06,quake:0,heart:0,write:0,chain:.04,sig:0,read:.03,reveal:.06,bell:0,crowd:0,goal:0,whistle:0,kick:.08};
+    whiff:.08,guard:.05,parry:.04,charge:0,awake:0,boom:.05,nuke:0,ko:.03,slash:.06,quake:0,heart:0,write:0,chain:.04,sig:0,read:.03,reveal:.06,bell:0,crowd:0,goal:0,whistle:0,kick:.08,select:.04,rock:.05,start:0};
+  const UI={select:1}; // los botones suenan ya en el menú: esta muestra no espera a que empiece una partida
   const RAW={},BUF={};let want=false;
   const smpUrl=f=>{const n=f+'.mp3';return assetUrl('anime-sounds',n)||'anime-sounds/'+encodeURIComponent(n)};
   const lead=a=>{const d=a.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v}
     for(let i=0;i<d.length;i++)if(Math.abs(d[i])>pk*.2)return Math.max(0,i/a.sampleRate-.012);return 0};
-  const decAll=()=>{if(!ctx||!want)return;for(const k in SMP)SMP[k].forEach(([f,v])=>{const r=RAW[f];if(!r||r.dec)return;r.dec=1;
+  const decAll=()=>{if(!ctx)return;for(const k in SMP)SMP[k].forEach(([f,v])=>{const r=RAW[f];if(!r||r.dec)return;r.dec=1; // solo las ya pedidas
     r.then(b=>b&&new Promise((ok,ko)=>ctx.decodeAudioData(b,ok,ko))).then(a=>{if(a)(BUF[k]=BUF[k]||[]).push({a,v,o:CUT[k]?lead(a):0})}).catch(()=>{})})};
-  const fetchSmp=()=>{if(want||typeof fetch!=='function')return;want=true;
-    const go=()=>{for(const k in SMP)SMP[k].forEach(([f])=>{if(!RAW[f])RAW[f]=fetch(smpUrl(f)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)});decAll()};
+  const get=ks=>{const go=()=>{for(const k of ks)SMP[k].forEach(([f])=>{if(!RAW[f])RAW[f]=fetch(smpUrl(f)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)});decAll()};
     assetsReady.then(go,go)};
+  const fetchSmp=()=>{if(want||typeof fetch!=='function')return;want=true;get(Object.keys(SMP))};
+  if(typeof fetch==='function')setTimeout(()=>get(Object.keys(UI)),0); // al acabar de cargar el script (assetsReady se declara más abajo)
   // suena la muestra k y devuelve true; false si no la hay (o es de estilo anime y la partida no lo es): entonces el que llama hace el sonido sintetizado
   const smp=(k,o={})=>{const L=BUF[k];if(!L||!L.length||ANI[k]&&cat!=='anime')return false;const s=L[L.length>1?Math.floor(Math.random()*L.length):0];
     const src=ctx.createBufferSource(),g=dst(o.pan,o.wet==null?.1:o.wet),t=now(),v=s.v*(o.v==null?1:o.v),d=DUR[k];src.buffer=s.a;src.playbackRate.value=(o.rate||1)*(o.vary?R(1-o.vary,1+o.vary):1);
@@ -148,6 +154,8 @@ const SND=(()=>{
     bid(p,amt){play(()=>{const pn=sideOf(p)?.25:-.25;if(smp('bid',{pan:pn,rate:1+Math.min(amt||0,40)/220,wet:.04}))return; // más agudo cuanto más alta la puja
       const f=(p?1180:980)*(1+Math.min(amt||0,40)/160);nz(0,{f,q:9,d:.07,v:.55,pan:pn});os(0,{ty:'triangle',f:f/2,d:.06,v:.12,pan:pn})})}, // bloque de madera
     sold(){play(()=>{if(smp('sold',{wet:.08})||smp('gavel',{wet:.08}))return;gavel(0,.55);gavel(.15,.55);gavel(.42,.9);metal(.48,1568,1,.05,{wet:.5})})},             // vendido: martillazos
+    tap(){play(()=>{smp('select',{wet:.02,vary:.04})})},                                                                                  // botón cualquiera: toque suave (sin muestra, nada)
+    skip(p){play(()=>{const pn=p==null?0:sideOf(p)?.25:-.25;if(smp('skip',{pan:pn,wet:.04}))return;swish(0,2600,700,.16,.24,pn)})},             // Saltar
     tick(){play(()=>{if(smp('tick',{wet:.02}))return;nz(0,{ty:'highpass',f:3800,d:.012,v:.35});os(0,{f:1900,d:.025,v:.04})})},                                                         // reloj
     fx(k,pan,at){play(()=>{DL=at||0;const p=pan||0;if(k in SV&&smp(k,{pan:p*.8,vary:SV[k]})){if(k==='heart'){DL+=.62;smp(k,{pan:p*.8,v:.75})}return}switch(k){                                      // combate
       case 'fin':thump(0,R(108,118),28,.42,.85,{pan:p,wet:.3});nz(0,{ty:'highpass',f:2400,q:.7,d:.09,v:.36,pan:p});nz(0,{ty:'lowpass',f:2200,f2:120,fd:.5,d:.55,v:.6,pan:p,wet:.4});crash(.02,.14,.9);break; // golpe final
@@ -178,7 +186,8 @@ const SND=(()=>{
       case 'chain':for(let i=0;i<4;i++)metal(i*.065,R(1700,2500),.22,.05,{wet:.25});break;
       case 'nuke':nz(0,{ty:'lowpass',f:3000,f2:60,fd:1.4,d:1.5,v:.85,wet:.6});thump(0,60,22,1.3,.85);crash(.05,.2,1.6);break;
       case 'curtain':swish(0,500,2200,.42,.32,-.7);swish(.05,500,2200,.42,.32,.7);taiko(.55,.85);thump(.55,60,30,.6,.4);crash(.62,.14,1.3);break; // la cortinilla se cierra
-      case 'vs':swish(0,700,2600,.22,.3,-.6);swish(.07,700,2600,.22,.3,.6);taiko(.26,.9);crash(.26,.18,1.1);break;                          // presentación del duelo
+      case 'rock':for(let i=0;i<6;i++)nz(i*.055+R(0,.03),{ty:'lowpass',f:R(900,1700),d:R(.05,.12),v:.22,pan:p});thump(0,80,40,.3,.4,{pan:p});break; // rocas que se rompen
+      case 'start':case 'vs':swish(0,700,2600,.22,.3,-.6);swish(.07,700,2600,.22,.3,.6);taiko(.26,.9);crash(.26,.18,1.1);break;                          // presentación del duelo
       case 'land':thump(0,92,36,.34,.7,{pan:p});nz(0,{ty:'lowpass',f:700,f2:80,d:.45,v:.4,pan:p,wet:.2});nz(.03,{f:2400,q:.7,d:.18,v:.1,pan:p});break; // un luchador cae a la arena
       case 'win':[0,.14,.24].forEach((t,i)=>taiko(t,.45+i*.1));taiko(.38,.95);crash(.38,.22,1.6);brass(.38,[220,277.2,329.6,440],.8,.03);brass(.92,[293.7,370,440,587.3],1.5,.034);break; // victoria
       case 'draw':taiko(0,.7);metal(.05,98,2.2,.09,{wet:.6});brass(.1,[196,233.1,293.7],1.4,.026);break;
@@ -189,6 +198,8 @@ const SND=(()=>{
       case 'goal':nz(0,{f:900,q:.45,a:.35,d:2.2,v:.38,wet:.4});nz(.1,{f:2300,q:.6,a:.4,d:1.8,v:.18,wet:.4});brass(.15,[261.6,329.6,392],1.2,.03);break}})}};
 })();
 function toggleSnd(){SND.toggle();if(SND.on&&SND.vol<.05)SND.setVol(.7);if(window.UI)UI.paintSnd()} // el icono y el deslizador los pinta ui.js
+// toque suave en cualquier botón (menú, ventanas, dock, orden de combate…). Los que ya tienen su sonido no lo repiten: Pujar, Saltar y las jugadas del combate.
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[role="button"]');if(b&&!b.disabled&&!b.matches('.pp-bid,.pp-go,.pp-skip,.cm-b'))SND.tap()},true);
 const tickSnd=()=>{if(left<=3&&left>0)SND.tick()};
 function popBid(e,prev){ // efecto visual de la última puja: número que salta, destello del color de quien puja y "+$N" flotando
   const b=$('bid');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
@@ -324,7 +335,7 @@ function onEv(e){switch(e.t){
     if(!e.closing){const prev=lastBid;render();popBid(e,prev)}
     lastBid=e.amount;break;
   case 'err':err(e.p,t(e.code,e.arg));break;
-  case 'pass':timer();render();hint();break;
+  case 'pass':SND.skip(e.p);timer();render();hint();break; // Saltar (tú o el rival)
   case 'sold':{
     SND.sold();render();gavel(e.p,true);const w=e.p,m=$('m'+w),sd=$('P'+(w+1)).firstElementChild;
     stamp(e.rand?t('stampRand',w+1,dnh(cur),e.broke):t('stampSold',w+1,dnh(cur),e.free?t('free'):t('forPrice',e.price)),'win w'+(w+1),sideOf(w));
@@ -334,8 +345,8 @@ function onEv(e){switch(e.t){
     preArt(cur,false,cat==='anime'); // ya es de un equipo: su dibujo de cuerpo entero, descargado y listo para el combate
     $('info').textContent=e.rand?t('randInfo',w+1,dn(cur),e.broke):e.gift?t('giftInfo',w+1,dn(cur)):e.free?t('infoFree',w+1,dn(cur),skips[w]<=0):e.maxed?t('maxedInfo',w,dn(cur),e.price,P[w].m):t('infoSold',w+1,dn(cur),e.price,P[w].m);
     setTimeout(()=>{m.classList.remove('pop');sd.classList.remove('won')},1600);break}
-  case 'discard':stamp(t('discard'));$('info').textContent='';render();break;
-  case 'noBids':stamp(t('noBidsStamp'));$('info').textContent='';render();break;
+  case 'discard':SND.skip();stamp(t('discard'));$('info').textContent='';render();break; // también vienen de pulsar Saltar
+  case 'noBids':SND.skip();stamp(t('noBidsStamp'));$('info').textContent='';render();break;
   case 'deal':
     stamp(t(e.broke?'brokeStamp':'afkStamp'),'win w0');
     $('info').textContent=t((e.broke?'brokeInfo':'afkInfo')+(cat==='ufc'?'U':''));
@@ -1507,8 +1518,8 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       case 'amaterasu':mark(d,'burn');pop(nm,'',col);flash('#2a0838');sfx('boom');await z(850);break;
       case 'burn':hurt(d);num(d,dmgT(d,h.dmg));sfx('hum');upd();await z(450);break;
       case 'meteor':await sig(a,k);break;
-      case 'rock':if(h.miss){say(L(3));drop(d,'meteor',true);await z(520);dodge(d);num(d,abT('dodgePop'),'txt');sfx('boom');shake();await z(500);break}
-        say(line);drop(d,'meteor');await z(540);dmgOn(d,true);V.boom(d,'#ff7a2e',1.2);shake();imp();sfx('boom');upd();await z(520);break;
+      case 'rock':if(h.miss){say(L(3));drop(d,'meteor',true);await z(520);dodge(d);num(d,abT('dodgePop'),'txt');sfx('boom');sfx('rock',PN(d));shake();await z(500);break}
+        say(line);drop(d,'meteor');await z(540);dmgOn(d,true);V.boom(d,'#ff7a2e',1.2);shake();imp();sfx('boom');sfx('rock',PN(d));upd();await z(520);break; // la roca se rompe al caer
       case 'tsukuyomi':await sig(a,k);stg('tsk');flash('#c4001a');sfx('charge');if(h.dmg){hurt(d);num(d,dmgT(d,h.dmg))}upd();await z(1300);stg('tsk',false);break;
       case 'kamui':lunge(by);await z(170);at(a,.45,'ab-vtx','',1100);sfx('time');pop(nm,'',col);upd();await z(950);break;
       case 'gates':mark(a,'gt');upd();await sig(a,k);break;
@@ -1737,7 +1748,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
   for(;;){
     const e=await SRC.next();if(tk!==bt)throw 0;if(!e)break;
     if(SRC.quiet>0){SRC.quiet--;quiet(e);continue}
-    if(e.t==='start'){await say(t('fightStart'),900);if(e.tac)com(abT('cmLg'))}
+    if(e.t==='start'){sfx('start');await say(t('fightStart'),900);if(e.tac)com(abT('cmLg'))} // empieza el 3 contra 3 (una vez por combate): su sonido
     else if(e.t==='send'){
       const c=sendSet(e),p=e.p;
       if(team[p].length>1&&e.k===team[p].length-1)com(abF(comT('last'),{a:dnh(c),p:t('player',p+1)}));
