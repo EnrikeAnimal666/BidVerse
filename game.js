@@ -111,7 +111,11 @@ const SND=(()=>{
      ventana de 300 ms más fuerte) para que suenen a la par que los puñetazos. Solo las de estilo anime (ANI) se quedan en el anime.
      Las elegidas por el jugador: el golpe de «¡Leído!» (hard_counter: solo el primer golpe, el archivo ya viene cortado; su silencio
      inicial lo salta CUT), el toque suave al elegir jugada y en los demás botones (select: se pide nada más abrir la página, UI), las rocas
-     del Tengai Shinsei de Madara (cortadas a 2 s y algo más flojas que un puñetazo), Saltar en la subasta y el arranque del 3 contra 3 (start). */
+     del Tengai Shinsei de Madara (cortadas a 2 s y algo más flojas que un puñetazo), Saltar en la subasta y el arranque del 3 contra 3 (start),
+     la pancarta de presentación de las habilidades (sig: hability_presentation; el boom de antes era casi todo graves y en los altavoces
+     de un portátil no se oía) y el golpe del que gana un choque de técnicas y le quita vida al otro (clash: hability_hit). Al elegir jugada
+     solo suena el toque suave: las cartas boca arriba ya no tienen sonido propio (el de antes sonaba justo detrás y parecía el del botón).
+     El terremoto (quake) empieza en el segundo 1,3 de su archivo (OFS): antes de eso es un murmullo que tampoco se oía. */
   const SMP={bid:[['bid',.75]],sold:[['BuyingCharacter',1]],curtain:[['FightStartPresentation',1.05]],land:[['SpawnFighterSound',.85]],ult:[['UltimateUse',1.8]],
     beam:[['beamHabilities',.6]],rush:[['jojosStandsHitsRafaga',.65]],crit:[['universfield-power-punch-192118',1]],fin:[['universfield-punch-impact-FINALIZADOR',1]],win:[['victoriaFinal',1]],
     hit:[['universfield-punch-04-383965',1],['universfield-punch-06-635893',.9],['khoamthanh-punch-knuckle-blunt-medium-503895',.9]],
@@ -119,22 +123,23 @@ const SND=(()=>{
     charge:[['freesound-sci-fi-charge-up-37395',.55]],awake:[['freesound-anime-charge-03-96230',1.3]],boom:[['universfield-epic-cinematic-explosion-454857',.75]],
     nuke:[['soundreality-explosion-fx-343683',.73]],ko:[['universfield-heavy-body-fall-352446',.8]],slash:[['daviddumaisaudio-sword-slash-and-swing-185432',.7]],
     quake:[['themediaguy-earthquake-rumble-cracking-379298',1.2]],heart:[['universfield-heartbeat-single-383748',.65]],write:[['dragon-studio-pencil-writing-asmr-401726',.65]],
-    chain:[['freesound-chains-48217',1.05]],sig:[['alexis-gaming-cam-impact-dramatic-boom-346103',.7]],read:[['hard_counter',.9]],reveal:[['freesound-flip-card-91468',2.4]],
+    chain:[['freesound-chains-48217',1.05]],sig:[['hability_presentation',1.3]],read:[['hard_counter',.9]],clash:[['hability_hit',.6]],
     select:[['_sound-soft-app-button-tap-sound-',.75]],rock:[['-small-rock-break-',.2]],skip:[['skip_sound',.6]],start:[['fight_start',1.3]],
     tick:[['freesound-clock-tick-tik-tak-76043',1.6]],gavel:[['intrepidmedia-gavel-of-justice-124029',1]],bell:[['opening-bell-421471',1.25]],
     crowd:[['dragon-studio-crowd-cheer-and-applause-406644',.34]],goal:[['dragon-studio-crowd-cheer-406646',.37]],whistle:[['freesound-referee-whistle-6320',.46]],kick:[['freesound-soccer-ball-kick-37625',1.4]]};
-  const CUT={bid:1,hit:1,crit:1,fin:1,rush:1,whiff:1,guard:1,parry:1,awake:1,ko:1,slash:1,heart:1,chain:1,sig:1,read:1,reveal:1,tick:1,gavel:1,bell:1,kick:1,select:1,start:1}; // suenan desde el golpe (sin el silencio del principio)
-  const DUR={rock:2,awake:2.2,quake:2.4,write:2.3,chain:1.6,tick:.42,sig:2.6,crowd:3.2,whistle:1.5,charge:1.3,nuke:4,boom:3,gavel:1.6}; // las largas se cortan aquí con un fundido
-  const ANI={bid:1,sold:1,curtain:1,land:1,ult:1,beam:1,rush:1,win:1,sig:1,awake:1}; // de estilo anime: en la UFC y el fútbol suena la sintetizada
+  const CUT={bid:1,hit:1,crit:1,fin:1,rush:1,whiff:1,guard:1,parry:1,awake:1,ko:1,slash:1,heart:1,chain:1,sig:1,read:1,clash:1,tick:1,gavel:1,bell:1,kick:1,select:1,start:1}; // suenan desde el golpe (sin el silencio del principio)
+  const DUR={rock:2,awake:2.2,quake:2.4,write:2.3,chain:1.6,tick:.42,crowd:3.2,whistle:1.5,charge:1.3,nuke:4,boom:3,gavel:1.6}; // las largas se cortan aquí con un fundido
+  const ANI={bid:1,sold:1,curtain:1,land:1,ult:1,beam:1,rush:1,win:1,sig:1,awake:1,clash:1}; // de estilo anime: en la UFC y el fútbol suena la sintetizada
+  const OFS={quake:1.3}; // desde qué segundo del archivo suena (la que no empieza por el golpe)
   const SV={hit:.07,crit:.04,fin:0,rush:.02,beam:.03,land:0,curtain:0,win:0,ult:0, // fx() con muestra · cuánto puede cambiar el tono
-    whiff:.08,guard:.05,parry:.04,charge:0,awake:0,boom:.05,nuke:0,ko:.03,slash:.06,quake:0,heart:0,write:0,chain:.04,sig:0,read:.03,reveal:.06,bell:0,crowd:0,goal:0,whistle:0,kick:.08,select:.04,rock:.05,start:0};
+    whiff:.08,guard:.05,parry:.04,charge:0,awake:0,boom:.05,nuke:0,ko:.03,slash:.06,quake:0,heart:0,write:0,chain:.04,sig:0,read:.03,clash:.03,bell:0,crowd:0,goal:0,whistle:0,kick:.08,select:.04,rock:.05,start:0};
   const UI={select:1}; // los botones suenan ya en el menú: esta muestra no espera a que empiece una partida
   const RAW={},BUF={};let want=false;
   const smpUrl=f=>{const n=f+'.mp3';return assetUrl('anime-sounds',n)||'anime-sounds/'+encodeURIComponent(n)};
   const lead=a=>{const d=a.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v}
     for(let i=0;i<d.length;i++)if(Math.abs(d[i])>pk*.2)return Math.max(0,i/a.sampleRate-.012);return 0};
   const decAll=()=>{if(!ctx)return;for(const k in SMP)SMP[k].forEach(([f,v])=>{const r=RAW[f];if(!r||r.dec)return;r.dec=1; // solo las ya pedidas
-    r.then(b=>b&&new Promise((ok,ko)=>ctx.decodeAudioData(b,ok,ko))).then(a=>{if(a)(BUF[k]=BUF[k]||[]).push({a,v,o:CUT[k]?lead(a):0})}).catch(()=>{})})};
+    r.then(b=>b&&new Promise((ok,ko)=>ctx.decodeAudioData(b,ok,ko))).then(a=>{if(a)(BUF[k]=BUF[k]||[]).push({a,v,o:CUT[k]?lead(a):OFS[k]||0})}).catch(()=>{})})};
   const get=ks=>{const go=()=>{for(const k of ks)SMP[k].forEach(([f])=>{if(!RAW[f])RAW[f]=fetch(smpUrl(f)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)});decAll()};
     assetsReady.then(go,go)};
   const fetchSmp=()=>{if(want||typeof fetch!=='function')return;want=true;get(Object.keys(SMP))};
@@ -166,12 +171,11 @@ const SND=(()=>{
       case 'guard':metal(0,R(430,470),.55,.13,{pan:p});nz(0,{ty:'highpass',f:3200,d:.03,v:.3,pan:p});thump(0,180,90,.08,.3,{pan:p});break;      // bloqueo: metal
       case 'parry':metal(0,R(640,690),.7,.15,{pan:p});nz(0,{ty:'highpass',f:3800,d:.025,v:.35,pan:p});swish(.06,1800,600,.16,.22,-p);break; // parada: metal más agudo y el contraataque sale
       case 'select':nz(0,{f:2900,q:7,d:.028,v:.5});nz(.034,{f:4100,q:9,d:.03,v:.35});thump(0,240,140,.05,.12);break;                          // «clac» al elegir jugada
-      case 'reveal':nz(0,{ty:'lowpass',f:2600,f2:300,d:.12,v:.45});thump(0,120,60,.1,.4);break;                                              // las cartas caen boca arriba
       case 'read':taiko(0,.85);nz(0,{f:1700,q:.7,d:.2,v:.3,wet:.3});metal(.02,R(880,940),.9,.06);break;                                       // ¡Leído!
       case 'charge':nz(0,{f:260,f2:2800,fd:.62,q:2.6,a:.3,d:.36,v:.3});[-14,13].forEach(det=>os(0,{ty:'sawtooth',f:98,f2:196,fd:.6,a:.22,d:.42,v:.07,det,lp:300,lp2:2200,lfd:.6}));break;
       case 'beam':nz(0,{f:1300,q:.6,a:.02,d:.5,v:.3,wet:.3});[0,7].forEach(st=>os(0,{ty:'sawtooth',f:82*Math.pow(2,st/12),a:.02,d:.48,v:.08,det:R(-10,10),lp:900,lp2:3600,lfd:.08,wet:.25}));thump(0,70,40,.5,.45);break;
       case 'hum':os(0,{ty:'sawtooth',f:R(66,78),a:.04,d:.3,v:.09,lp:320});nz(0,{ty:'lowpass',f:420,a:.05,d:.3,v:.1});break;
-      case 'boom':nz(0,{ty:'lowpass',f:2400,f2:110,fd:.9,d:.95,v:.72,wet:.45});thump(0,72,26,.75,.75);nz(.02,{ty:'highpass',f:3000,d:.3,v:.16});break;
+      case 'clash':case 'boom':nz(0,{ty:'lowpass',f:2400,f2:110,fd:.9,d:.95,v:.72,wet:.45});thump(0,72,26,.75,.75);nz(.02,{ty:'highpass',f:3000,d:.3,v:.16});break;
       case 'awake':swish(0,240,3200,.55,.3);[523.3,659.3,784,1046.5].forEach((f,i)=>os(.18+i*.03,{ty:'triangle',f,a:.12,d:1,v:.05,wet:.55}));taiko(.5,.7);crash(.5,.16);break;
       case 'ko':thump(0,118,28,.7,.85,{wet:.4});nz(0,{ty:'lowpass',f:3200,f2:90,fd:1,d:1.05,v:.6,wet:.6});[64,154,250].forEach((f,i)=>os(.02,{f,a:.01,d:1.8-i*.4,v:.12/(i+1),wet:.6}));break;
       case 'time':nz(0,{f:4200,f2:260,fd:.9,q:1.2,a:.5,d:.4,v:.26,wet:.5});os(0,{f:1400,f2:90,fd:1,a:.01,d:1,v:.07,wet:.5});nz(.95,{ty:'highpass',f:5000,d:.02,v:.4});break; // el mundo se para… y «tic»
@@ -1398,7 +1402,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
     const wd=[...abT(tie?'draw':'victory').replace(/[¡!]/g,'')].map((ch,i)=>`<span style="--i:${i}">${ch===' '?'&nbsp;':ch}</span>`).join('');
     return `<div class="ab-win ${tie?'tie':'w'+sideOf(w)}" style="--c:${tie?'#3a3843':`var(--p${w+1})`}"><i class="aw-band"></i>${c?artTag(c,w,'aw-art'):''}<div class="aw-t"><small>${abT('fin')}</small><b>${wd}</b><em>${tie?t('tie'):t('winsH',w+1)}</em></div><i class="aw-seal">${tie?'引分':'勝'}</i></div>`};
   const mkk=(a,d)=>{const A=ctr(a,.3),D=ctr(d,.42);tmp(`<i class="ab-mkk" style="left:${Math.min(A.x,D.x)}px;width:${Math.abs(D.x-A.x)}px;top:${(A.y+D.y)/2}px;--o:${sideOf(a)?'right':'left'}"></i>`,1100)}; // Makankosappo: el rayo con su espiral
-  const cutin=async(p,c,m)=>{V.charge(p);const el=tmp(`<div class="ab-cut${sideOf(p)?' r':''}" style="--c:var(--p${p+1});--on:var(--on${p+1})"><span class="ci" style="--h:${c.h}">${spr(c)}</span><span class="ct"><small>${dnh(c)}</small><b>${m}</b></span></div>`,1000);sfx('charge');await z(820);return el};
+  const cutin=async(p,c,m,snd='charge')=>{V.charge(p);const el=tmp(`<div class="ab-cut${sideOf(p)?' r':''}" style="--c:var(--p${p+1});--on:var(--on${p+1})"><span class="ci" style="--h:${c.h}">${spr(c)}</span><span class="ct"><small>${dnh(c)}</small><b>${m}</b></span></div>`,1000);sfx(snd);await z(820);return el};
   // cut-in de firma de las habilidades únicas: retrato enorme, banda del color de la habilidad y su nombre
   const sig=async(a,k,name)=>{const c=cur[a];if(!c)return;sfx('sig');V.charge(a,SIGC[k]);
     tmp(`<div class="ab-sig${sideOf(a)?' r':''}" style="--c:${SIGC[k]||`var(--p${a+1})`};--pc:var(--p${a+1})"><i class="sg-bg"></i><span class="sg-pic" style="--h:${c.h}">${spr(c)}</span><span class="sg-t"><small>★ ${abT('unique')} · ${dnh(c)}</small><b>${name||trT(k,0)}</b></span></div>`,1500);
@@ -1428,7 +1432,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
     const dmgFx=(big=true)=>{hurt(d);burst(d,big,SIGC[h.u]);num(d,dmgT(d,h.dmg),'crit');shake();zoom(d);imp();upd();if(h.u!=='hakai')V.knock(d,lethal?2:1)};
     say(`<b>${dnh(cur[a])}</b>: «${(AB_T[lang]||AB_T.es).ult[h.u]||''}»`);
     if(lethal)await finisher(d);
-    if(h.u==='hakai'){at(d,.45,'ab-orb','',1300);V.hakai(d);sfx('time');await z(750);dmgFx();if(lethal)mark(d,'gone');flash('#a43cff');sfx('boom');await z(900)}
+    if(h.u==='hakai'){at(d,.45,'ab-orb','',1300);V.hakai(d);sfx('time');sfx('charge');await z(750);dmgFx();if(lethal)mark(d,'gone');flash('#a43cff');sfx('boom');await z(900)}
     else if(h.u==='rumbling'){drop(d,'stomp');await z(520);dmgFx();V.boom(d,'#ffb27a',1.2);sfx('quake');await z(520)}
     else if(h.u==='mugetsu'){tmp('<i class="ab-mug"></i>',1300);sfx('beam');await z(520);dmgFx();flash('#000');sfx('boom');await z(1000)}
     else if(h.u==='wood'){drop(d,'palm');await z(480);dmgFx();crack();V.boom(d,SIGC.wood,1.4);sfx('quake');setTimeout(()=>sfx('boom'),160);await z(800)} // el Buda de Mil Brazos aplasta al rival
@@ -1499,24 +1503,24 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       case 'req':shield(a);flash('#ffd23f');pop(nm,'','#ffd23f');sfx('awake');num(a,'0','txt');await z(1100);break;
       case 'serious':await sig(a,k);break;
       case 'gate':await sig(a,k);flash('#fff');hurt(d);if(h.dmg)num(d,dmgT(d,h.dmg));if(h.s){badge(d,'',true);num(d,'✕ '+trT(h.s,0),'txt')}sfx('boom');upd();await z(1000);break;
-      case 'domain':await cutin(a,cur[a],nm);stg('dz'+a);sfx('domain');await z(400);break;
+      case 'domain':await cutin(a,cur[a],nm,'sig');stg('dz'+a);sfx('domain');sfx('awake');await z(400);break; // la pancarta del dominio es la de presentación
       case 'regen':num(a,healT(a,h.heal||0),'heal');sfx('awake');upd();await z(650);break;
-      case 'adapt':shield(a);num(a,pops().adapt+(h.lv>1?' ×'+h.lv:''),'txt');sfx('hum');await z(600);break;
+      case 'adapt':shield(a);num(a,pops().adapt+(h.lv>1?' ×'+h.lv:''),'txt');sfx('guard');await z(600);break;
       case 'gen':flash('#c4001a');stg('gen');pop(nm,'','#ff3b3b');sfx('charge');await z(1000);stg('gen',false);break;
       case 'stun':num(a,$('abf'+a).classList.contains('frz')?pops().frozen:pops().stun,'txt');sfx('whiff');await z(650);mark(a,'frz',false);break;
       case 'rage':mark(a,'rg');pop(nm,'','#ff3b3b');sfx('awake');shake();await z(900);break;
-      case 'sun':await sig(a,k);flash('#ffd23f');break;
+      case 'sun':await sig(a,k);flash('#ffd23f');sfx('awake');break;
       case 'touch':await sig(a,k);stg('god');sfx('awake');await z(1100);stg('god',false);break;
       // ---- únicas ----
-      case 'ego':mark(a,'ego');$('abf'+a).style.setProperty('--lv',h.lv||1);if((h.lv||1)===1)await sig(a,k);else{num(a,'EGO ×'+h.lv,'txt');sfx('hum');await z(450)}break;
+      case 'ego':mark(a,'ego');$('abf'+a).style.setProperty('--lv',h.lv||1);if((h.lv||1)===1){await sig(a,k);sfx('awake')}else{num(a,'EGO ×'+h.lv,'txt');sfx('charge');await z(450)}break;
       case 'hakai':await sig(a,k);break;
       case 'erase':if(h.no){say(L(3));pop('…','',col);sfx('whiff');await z(1000);break}
         say(line);await sig(a,k);flash('#fff');mark(d,'gone');num(d,abT('erased'),'txt');sfx('boom');upd();await z(1200);break;
       case 'rewind':tmp('<i class="ab-rew"></i>',1400);stg('rwd');sfx('time');num(a,'↺','txt');await z(1200);stg('rwd',false);break;
       case 'copy':pop(nm,'',col);sfx('charge');await z(700);break;
-      case 'clones':await sig(a,k);mark(a,'cln');break;
+      case 'clones':await sig(a,k);mark(a,'cln');sfx('whiff',-.3);sfx('whiff',.3,.12);break; // ¡pof, pof!: salen los clones
       case 'amaterasu':mark(d,'burn');pop(nm,'',col);flash('#2a0838');sfx('boom');await z(850);break;
-      case 'burn':hurt(d);num(d,dmgT(d,h.dmg));sfx('hum');upd();await z(450);break;
+      case 'burn':hurt(d);num(d,dmgT(d,h.dmg));sfx('whiff',PN(d));upd();await z(450);break;
       case 'meteor':await sig(a,k);break;
       case 'rock':if(h.miss){say(L(3));drop(d,'meteor',true);await z(520);dodge(d);num(d,abT('dodgePop'),'txt');sfx('boom');sfx('rock',PN(d));shake();await z(500);break}
         say(line);drop(d,'meteor');await z(540);dmgOn(d,true);V.boom(d,'#ff7a2e',1.2);shake();imp();sfx('boom');sfx('rock',PN(d));upd();await z(520);break; // la roca se rompe al caer
@@ -1525,12 +1529,12 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       case 'gates':mark(a,'gt');upd();await sig(a,k);break;
       case 'gear5':await sig(a,k);mark(a,'g5');if(h.heal)num(a,healT(a,h.heal),'heal');sfx('awake');upd();await z(500);break;
       case 'quake':crack();shake();setTimeout(shake,260);sfx('quake');num(d,pops().stun,'txt');await z(900);break;
-      case 'haki':say(line);at(a,.5,'ab-ring','',1100);stg('hki');shake();sfx('haki');await z(750);
+      case 'haki':say(line);at(a,.5,'ab-ring','',1100);stg('hki');shake();sfx('haki');sfx('boom');await z(750);
         if(h.ko){say(L(3));hurt(d);num(d,dmgT(d,h.dmg),'crit');imp();upd()}else num(d,pops().stun,'txt');await z(850);stg('hki',false);break;
       case 'mugetsu':stg('mug');await sig(a,k);break;
-      case 'kyoka':await sig(a,k);break;
+      case 'kyoka':await sig(a,k);sfx('slash');break; // desenvaina Kyōka Suigetsu
       case 'mirage':lunge(by);await z(170);mark(a,'mir');num(a,abT('illusion'),'txt');sfx('whiff');await z(650);mark(a,'mir',false);break;
-      case 'shrine':await sig(a,k);stg('shr');stg('dz'+a);sfx('domain');await z(300);break;
+      case 'shrine':await sig(a,k);stg('shr');stg('dz'+a);sfx('domain');sfx('slash');await z(300);break;
       case 'slash':slashes(d,col);V.slash(d,'#ff1f3d');hurt(d);num(d,dmgT(d,h.dmg));sfx('slash');upd();await z(500);break;
       case 'jackpot':slot();sfx('slot');await z(1350);mark(a,'jp');num(a,healT(a,h.heal||0),'heal');flash('#ffd23f');sfx('awake');upd();await z(500);break;
       case 'jpheal':lunge(by);await z(170);hurt(a);num(a,pops().regen,'heal');sfx('hit');await z(450);break;
@@ -1542,16 +1546,16 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       case 'steal':book(d,a);sfx('charge');await z(700);badge(a,h.s);badge(d,'',true);pop(trT(h.s,0),'',col);sfx('awake');await z(800);break;
       case 'anti':slashes(d,'#0b0b0b',3);mark(a,'anti');badge(d,'',true);sfx('slash');pop(nm,'',col);await z(950);break;
       case 'chain':if(h.ko){say(line);chain(a,d);sfx('chain');await z(750);hurt(d);imp();shake();num(d,dmgT(d,h.dmg),'crit');upd();await z(950)}
-        else{say(L(3));await sig(a,k,'Emperor Time');mark(a,'emp')}break;
-      case 'hinokami':await sig(a,k);mark(a,'hk');break;
+        else{say(L(3));await sig(a,k,'Emperor Time');mark(a,'emp');sfx('chain')}break;
+      case 'hinokami':await sig(a,k);mark(a,'hk');sfx('awake');break;
       case 'zawarudo':await sig(a,k);stg('tstop');sfx('time');await z(450);break;
-      case 'roller':pop('ROAD ROLLER','',col);await z(450);break;
-      case 'heaven':await sig(a,k);stg('mih');break;
+      case 'roller':pop('ROAD ROLLER','',col);sfx('whiff');await z(450);break; // cae del cielo
+      case 'heaven':await sig(a,k);stg('mih');sfx('time');sfx('whiff');break;
       case 'mih':stg('mih');at(a,.5,'ab-ring','',900);pop(nm,'',SIGC.heaven);sfx('time');await z(650);break; // táctico: el tiempo se acelera y Pucci golpea otra vez
       case 'counter':shield(a);sfx('charge');pop(nm,'',col);await z(750);break;
-      case 'arise':await sig(a,k);shades(a,h.n||2);sfx('hum');await z(700);break;
+      case 'arise':await sig(a,k);shades(a,h.n||2);sfx('charge');await z(700);break;
       case 'shadow':shadeHit(a,d);await z(260);dmgOn(d,false);sfx('hit');upd();await z(380);break;
-      case 'geass':await sig(a,k);mark(d,'gs');break;
+      case 'geass':await sig(a,k);mark(d,'gs');sfx('charge');break;
       case 'self':mark(a,'gs',false);hurt(a);burst(a,false,'#ff2a55');num(a,dmgT(a,h.dmg));sfx('hit');upd();await z(700);break;
       case 'eclipse':stg('ecl');await sig(a,k);flash('#ff1f1f');if(h.heal>0)num(a,healT(a,h.heal),'heal');sfx('awake');
         if(h.dmg>0){await z(350);V.charge(a,'#ff1f1f');slashes(d,'#ff1f1f',5);hurt(d,true);num(d,dmgT(d,h.dmg),'crit');shake();sfx('slash')}upd();await z(700);break; // los apóstoles caen sobre el rival
@@ -1563,29 +1567,29 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       case 'light':beam(a,false,'#fff1b8');await z(200);dmgOn(d,false);V.boom(d,'#fff1b8',.9);sfx('hit');upd();await z(380);break;
       case 'forms':say(L(h.lv>1?3:2));await sig(a,k,trT(k,h.lv>1?5:4));mark(a,'fzg',h.lv<2);mark(a,'fzb',h.lv>1);flash(h.lv>1?'#1b0f2a':'#ffd23f');
         if(h.heal>0)num(a,healT(a,h.heal),'heal');sfx('awake');upd();await z(450);break;
-      case 'sixpaths':lunge(by,1);await z(170);at(a,.45,'ab-gdo',Array.from({length:9},(_,i)=>`<i style="--a:${i*40}deg"></i>`).join(''),1300);sfx('hum');pop(nm,'',col);if(h.heal>0)num(a,healT(a,h.heal),'heal');upd();await z(1000);break;
+      case 'sixpaths':lunge(by,1);await z(170);at(a,.45,'ab-gdo',Array.from({length:9},(_,i)=>`<i style="--a:${i*40}deg"></i>`).join(''),1300);sfx('guard');pop(nm,'',col);if(h.heal>0)num(a,healT(a,h.heal),'heal');upd();await z(1000);break;
       case 'phase':lunge(by);await z(170);mark(a,'mir');at(a,.42,'ab-vtx','',900);num(a,'Kamui','txt');sfx('whiff');await z(600);mark(a,'mir',false);break;
       case 'calamity':stg('dark');await sig(a,k,trT('cal'+(h.c||0),0));stg('dark',false);break;
       case 'cal0':drop(d,'stomp');await z(480);dmgOn(d,true);V.boom(d,col,1.2);shake();imp();sfx('boom');upd();await z(520);break;
-      case 'cal1':at(d,.45,'ab-orb','',1100);sfx('hum');await z(500);dmgOn(d,false);if(h.heal>0)num(a,healT(a,h.heal),'heal');upd();await z(500);break;
+      case 'cal1':at(d,.45,'ab-orb','',1100);sfx('charge');await z(500);dmgOn(d,false);if(h.heal>0)num(a,healT(a,h.heal),'heal');upd();await z(500);break;
       case 'cal2':flash('#ff9ec4');stg('gen');num(d,pops().stun,'txt');sfx('charge');await z(1000);stg('gen',false);break;
       case 'cal3':at(d,.45,'ab-vtx','',1000);sfx('time');await z(400);dmgOn(d,false);upd();await z(500);break;
-      case 'cal4':mark(d,'sick');flash('#3dff6a');sfx('hum');await z(800);break;
-      case 'sick':hurt(d);num(d,dmgT(d,h.dmg));sfx('hum');upd();await z(450);break;
-      case 'gravity':await sig(a,k);stg('hki');shake();crack();hurt(d,true);if(h.dmg)num(d,dmgT(d,h.dmg),'crit');num(d,'−'+(h.g||70),'txt');sfx('quake');upd();await z(900);stg('hki',false);break;
-      case 'command':at(d,.45,'ab-ring','',1100);flash('#d4142e');pop(nm,'',col);num(d,pops().stun,'txt');sfx('haki');await z(950);break;
+      case 'cal4':mark(d,'sick');flash('#3dff6a');sfx('heart');await z(800);break;
+      case 'sick':hurt(d);num(d,dmgT(d,h.dmg));sfx('whiff',PN(d));upd();await z(450);break;
+      case 'gravity':await sig(a,k);stg('hki');shake();crack();hurt(d,true);if(h.dmg)num(d,dmgT(d,h.dmg),'crit');num(d,'−'+(h.g||70),'txt');sfx('quake');sfx('rock',PN(d));sfx('crit',PN(d));upd();await z(900);stg('hki',false);break; // Lucifero: la gravedad lo aplasta contra el suelo, que se agrieta
+      case 'command':at(d,.45,'ab-ring','',1100);flash('#d4142e');pop(nm,'',col);num(d,pops().stun,'txt');sfx('haki');sfx('chain');await z(950);break; // el mandamiento lo ata
       case 'wood':await sig(a,k);break;
       // ---- únicas del top 30 (Broly, Kaguya, Cell, Piccolo, Nanika) ----
-      case 'legend':await sig(a,k);mark(a,'lgd');sfx('hum');break; // su aura crece sola con cada turno (h.lg)
+      case 'legend':await sig(a,k);mark(a,'lgd');sfx('awake');break; // su aura crece sola con cada turno (h.lg)
       case 'wrath':mark(a,'lgd');mark(a,'lgw');await sig(a,'legend',trT('wrath',0));flash(SIGC.legend);shake();setTimeout(shake,240);crack();V.charge(a,SIGC.legend); // la Ira y el Rugido Gigante
-        at(a,.5,'ab-ring lg','',1100);sfx('haki');if(h.heal>0)num(a,healT(a,h.heal),'heal');num(d,pops().stun,'txt');upd();await z(900);break;
+        at(a,.5,'ab-ring lg','',1100);sfx('haki');sfx('boom');if(h.heal>0)num(a,healT(a,h.heal),'heal');num(d,pops().stun,'txt');upd();await z(900);break;
       case 'dim':{const w=h.w||0,[cl,cc]=DIM_C[w]||DIM_C[0]; // Amenominaka: el escenario se convierte en otra dimensión y se queda así
         if((h.n||1)===1){say(line);await sig(a,k)}else{say(L(3));pop(nm,'',col);sfx('charge');await z(500)}
         at(a,.45,'ab-vtx','',900);sfx('time');flash(cc);DIM_C.forEach(x=>stg(x[0],false));stg(cl);await z(450);
         say(abF(trT('dim'+w,2),{a:An,d:Dn}));pop(trT('dim'+w,0),'',cc);
         if(w===1){mark(d,'frz');num(d,pops().frozen,'txt');sfx('whiff')}
         else if(w===2){mark(d,'snk');num(d,'−40','txt');sfx('quake');shake()}
-        else{hurt(d,!w);burst(d,!w,cc);if(h.dmg)num(d,dmgT(d,h.dmg),w?'':'crit');if(!w){V.boom(d,cc,1);shake()}sfx(w?'hum':'boom')}
+        else{hurt(d,!w);burst(d,!w,cc);if(h.dmg)num(d,dmgT(d,h.dmg),w?'':'crit');if(!w){V.boom(d,cc,1);shake()}sfx(w?'whiff':'boom',PN(d))}
         upd();await z(850);break}
       case 'perfect':{lunge(by);await z(170);hurt(a,true);burst(a,true,elC(by)); // el golpe que lo iba a tumbar… y Cell se hincha
         mark(a,'swell');V.charge(a,'#ff3b3b');sfx('charge');await z(1050);
@@ -1617,7 +1621,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
   const DIG={Digit1:'S',Digit2:'G',Digit3:'T',Digit4:'U',Digit5:'A',Numpad1:'S',Numpad2:'G',Numpad3:'T',Numpad4:'U',Numpad5:'A'};
   const akN=k=>k==='legend'?'wrath':k,akC=k=>SIGC[k==='wrath'?'legend':k]||'#ffd23f'; // el ★ de Broly es su Ira
   const LEG=['S','T','G','S'].map(k=>`<i class="k${k}">${ICO[k]}</i>`).join('<b>›</b>'); // Golpe › Técnica › Guardia › Golpe
-  const CB=$('abcmd');let cs=null; // cs = la elección en curso: { x, can, pick, auto, left, go, iv, res }
+  const CB=$('abcmd');let cs=null,tapT=0; // cs = la elección en curso: { x, can, pick, auto, left, go, iv, res } · tapT = cuándo se pulsó la última jugada (si las cartas salen justo detrás, no suenan otra vez)
   const cmRival=p=>{const c=cs.can[p]||{},pk=cs.pick[p];
     return `<div class="cm-rv a${sideOf(p)}${c.s?' st':pk!=null?' ok':''}" style="--c:var(--p${p+1})"><i class="cm-dot">${c.s?ICO.N:pk!=null?ICO.ok:''}</i><span><small>${abT('cmRv')}</small><b>${cur[p]?dnh(cur[p]):''}</b></span><em>${c.s?abT('cmN'):pk!=null?abT('cmRivalOk'):LB?abT('cmCpu'):abT('cmRival')}</em></div>`};
   const cmSide=p=>{const s=cs,c=s.can[p]||{},pk=s.pick[p];
@@ -1637,7 +1641,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
   const cmDone=()=>{const s=cs;if(!s||!s.res||s.pick[0]==null||s.pick[1]==null)return;const r=s.res;s.res=null;cmClose();r(s.pick.slice())}; // local: ya han elegido los dos
   const cmPick=(p,k)=>{const s=cs;if(!s||!HUM[p]||s.pick[p]!=null)return false;const c=s.can[p]||{};
     if(c.s||!(k==='S'||k==='G'||k==='T'&&c.t||k==='U'&&c.u||k==='A'&&c.a))return false;
-    s.pick[p]=k;sfx('select');if(on)net.send({t:'act',x:s.x,k});cmPaint();cmDone();return true};
+    s.pick[p]=k;SND.tap();tapT=Date.now();if(on)net.send({t:'act',x:s.x,k});cmPaint();cmDone();return true};
   const cmAuto=p=>{AUTO[p]=!AUTO[p];const s=cs;if(s&&AUTO[p]&&s.pick[p]==null&&!(s.can[p]||{}).s){s.auto[p]=1;s.pick[p]=LB?BidEngine.bAuto(LB,p,2):'auto';if(on)net.send({t:'act',x:s.x,k:'auto'})}cmPaint();cmDone()};
   const cmSync=()=>{const s=cs;if(!s||!on)return;if(on.goX===s.x&&s.goT!==on.goT){s.goT=on.goT;s.go=true;s.left=on.goMs}if(on.actX===s.x)on.acted.forEach((v,p)=>{if(v&&s.pick[p]==null)s.pick[p]='?'});cmPaint()}; // online: lo que dice el servidor
   if(on)on.ping=cmSync;
@@ -1660,7 +1664,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
   const reveal=async e=>{
     const c=e.c||[],r=e.r==null?-1:e.r,ak=e.ak||['',''];
     const card=p=>{const k=c[p]||'S',a=ak[p];return `<div class="rv-c a${sideOf(p)} k${a?'A':k}${r===p?' win':''}${a?' sg':''}" style="--c:var(--p${p+1});--on:var(--on${p+1})${a?';--sc:'+akC(a):''}"><i>${a?ICO.A:ICO[k]||ICO.S}</i><b>${a?trT(a,0):abT('cm'+k)}</b>${r===p?`<em>${abT('hardRead')}</em>`:''}</div>`};
-    tmp(`<div class="ab-rv">${card(flipV()?1:0)}<b class="rv-x">${t('vs')}</b>${card(flipV()?0:1)}</div>`,1500);sfx('reveal');
+    tmp(`<div class="ab-rv">${card(flipV()?1:0)}<b class="rv-x">${t('vs')}</b>${card(flipV()?0:1)}</div>`,1500);if(Date.now()-tapT>700)SND.tap(); // el mismo toque suave que el botón (y nada si acabas de pulsar)
     if(r>=0){say(abF(abT('readL'),{a:dnh(cur[r]),d:dnh(cur[1-r])}));sfx('read',0,.28)}
     await z(r>=0?1100:850)};
   const playHits=async hs=>{ // los golpes de un duelo o de un intercambio, cada uno con su animación
@@ -1718,7 +1722,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
           for(const x of (h.fr||[.45,.55,l?1:0])){cl.style.setProperty('--x',LP?1-x:x);tugX(x);V.clashX(x);if(x===0||x===1)break;sfx('hum');await z(330)}
           tug.classList.add('w'+sideOf(w));
           if(lethal)await finisher(l);
-          await z(260);cl.remove();tug.classList.add('end');V.clashEnd(l);V.knock(l,lethal?2:1);hurt(l,true);burst(l,true,elC(w));shake();zoom(l);imp();if(!D3)flash(elC(w));if(h.dmg>0)num(l,dmgT(l,dm(l)),'crit');sfx('boom');upd();
+          await z(260);cl.remove();tug.classList.add('end');V.clashEnd(l);V.knock(l,lethal?2:1);hurt(l,true);burst(l,true,elC(w));shake();zoom(l);imp();if(!D3)flash(elC(w));if(h.dmg>0){num(l,dmgT(l,dm(l)),'crit');sfx('clash',PN(l));if(lethal)sfx('boom')}else sfx('boom');upd(); // el ganador le quita vida: hability_hit (y si lo tumba, también el finalizador)
           await say(abF(abT('clashWin'),{w:dnh(cur[w])}),lethal?1100:900);if(ulc)stg('ult',false);
         }else if(h.k==='awake'){
           say(abF(abT('awake'),{a:An}));mark(a,'aw');flash(`var(--p${a+1})`);pop(abT('awakePop'),'',`var(--p${a+1})`);sfx('awake'); // VFX detecta la clase 'aw' y hace estallar el aura
