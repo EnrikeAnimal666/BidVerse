@@ -20,6 +20,10 @@ body.ingame .ui-bg{display:none}
 @keyframes uiDrift{50%{transform:translate(6vmax,4vmax) scale(1.08)}100%{transform:translate(-5vmax,7vmax) scale(.95)}}
 .ui-bg::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.11) 1px,transparent 1.4px);background-size:24px 24px;
   -webkit-mask-image:radial-gradient(ellipse 75% 60% at 50% 0%,#000 25%,transparent 75%);mask-image:radial-gradient(ellipse 75% 60% at 50% 0%,#000 25%,transparent 75%)}
+/* con JavaScript, la trama de imprenta viva (ui.js) sustituye a las auroras y a la rejilla fija; encima, solo un viñeteado que oscurece los bordes */
+.ui-bg.ink i{display:none}
+.ui-ink{position:absolute;inset:0;display:block;width:100%;height:100%}
+.ui-bg.ink::after{background:radial-gradient(ellipse 85% 75% at 50% 40%,transparent 55%,rgba(7,7,10,.72));-webkit-mask-image:none;mask-image:none}
 body:not(.ingame){background:#07070a}
 body:not(.ingame) .tick{display:none}
 
@@ -572,3 +576,42 @@ body.me2{--s0:var(--p2);--s1:var(--p1)}
 .wipe.in .wp-f{animation:wpf .5s calc(.3s + var(--i)*.08s) cubic-bezier(.2,1,.3,1) forwards}.wipe.out .wp-f{opacity:1}
 @keyframes wpf{from{opacity:0;transform:translateY(16%) scale(.95)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.wipe .wp-f,.wipe .wp-lead,.wipe .wp-rest{animation-duration:.01s!important;animation-delay:0s!important}}
+
+/* =====================================================================================================
+   SUBASTA A PANTALLA COMPLETA (ordenador y portátil; game.js pone body.auc mientras se ve el tablero)
+   Como en el dibujo: el logo en la esquina de arriba a la izquierda; debajo, tu panel hasta abajo del todo (tu equipo crece para
+   llenarlo, con las cartas como mucho 2,1 veces más altas que anchas); en el centro, el lote de arriba abajo y más ancho; y la ficha
+   del rival a la derecha, centrada en vertical bajo el dock. Todo cabe en la ventana: en un portátil de 1366×657 la foto del lote pasa
+   de ~330 a ~400 px. Si no cabe (fútbol con 11 cartas en una pantalla muy baja) el tablero crece y se baja como antes.
+   Por debajo de 861 px de ancho sigue el diseño de móvil y tableta de arriba (rival en una franja, lote y tú con la barra fija).
+   ===================================================================================================== */
+@media(min-width:861px){
+  body.ingame.auc{--gx:clamp(14px,1.8vw,32px);--lgH:clamp(38px,6.4vh,60px)}
+  body.ingame.auc .wrap{max-width:1720px;padding:12px var(--gx)}
+  body.ingame.auc:not(.inlobby) .brand{position:absolute;top:12px;left:var(--gx);z-index:3;margin:0}
+  body.ingame.auc:not(.inlobby) .logoimg{height:var(--lgH)}
+  body.ingame.auc:not(.fs3d) .gbar.dock{top:12px;right:var(--gx)}
+  body.ingame.auc #game .board{grid-template-rows:1fr;align-items:stretch;gap:clamp(14px,1.7vw,28px);
+    min-height:min(calc(100vh - 24px),960px);min-height:min(calc(100dvh - 24px),960px)}
+  /* columnas: la tuya ancha, el lote más ancho que antes (hasta 640 px) y la del rival estrecha; en local, las dos iguales */
+  body.ingame.auc #game .board:has(#P1>.pp.me),body.ingame.auc #game .board:has(#P2>.pp.me){grid-template-columns:minmax(0,1.25fr) minmax(320px,min(640px,38vw)) minmax(0,.8fr)}
+  body.ingame.auc #game .board:not(:has(.pp.me)){grid-template-columns:minmax(0,1fr) minmax(320px,min(600px,36vw)) minmax(0,1fr)}
+  body.ingame.auc #game #P1,body.ingame.auc #game #P2{display:flex;flex-direction:column;min-width:0;min-height:0}
+  body.ingame.auc:not(.me2) #game #P1,body.ingame.auc.me2 #game #P2{padding-top:calc(var(--lgH) + 14px)} /* izquierda: debajo del logo */
+  body.ingame.auc:not(.me2) #game #P2,body.ingame.auc.me2 #game #P1{padding:62px 0 clamp(0px,5vh,56px)} /* derecha: debajo del dock */
+  body.ingame.auc #game .pp:not(.rv){flex:1 1 auto}
+  body.ingame.auc #game .pp.rv{margin:auto 0}
+  /* tu equipo llena lo que queda del panel: cada carta es una columna con la foto que crece y debajo el nombre y lo pagado */
+  body.ingame.auc #game .pp:not(.rv) .pp-team{flex:1 1 auto;grid-auto-rows:1fr}
+  body.ingame.auc #game .pp:not(.rv) .pp-s{display:flex;flex-direction:column;gap:4px;min-height:0;container-type:inline-size}
+  body.ingame.auc #game .pp:not(.rv) .pp-sa{flex:1 1 auto;aspect-ratio:auto;min-height:76px;max-height:calc(100cqi * 2.1)}
+  body.ingame.auc #game.ufc .pp:not(.rv) .pp-sa,body.ingame.auc #game.fut .pp:not(.rv) .pp-sa{min-height:50px}
+  body.ingame.auc #game .pp:not(.rv) .pp-n{font-size:clamp(2rem,3.4vw,3.2rem)}
+  /* el lote: la foto se estira hasta abajo; nombre, puja y reloj debajo */
+  body.ingame.auc #game .board>.mid{display:flex;flex-direction:column;min-width:0;min-height:0}
+  body.ingame.auc #game .lot{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+  body.ingame.auc #game .lot>.pic{flex:1 1 0;height:auto;min-height:clamp(220px,34vh,360px)}
+  body.ingame.auc #game .lot>.pic img.fg{position:absolute;inset:0;width:100%;height:100%}
+  body.ingame.auc #game .board>.mid>.clock,body.ingame.auc #game .board>.mid>.info{flex:none}
+  body.ingame.auc #game .board>.mid>.info{min-height:2.6em}
+}
