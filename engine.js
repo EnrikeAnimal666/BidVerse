@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '2026-12-03a';
+  const VERSION = '2026-12-03b';
   const CFG = { anime: { start: 20 }, ufc: { start: 40 }, futbol: { start: 100 } }, MAXC = 3, SECS = 10;
   // Fútbol: se subasta por posiciones (porteros, defensas, medios, delanteros), igual que la UFC por categorías.
   // Antes de pujar cada jugador elige su formación (FORMS) y eso fija cuántos necesita de cada posición: con un 5-3-2 puja por 5 defensas,
@@ -413,17 +413,28 @@
      misma fórmula: el poder sigue mandando, pero leer bien al rival le da la vuelta a un duelo igualado.
      Ajustes solo del táctico (calibrados con miles de duelos CPU contra CPU para que cada habilidad gane más o menos lo mismo que en el automático,
      de media +1 punto y nunca más de ±9 contra un rival de su mismo poder sin habilidad):
-       · XM daño de cada intercambio (~5 intercambios por duelo igualado) · PG cuánto pesa la diferencia de poder: +100 → 60 %, +150 → 69 %,
-         +250 → 86 %, +300 → 91 % (casi igual que el automático, donde además el más rápido tenía más turnos)
+       · XM daño de cada intercambio (~5 intercambios por duelo igualado) · PG cuánto pesa la diferencia de poder (con techo suave, ver exT): +100 → 60 %, +200 → 72 %,
+         +300 → 88 %, +500 → 95 %, +900 → 98,5 % (el débil ya no cae de un golpe ni deja de hacer daño)
        · Hakai listo con el rival por debajo del 20 % · Jackpot 8 % por intercambio · Full Counter hasta 20 % · Made in Heaven: Pucci golpea
          otra vez cada 3 intercambios · el tiempo detenido pega ×0,8 · Ultra Instinto, el instinto de ángel e Intocable esquivan más, y Goku
          y el Gran Sacerdote contraatacan a plena potencia cuando paran un golpe
      duel() (el combate automático de siempre) no cambia: lo usa resolveAnime y lo comprueban las pruebas. */
   const XA = { XM: 1.15, PG: 1.4, HAK: .2, JP: .08, FC: .2, UI: .28, ULTRA: .42, SUPM: .45, MIH: 3, TSX: .8, CAP: 24, CHG: .25, PRC: .2, PRX: 2, PRE: .1, ITX: 1.6, GBX: 1.3,
     UGX: .5, UQ: .2, UCX: 1.25, TX1: .7, TX2: .55, DG: .1, CTX: 1.5, MS: 12000, // MS: tiempo para elegir (ms)
-    OPX: 1.8, GRV: 140 }; // ataques de apertura (★ desde el 2.º intercambio): disparar uno gasta el intercambio, así que pegan más que cuando saltaban
+    OPX: 1.8, GRV: 140, SL: .28, SE: 420, SK: 6000, HC: .45, HCU: .6, UD0: 150, UDK: 500, UDX: .5 }; // ataques de apertura (★ desde el 2.º intercambio): disparar uno gasta el intercambio, así que pegan más que cuando saltaban
                           // solos (OPX: peticiones de Nanika, calamidades; GRV: −140 de la gravedad de Lucifero, que además quita un 8 % × OPX).
                           // Calibrado CPU contra CPU contra un clon sin habilidad: Lucifero 61 %, Nanika 61 %, Shanks 57 %, Don Freecss 57 %
+  /* El débil siempre puede hacer algo (solo en el táctico). Con la curva de siempre, a partir de ~300 de diferencia el fuerte tumbaba al débil
+     de un golpe y el débil no le hacía ni un rasguño (0 % de victorias, ~1,4 intercambios por duelo). Ahora la ventaja de daño crece igual
+     que antes hasta ~250 y después se va aplanando (SL: techo suave del exponente) y sigue subiendo despacio (SK) a partir de SE: la
+     diferencia de poder sigue mandando, pero un 300 contra un 900 aguanta unos cuantos intercambios, le hace daño de verdad y, leyendo
+     muy bien al rival, alguna vez da la sorpresa. HC / HCU: lo máximo que quita un golpe / un definitivo o choque (nadie cae de un golpe
+     con la vida llena). Calibrado CPU contra CPU, rival sin habilidad (victorias del débil · daño que hace al fuerte):
+       +100 → 40 % · 80 %   +200 → 28 % · 70 %   +300 → 12 % · 55 %   +400 → 7 % · 49 %   +500 → 5 % · 45 %   +700 → 2,4 % · 40 %   +900 → 1,5 % · 36 %
+     (antes: +300 → 3,6 % · 18 %, y de +400 en adelante 0 % · 0 %). Y el premio a la buena lectura: cuando el más débil gana el piedra,
+     papel o tijera (para y contraataca, interrumpe la técnica o rompe la guardia), ese golpe pega más cuanto mayor es la diferencia:
+     +1 % por cada 5 puntos a partir de UD0 (150), hasta +50 % (UDX). Con poca diferencia (≤150) no cambia nada. */
+  const exT = e => XA.SL * Math.tanh(ex(e) / XA.SL) + Math.sign(e) * Math.max(0, Math.abs(e) - XA.SE) / XA.SK;
   // Habilidades ★ que el jugador dispara él mismo en el combate táctico: rasgo → marca de "ya usada"
   const XACT = { gen: 'gen', tsukuyomi: 'tk', legend: 'lgw', makanko: 'mk', hakai: 'hk', gates: 'gt', mugetsu: 'mg', wood: 'wd', rumbling: 'rb', gear5: 'g5', adult: 'gon',
     serious: 'ser', time: 'ts', zawarudo: 'ts', domain: 'dom', shrine: 'dom' };
@@ -442,6 +453,7 @@
     const X = [{}, {}], used = [{}, {}], dom = [0, 0], stun = [0, 0], acts = [0, 0], taken = [0, 0], inf = [0, 0];
     let tac = false, xm = 1, xg = 1; // combate táctico: daño extra de los intercambios y cuánto pesa la diferencia de poder (en el automático, 1 y 1)
     const S = (i, k) => base[i][k] + bo[i];
+    const pm = d => tac ? Math.pow(10, exT(xg * d)) : mul(d); // cuánto multiplica la diferencia de poder (táctico: con techo suave, ver exT)
     const rec = o => { hits.push(Object.assign(o, { hp: hp.map(x => +x.toFixed(4)), en: en.map(x => +x.toFixed(3)) }, dom[0] || dom[1] ? { dz: [...dom] } : null,
       X[0].lg || X[1].lg ? { lg: [X[0].lg || 0, X[1].lg || 0] } : null)); return o; }; // lg: lo que ha crecido Broly (para su aura)
     const pA = () => {
@@ -514,8 +526,8 @@
       if (bf) { X[a].bf = (X[a].bf || 0) + 1; en[a] = Math.min(1, en[a] + .25); }
       const pw = P != null ? P : sp ? S(a, 'ENE') : S(a, 'STR');
       const mv = tag && tag.v != null ? tag.v : rndi(rng, 0, 5), ama = sp && !(tag && tag.cp != null) && F[a].am >= 0 && mv % F[a].nmv === F[a].am; // su técnica se llama Amaterasu (Itachi)
-      const x = Math.min(1, AN.BASE * mul(xg * (pw - S(d, 'DUR'))) * (.7 + .6 * rng()) * (crit ? (has(a, 'asura') ? TR.ASX : 1.6) : 1) * (sp ? 1.55 : 1)
-        * (ctr && !(tag && tag.ui) ? .6 : 1) * (bf ? TR.BFX : 1) * (sp && has(d, 'anti') ? TR.ANTI : 1) * (ama ? TR.AMX : 1) * mlt * boost(a, d));
+      const x = Math.min(tac ? (tag && tag.ul ? XA.HCU : XA.HC) : 1, AN.BASE * pm(pw - S(d, 'DUR')) * (.7 + .6 * rng()) * (crit ? (has(a, 'asura') ? TR.ASX : 1.6) : 1) * (sp ? 1.55 : 1)
+        * (ctr && !(tag && tag.ui) ? .6 : 1) * (tac && tag && (tag.it || tag.gb || tag.pr && !tag.bk) ? 1 + clamp((pwOf(d) - pwOf(a) - XA.UD0) / XA.UDK, 0, XA.UDX) : 1) * (bf ? TR.BFX : 1) * (sp && has(d, 'anti') ? TR.ANTI : 1) * (ama ? TR.AMX : 1) * mlt * boost(a, d));
       const g = guard(d, x); if (g) { block(d, g, a); return null; }
       const v = hurt(d, x);
       const r = rec(Object.assign({ a, k: ctr ? 'ctr' : sp ? (crit ? 'spc' : 'sp') : crit ? 'crit' : 'hit', crit, dmg: +v.toFixed(4), v: mv }, bf ? { bf: 1 } : null, crit && has(a, 'asura') ? { as: 1 } : null, tag));
@@ -886,7 +898,7 @@
       let x = .5; const fr = [];
       for (let i = 0; i < 4; i++) { x = clamp(x + (rng() - .5) * .34 + (l === 1 ? .05 : -.05), .2, .8); fr.push(+x.toFixed(2)); }
       fr.push(l === 1 ? 1 : 0);
-      const crit = rng() < .1, dx = Math.min(1, AN.BASE * mul(xg * (S(w, 'ENE') - S(l, 'DUR'))) * (.8 + .4 * rng()) * 1.7 * (crit ? 1.4 : 1) * (u[w] ? XA.UCX : 1) * (has(l, 'anti') ? TR.ANTI : 1) * boost(w, l));
+      const crit = rng() < .1, dx = Math.min(XA.HCU, AN.BASE * pm(S(w, 'ENE') - S(l, 'DUR')) * (.8 + .4 * rng()) * 1.7 * (crit ? 1.4 : 1) * (u[w] ? XA.UCX : 1) * (has(l, 'anti') ? TR.ANTI : 1) * boost(w, l));
       const g = guard(l, dx), v = g ? 0 : hurt(l, dx);
       rec({ a: 0, k: 'clash', w, crit, fr, dmg: +v.toFixed(4), v: u[0] ? 0 : rndi(rng, 0, 5), vw: u[1] ? 0 : rndi(rng, 0, 5), ul: [u[0] ? 1 : 0, u[1] ? 1 : 0] });
       if (g) block(l, g, w); else { took(l, v); awaken(l); }
