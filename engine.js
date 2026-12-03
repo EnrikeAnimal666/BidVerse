@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '2026-12-03b';
+  const VERSION = '2026-12-03c';
   const CFG = { anime: { start: 20 }, ufc: { start: 40 }, futbol: { start: 100 } }, MAXC = 3, SECS = 10;
   // Fútbol: se subasta por posiciones (porteros, defensas, medios, delanteros), igual que la UFC por categorías.
   // Antes de pujar cada jugador elige su formación (FORMS) y eso fija cuántos necesita de cada posición: con un 5-3-2 puja por 5 defensas,
@@ -413,27 +413,28 @@
      misma fórmula: el poder sigue mandando, pero leer bien al rival le da la vuelta a un duelo igualado.
      Ajustes solo del táctico (calibrados con miles de duelos CPU contra CPU para que cada habilidad gane más o menos lo mismo que en el automático,
      de media +1 punto y nunca más de ±9 contra un rival de su mismo poder sin habilidad):
-       · XM daño de cada intercambio (~5 intercambios por duelo igualado) · PG cuánto pesa la diferencia de poder (con techo suave, ver exT): +100 → 60 %, +200 → 72 %,
-         +300 → 88 %, +500 → 95 %, +900 → 98,5 % (el débil ya no cae de un golpe ni deja de hacer daño)
+       · XM daño de cada intercambio (~5 intercambios por duelo igualado) · PG cuánto pesa la diferencia de poder (con techo suave, ver exT): +100 → 60 %, +200 → 78 %,
+         +300 → 95 %, +400 en adelante → ~100 % (pero el débil ya no cae de un golpe sin hacer nada)
        · Hakai listo con el rival por debajo del 20 % · Jackpot 8 % por intercambio · Full Counter hasta 20 % · Made in Heaven: Pucci golpea
          otra vez cada 3 intercambios · el tiempo detenido pega ×0,8 · Ultra Instinto, el instinto de ángel e Intocable esquivan más, y Goku
          y el Gran Sacerdote contraatacan a plena potencia cuando paran un golpe
      duel() (el combate automático de siempre) no cambia: lo usa resolveAnime y lo comprueban las pruebas. */
   const XA = { XM: 1.15, PG: 1.4, HAK: .2, JP: .08, FC: .2, UI: .28, ULTRA: .42, SUPM: .45, MIH: 3, TSX: .8, CAP: 24, CHG: .25, PRC: .2, PRX: 2, PRE: .1, ITX: 1.6, GBX: 1.3,
     UGX: .5, UQ: .2, UCX: 1.25, TX1: .7, TX2: .55, DG: .1, CTX: 1.5, MS: 12000, // MS: tiempo para elegir (ms)
-    OPX: 1.8, GRV: 140, SL: .28, SE: 420, SK: 6000, HC: .45, HCU: .6, UD0: 150, UDK: 500, UDX: .5 }; // ataques de apertura (★ desde el 2.º intercambio): disparar uno gasta el intercambio, así que pegan más que cuando saltaban
+    OPX: 1.8, GRV: 140, SL: .52, SE: 420, SK: 2200, HC: .85, HCU: 1, UD0: 150, UDK: 500, UDX: .2 }; // ataques de apertura (★ desde el 2.º intercambio): disparar uno gasta el intercambio, así que pegan más que cuando saltaban
                           // solos (OPX: peticiones de Nanika, calamidades; GRV: −140 de la gravedad de Lucifero, que además quita un 8 % × OPX).
                           // Calibrado CPU contra CPU contra un clon sin habilidad: Lucifero 61 %, Nanika 61 %, Shanks 57 %, Don Freecss 57 %
-  /* El débil siempre puede hacer algo (solo en el táctico). Con la curva de siempre, a partir de ~300 de diferencia el fuerte tumbaba al débil
-     de un golpe y el débil no le hacía ni un rasguño (0 % de victorias, ~1,4 intercambios por duelo). Ahora la ventaja de daño crece igual
-     que antes hasta ~250 y después se va aplanando (SL: techo suave del exponente) y sigue subiendo despacio (SK) a partir de SE: la
-     diferencia de poder sigue mandando, pero un 300 contra un 900 aguanta unos cuantos intercambios, le hace daño de verdad y, leyendo
-     muy bien al rival, alguna vez da la sorpresa. HC / HCU: lo máximo que quita un golpe / un definitivo o choque (nadie cae de un golpe
-     con la vida llena). Calibrado CPU contra CPU, rival sin habilidad (victorias del débil · daño que hace al fuerte):
-       +100 → 40 % · 80 %   +200 → 28 % · 70 %   +300 → 12 % · 55 %   +400 → 7 % · 49 %   +500 → 5 % · 45 %   +700 → 2,4 % · 40 %   +900 → 1,5 % · 36 %
-     (antes: +300 → 3,6 % · 18 %, y de +400 en adelante 0 % · 0 %). Y el premio a la buena lectura: cuando el más débil gana el piedra,
-     papel o tijera (para y contraataca, interrumpe la técnica o rompe la guardia), ese golpe pega más cuanto mayor es la diferencia:
-     +1 % por cada 5 puntos a partir de UD0 (150), hasta +50 % (UDX). Con poca diferencia (≤150) no cambia nada. */
+  /* El débil araña algo (solo en el táctico), pero el fuerte sigue mandando. Con la curva de siempre, a partir de ~400 de diferencia el
+     fuerte tumbaba al débil de un golpe y el débil no le hacía nada (0 % de victorias y 0-1 % de daño, ~1,4 intercambios por duelo).
+     Ahora la ventaja de daño crece igual que antes hasta ~250 y después se aplana un poco (SL: techo suave del exponente; SK: lo que
+     sigue subiendo a partir de SE). HC: lo máximo que quita un golpe normal (un 85 %: con la vida llena hacen falta dos). El fuerte
+     sigue ganando casi siempre y en ~3 intercambios, pero el débil le mete algún golpe. Ojo: un primer ajuste más blando (débil
+     ganando un 5 % a +500 y quitando un 45 %) dejaba a los fuertes como normales. Calibrado CPU contra CPU, rival sin habilidad
+     (victorias del débil · daño que le hace al fuerte · intercambios):
+       +100 → 40 % · 78 % · 5,2   +200 → 22 % · 61 % · 4,6   +300 → 5 % · 34 % · 3,8   +400 → 0,2 % · 18 % · 3,3   +500 → 0 % · 13 % · 3,1
+       +900 → 0 % · 7 % · 2,9   (antes: +300 → 3,6 % · 18 % · 2,5 y de +400 en adelante 0 % · 0-1 % · 1,4)
+     Premio pequeño a la buena lectura: cuando el más débil gana el piedra, papel o tijera (para y contraataca, interrumpe la técnica o
+     rompe la guardia), ese golpe pega un +1 % por cada 5 puntos de diferencia a partir de UD0 (150), hasta +20 % (UDX). */
   const exT = e => XA.SL * Math.tanh(ex(e) / XA.SL) + Math.sign(e) * Math.max(0, Math.abs(e) - XA.SE) / XA.SK;
   // Habilidades ★ que el jugador dispara él mismo en el combate táctico: rasgo → marca de "ya usada"
   const XACT = { gen: 'gen', tsukuyomi: 'tk', legend: 'lgw', makanko: 'mk', hakai: 'hk', gates: 'gt', mugetsu: 'mg', wood: 'wd', rumbling: 'rb', gear5: 'g5', adult: 'gon',
