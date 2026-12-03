@@ -30,7 +30,7 @@ hintFreeForced:"Player {0} can't bid, so Player {1} gets this lot for free and h
 hintPass:'Player {0} passes: Player {1} can take it for free (if they do nothing, it is theirs).',
 hintGift:"Player {0} can't bid, so Player {1} can take this lot for free or pass it to them (passing costs no skips).",
 passBoth:'Skip · −1 skip each',
-hintBase:'Starting price: $1 · enter your bid.',hintBaseM:'Tap the + button on your panel to bid.',
+hintBase:'Starting price: $1 · press Bid (or the Space bar) to raise it by 1.',hintBaseM:'Tap Bid at the bottom of the screen to raise the price.',
 auctionOver:'Auction over.',ps:'HP',fightStart:'The fight begins!',
 sends:'Player {0} sends out {1}!',vs:'vs',down:"{0} can't continue!",stands:'{0} is still standing with {1} HP',
 tie:'Draw',wins:'Player {0} wins!',winsH:'Player {0} wins',nobody:'Nobody bought any characters',again:'Play again',

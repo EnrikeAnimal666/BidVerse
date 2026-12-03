@@ -168,17 +168,36 @@ function applyLang(){
 function setLang(l){
   lang=l;try{localStorage.setItem('bvlang',l)}catch(e){}
   applyLang();
-  if(P&&cur){document.querySelectorAll('.side h2').forEach((h,i)=>h.textContent=t('player',i+1));lotText();hint();render()}
+  if(P&&cur){document.querySelectorAll('.pp-id h2').forEach((h,i)=>h.textContent=t('player',i+1));document.querySelectorAll('.pp-tag').forEach((e,i)=>{const r=roleOf(i);e.textContent=r?ppT(r==='me'?'you':'rival'):t('player',i+1)});lotText();hint();render()}
   if($('scale').classList.contains('open'))openScale();
 }
 applyLang();
-function panel(p){const n=p+1;return `<section class="side" style="--c:var(--p${n});--on:var(--on${n})">
-<header>${padAv(p)||`<div class="pad">${n}</div>`}<div><h2>${t('player',n)}</h2>${cat==='futbol'?`<small class="fpb" id="fb${p}"></small>`:''}</div><div class="money" id="m${p}"></div></header>
-<div id="s${p}"></div>
-<div class="ctl"><label class="inp"><span>${cat==='futbol'?'€':'$'}</span><input id="i${p}" type="number" min="1" step="1" inputmode="numeric" placeholder="${t('bidPh')}" onkeydown="if(event.key==='Enter')place(${p})"></label>
-<button class="go" id="g${p}" onmousedown="event.preventDefault()" onclick="place(${p})">${t('bidBtn')}</button><button class="go plus" id="u${p}" onmousedown="event.preventDefault()" onclick="plus(${p})" title="${cat==='futbol'?'+1M':'+$1'}">${cat==='futbol'?'+1M':'+$1'}</button></div>
-<button class="skip" id="k${p}" onmousedown="event.preventDefault()" onclick="skip(${p})"><span class="sl" id="kl${p}">${t('skipLbl')}</span><span class="pips" id="kp${p}"></span></button>
-<div class="msg" id="e${p}"></div></section>`}
+/* ---------- PANELES DE LA SUBASTA ----------
+   Contra la CPU u online, TU panel (.pp.me) es el grande y el único con botones: Pujar (+1, enseña la cantidad que pujarías), saltos
+   rápidos de +2/+5 (+5M/+10M en fútbol), cantidad exacta y Saltar. El del rival (.pp.rv) es una ficha compacta sin botones: su dinero,
+   qué está haciendo, los saltos que le quedan y su equipo (antes se veían su casilla y su +1 en gris y liaban). Sus controles siguen en
+   la página, ocultos y desactivados, para que el resto del código no cambie. En una partida local los dos paneles son iguales. */
+const ctlOf=p=>net?p===net.me:CPU?p===0:true,                         // ¿se puja desde este panel?
+  roleOf=p=>net||CPU?(ctlOf(p)?'me':'rv'):'',
+  JUMPS=()=>cat==='futbol'?[5,10]:[2,5];                               // pujas rápidas además del +1
+const PP_T={en:{you:'You',rival:'Rival',budget:'Budget',take:'Take it',free:'Free',winning:'Winning',rand:'Random',exact:'Exact amount',key:'Space',skips:'Skips',
+  stLead:'You’re winning',stOut:'Outbid · {0}',stFree:'Free lot for you',stPass:'You passed',stDone:'Your team is complete',stBroke:'No money left',
+  rLead:'Winning · {0}',rPass:'Passed',rDone:'Out of this lot',rThink:'Thinking…',rFree:'Free lot for them'},
+ es:{you:'Tú',rival:'Rival',budget:'Dinero',take:'Coger',free:'Gratis',winning:'Vas ganando',rand:'Al azar',exact:'Cantidad exacta',key:'Espacio',skips:'Saltos',
+  stLead:'Vas ganando',stOut:'Te superan · {0}',stFree:'Lote gratis para ti',stPass:'Has pasado',stDone:'Equipo completo',stBroke:'Sin dinero',
+  rLead:'Va ganando · {0}',rPass:'Ha pasado',rDone:'Fuera de este lote',rThink:'Pensando…',rFree:'Lote gratis para él'}};
+const ppT=(k,...a)=>String((PP_T[lang]||PP_T.en)[k]??PP_T.en[k]??k).replace(/\{(\d+)\}/g,(m,i)=>a[i]??m);
+function panel(p){const n=p+1,r=roleOf(p),mo=cat==='futbol';
+  return `<section class="pp${r?' '+r:''}" style="--c:var(--p${n});--on:var(--on${n})">
+<header class="pp-hd">${padAv(p)||`<div class="pad">${n}</div>`}<div class="pp-id"><small class="pp-tag">${r?ppT(r==='me'?'you':'rival'):t('player',n)}</small><h2>${t('player',n)}</h2>${mo?`<small class="fpb" id="fb${p}"></small>`:''}</div><div class="pp-m"><small>${ppT('budget')}</small><b id="m${p}"></b></div></header>
+<p class="pp-st" id="st${p}" aria-live="polite"></p>
+<div class="pp-ctl"${r==='rv'?' hidden':''}>
+<div class="pp-row"><button type="button" class="pp-bid" id="u${p}" onmousedown="event.preventDefault()" onclick="plus(${p})"><span id="ul${p}"></span><b id="ua${p}"></b>${r==='me'?`<kbd>${ppT('key')}</kbd>`:''}</button>${JUMPS().map(j=>`<button type="button" class="pp-j" id="j${p}x${j}" onmousedown="event.preventDefault()" onclick="plus(${p},${j})">+${j}${mo?'M':''}</button>`).join('')}</div>
+<div class="pp-cus"><label class="pp-inp"><span>${mo?'€':'$'}</span><input id="i${p}" type="number" min="1" step="1" inputmode="numeric" placeholder="${ppT('exact')}" aria-label="${ppT('exact')}" onkeydown="if(event.key==='Enter')place(${p})"></label><button type="button" class="pp-go" id="g${p}" onmousedown="event.preventDefault()" onclick="place(${p})">${t('bidBtn')}</button></div>
+<button type="button" class="pp-skip" id="k${p}" onmousedown="event.preventDefault()" onclick="skip(${p})"><span class="sl" id="kl${p}">${t('skipLbl')}</span><span class="pp-pips" id="kp${p}"></span></button>
+</div>
+<div class="pp-msg" id="e${p}" aria-live="polite"></div>
+<div class="pp-team" id="s${p}"></div></section>`}
 /* 3D (three.js + f3d/): pesa bastante y solo hace falta en el combate de anime o en el partido. Ya no se descarga al abrir la web:
    se pide cuando la página ya está cargada y en reposo, o en cuanto empieza una partida (la subasta da tiempo de sobra a que llegue).
    Si aún no ha llegado cuando empieza el combate, se juega en 2D como siempre. */
@@ -192,7 +211,6 @@ function start(c,keepCpu){
   G=BidEngine.create({cat:c,pool:POOLS[c],divs:c==='futbol'?FDIVS:UFC_DIVS});mirror();wantImg(G.deck);
   $('P1').innerHTML=panel(0);$('P2').innerHTML=panel(1);
   $('menu').style.display='none';$('game').style.display='block';$('end').style.display='none';
-  if(CPU)$('P1').firstElementChild.classList.add('me');
   if(c==='futbol'){ // fútbol: antes del primer lote cada uno elige su formación (contra la CPU, solo tú)
     const tk=bt;render();$('info').textContent=fpT('sub');
     pickForm({me:null,cpu:!!CPU}).then(ks=>{if(tk!==bt)return;ks.forEach((k,p)=>BidEngine.setForm(G,p,k));render();apply(BidEngine.next(G))});return}
@@ -215,7 +233,6 @@ function startOnline(cat_,names,me,send,avs){
   wantImg(POOLS[cat]);
   $('P1').innerHTML=panel(0);$('P2').innerHTML=panel(1);
   $('menu').style.display='none';$('game').style.display='block';
-  $('P'+(me+1)).firstElementChild.classList.add('me');
 }
 function netForms(g,f){if(g.cat!=='futbol')return;g.form=[0,1].map(p=>BidEngine.form(f&&f[p]).k);g.needs=g.form.map(BidEngine.formNeeds)} // online: formaciones que manda el servidor
 function mismatch(){const b=$('netbar');if(!b)return;b.style.display='block';b.textContent=lang==='en'?'The server runs a different game version than this page. Restart the server with the updated files and reload with Ctrl+F5.':'El servidor tiene una versión distinta del juego que esta página. Reinicia el servidor con los archivos actualizados y recarga con Ctrl+F5.'}
@@ -230,7 +247,7 @@ function netState(s,ev){if(unk([s.cur,...s.P.flatMap(p=>p.c.map(c=>c.n))]))retur
 function netFight(f){closeLineup();const ns=[];JSON.stringify(f.script,(k,v)=>{if((k==='n'||k==='a'||k==='b')&&typeof v==='string')ns.push(v);return v});if(unk(ns))return;const tk=++bt,me=net&&net.me;(f.kind==='ufc'?night:f.kind==='futbol'?match:run)(tk,f.script).then(()=>{if(tk===bt&&f.pts&&window.bvPts)bvPts(f.pts,me)}).catch(er=>{if(er!==0)throw er})}
 function toMenu(){CPU=null;BT=null;CMD=null;closeLineup();if(net){net.send({t:'leave'});net=null;if(window.olReset)olReset()}$('gbg').style.display='none';document.body.classList.remove('night','ingame','fs3d');bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';$('game').style.display='none';$('menu').style.display='block'}
 const out=p=>BidEngine.out(G,p);
-function hint(){$('info').textContent=free<0?t(typeof matchMedia==='function'&&matchMedia('(max-width:560px)').matches?'hintBaseM':'hintBase'):fp?t('hintPass',2-free,free+1):gives(free)?t('hintGift',2-free,free+1):t('hintFree',2-free,free+1,skips[free])}
+function hint(){$('info').textContent=free<0?t((net||CPU)&&typeof matchMedia==='function'&&matchMedia('(max-width:860px)').matches?'hintBaseM':'hintBase'):fp?t('hintPass',2-free,free+1):gives(free)?t('hintGift',2-free,free+1):t('hintFree',2-free,free+1,skips[free])}
 const gives=p=>BidEngine.gives(G,p); // pasar ahora le regala el lote al rival sin gastar saltos
 /* ---------- PUENTE CON EL MOTOR: cada acción devuelve {ev, wait}; aquí se pintan los eventos y se programan las esperas ---------- */
 function mirror(){cur=G.cur;bid=G.bid;leader=G.leader;left=G.left;locked=G.locked;free=G.free;fp=!!G.fp;P=G.P;skips=G.skips;passed=G.passed}
@@ -245,11 +262,10 @@ function onEv(e){switch(e.t){
   case 'lot':
     wantImg([cur],true);
     {const nx=G&&G.deck&&G.deck[G.idx+1];if(nx&&nx.img&&typeof Image==='function')try{new Image().src=nx.img}catch(e){}} // la foto del siguiente lote, ya descargada: sale al instante
-    $('pic').classList.remove('fit');
     $('pic').innerHTML=(cur.img?lotImg(cur):`<div class="e">${cur.e}</div>`)+(cur.kind==='futbol'?`<div class="fovr${cur.leg?' leg':''}"><b>${cur.ovr}</b><span>${roleT(cur.role)}</span>${fstHtml(cur)}</div>`:'')+'<div class="stamp" id="stamp"><span id="st"></span></div>';
     $('pic').style.setProperty('--h',cur.h);
     $('lot').classList.toggle('ufc',cur.kind==='ufc'||cur.kind==='futbol');
-    lastBid=0;lotText();hint();render();timer();setTimeout(fitPic,0);break; // foto ya en caché: se mide con el recuadro ya colocado
+    lastBid=0;lotText();hint();render();timer();break;
   case 'forced':render();break;
   case 'tick':timer();tickSnd();break;
   case 'bid':
@@ -278,18 +294,9 @@ function onEv(e){switch(e.t){
     {const tk=++bt,go=()=>(cat==='ufc'?night:cat==='futbol'?match:run)(tk).catch(er=>{if(er!==0)throw er});
      if(cat==='anime'&&P.some(p=>p.c.length>1))lineup(CPU?{me:0,cpu:window.cpuOrder?cpuOrder():P[1].c.map((_,i)=>i)}:{me:null}).then(o=>{if(tk!==bt)return;o.forEach((x,p)=>BidEngine.order(G,p,x));go()});else go()}break;
 }}
-/* ---------- FOTO DEL LOTE: si el recuadro y la foto no tienen casi la misma forma (p. ej. foto vertical en un portátil,
-   donde el recuadro queda ancho y bajo), se muestra la foto entera sobre una copia desenfocada en vez de recortarla.
-   Se vuelve a medir cada vez que el recuadro cambia de tamaño (ResizeObserver): si la foto carga mientras el recuadro aún
-   está oculto o colocándose, antes se quedaba recortada hasta el siguiente lote ---------- */
-const lotImg=c=>`<img class="bk" src="${c.img}" alt="" aria-hidden="true"><img class="fg" src="${c.img}" alt="${c.n}" onload="fitPic()">`;
-function fitPic(){
-  const p=$('pic'),i=p&&p.querySelector('img.fg');if(!i||!i.naturalWidth||!p.clientHeight)return;
-  const ir=i.naturalWidth/i.naturalHeight,br=p.clientWidth/p.clientHeight;
-  p.classList.toggle('fit',Math.min(ir,br)/Math.max(ir,br)<.92); // con 'cover' se perdería más del 8 % de la foto (cabezas cortadas)
-}
-addEventListener('resize',()=>fitPic());
-if(window.ResizeObserver&&$('pic'))new ResizeObserver(()=>fitPic()).observe($('pic'));
+/* ---------- FOTO DEL LOTE: siempre entera (nunca recortada, ni la cabeza ni los pies), sobre una copia desenfocada de sí misma que
+   rellena el recuadro, como el «modo ambiente» de YouTube. Antes se recortaba si la forma de la foto se parecía a la del recuadro ---------- */
+const lotImg=c=>`<img class="bk" src="${c.img}" alt="" aria-hidden="true"><img class="fg" src="${c.img}" alt="${c.n}">`;
 /* ---------- LOGO = volver al inicio (como «← Menú»; en una partida online pide confirmación porque se abandona) ---------- */
 function goHome(ev){
   if(ev&&(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.button===1))return true; // abrir en otra pestaña: que lo haga el navegador
@@ -303,42 +310,54 @@ function goHome(ev){
 function timer(){$('bar').style.width=Math.max(left,0)/SECS*100+'%';$('barw').classList.toggle('low',left<=3);$('tm').textContent='0:'+pad2(Math.max(left,0))}
 function futSlot(p,c){return Math.max(0,BidEngine.futLine(P[p].c,(G.form||[])[p]).findIndex(o=>o.c&&o.c.n===c.n))} // el hueco de la formación donde ha encajado
 const POS_S={es:{GK:'POR',DEF:'DEF',MID:'MED',FWD:'DEL'},en:{GK:'GK',DEF:'DEF',MID:'MID',FWD:'FWD'}};
+/* equipo de cada panel: cartas con la foto entera (sin recortar) sobre el tono del personaje, lo que pagó en una esquina y debajo su
+   nombre (fútbol: posición y media · UFC: división · anime: su serie). Los huecos libres dicen qué falta. */
+const pips=n=>[0,1].map(i=>`<i class="${i<n?'on':''}"></i>`).join('');
+const tCard=(c,meta,k='')=>`<div class="pp-s full${k}" style="--h:${c.h}"><i class="pp-sa">${imgOf(c.n)?`<img src="${imgOf(c.n)}" alt="${c.n}" decoding="async">`:`<span class="e">${c.e}</span>`}<em>${c.paid?money(c.paid):c.free?t('free'):ppT('rand')}</em></i><b>${dnh(c)}</b><small>${meta}</small></div>`;
+const tHole=(lbl,k='',inner='')=>`<div class="pp-s${k}"><i class="pp-sa">${inner}</i><small>${lbl}</small></div>`;
+function teamHtml(p){
+  if(cat==='futbol'){const fb=$('fb'+p);if(fb)fb.textContent=(G.form||[])[p]||''; // fútbol: los 11 huecos de su formación, cada carta donde mejor encaja (igual que en el partido)
+    return BidEngine.futLine(P[p].c,(G.form||[])[p]).map(({s,c})=>c?tCard(c,`${posT(s.pos)}${POS_ROLE[s.pos]&&POS_ROLE[s.pos]!==c.role?` (${roleT(c.role)})`:''} · ${c.ovr}`,' g-'+s.cls):tHole(posT(s.pos),' g-'+s.cls)).join('')}
+  if(cat==='ufc')return UFC_DIVS.map(d=>{const c=P[p].c.find(x=>x.cls===d.k),dv=u('div_'+d.k).split(' · ')[0];return c?tCard(c,dv):tHole(dv)}).join('');
+  return Array.from({length:MAXC},(_,i)=>{const c=P[p].c[i];return c?tCard(c,an(c.a)):tHole('','',`<span class="pp-n">${i+1}</span>`)}).join('');
+}
+// qué está pasando, en una línea: en tu panel (vas ganando, te superan, lote gratis…) y en la ficha del rival (con los saltos que le quedan)
+function ppStatus(p,r){const ld=leader===p,o=out(p);
+  if(r==='rv'){const s=ld?ppT('rLead',money(bid)):free===p&&!locked?ppT('rFree'):passed[p]?ppT(o?'rDone':'rPass'):CPU&&!locked?ppT('rThink'):'';
+    return (s?`<span class="pp-sx">${s}</span>`:'')+`<span class="pp-sk" title="${ppT('skips')}"><small>${ppT('skips')}</small><span class="pp-pips">${pips(skips[p])}</span></span>`}
+  const s=free===p&&!locked?ppT('stFree'):ld?ppT('stLead'):leader>=0&&!locked&&!passed[p]?ppT('stOut',money(bid)):passed[p]&&!(leader>=0)?ppT(o?(P[p].m<1?'stBroke':'stDone'):'stPass'):'';
+  return s?`<span class="pp-sx">${s}</span>`:''}
 function render(){
   $('bid').textContent=leader<0?'—':bid?money(bid):t('free');
   $('who').textContent=leader<0?t(free>=0?'freeLot':'noBids'):t('player',leader+1);
   $('who').className='who'+(leader>=0?' w'+(leader+1):'');
   $('lot').classList.toggle('lead1',leader===0);$('lot').classList.toggle('lead2',leader===1);
   for(let p=0;p<2;p++){
+    const sd=$('P'+(p+1)).firstElementChild,r=roleOf(p),ctl=ctlOf(p),tk=free===p,ld=leader===p,shut=locked||passed[p],nb=bid+1;
     $('m'+p).textContent=money(P[p].m);
-    let h='';
-    if(cat==='futbol'){ // fútbol: los 11 huecos de su formación, cada carta donde mejor encaja (igual que en el partido)
-      const fb=$('fb'+p);if(fb)fb.textContent=(G.form||[])[p]||'';let prev='';
-      BidEngine.futLine(P[p].c,(G.form||[])[p]).forEach(({s,c})=>{const g0=s.cls!==prev?' g0':'';prev=s.cls;
-        h+=c?`<div class="slot full${g0}" style="--h:${c.h}"><div class="av">${imgOf(c.n)?`<img src="${imgOf(c.n)}" alt="${c.n}">`:c.e}</div><div><b>${dnh(c)}</b><small>${posT(s.pos)}${POS_ROLE[s.pos]&&POS_ROLE[s.pos]!==c.role?` (${roleT(c.role)})`:''} · ${c.ovr} · ${c.paid?t('paid',c.paid):c.free?t('free'):t('random')}</small></div></div>`
-            :`<div class="slot${g0}"><div class="av"></div><div><small>${s.cls==='GK'?posT('GK'):(POS_S[lang]||POS_S.es)[s.cls]+' · '+posT(s.pos)}</small></div></div>`});
-    }else{
-    const SL=cat==='ufc'?UFC_DIVS.map(d=>P[p].c.find(c=>c.cls===d.k)||d.k):cat==='futbol'?FDIVS.flatMap(d=>{const got=P[p].c.filter(c=>c.cls===d.k);return Array.from({length:d.n},(_,i)=>got[i]||d.k)}):Array.from({length:MAXC},(_,i)=>P[p].c[i]);
-    SL.forEach(c=>{const dl=typeof c==='string'?c:c&&cat!=='anime'?c.cls:'',dt=cat==='futbol'?(c&&c.n?`${roleT(c.role)} · ${c.ovr} · `:(POS_S[lang]||POS_S.es)[dl]):dl?u('div_'+dl).split(' · ')[0]+(c&&c.n?' · ':''):'';
-      h+=c&&c.n?`<div class="slot full" style="--h:${c.h}"><div class="av">${imgOf(c.n)?`<img src="${imgOf(c.n)}" alt="${c.n}">`:c.e}</div><div><b>${dnh(c)}</b><small>${dt}${c.paid?t('paid',c.paid):c.free?t('free'):t('random')}</small></div></div>`
-          :`<div class="slot"><div class="av"></div>${dl?`<div><small>${dt}</small></div>`:''}</div>`});
-    }
-    $('s'+p).innerHTML=h;
-    $('g'+p).disabled=$('i'+p).disabled=locked||passed[p];
-    // Lote gratis para él (el rival ya está lleno, sin dinero o ha pasado): el botón +$1 se convierte en «Coger» y es el único que se ve.
-    // Antes se quedaba gris y en el móvil parecía que no se podía coger el personaje.
-    const tk=free===p;$('P'+(p+1)).firstElementChild.classList.toggle('take',tk);
-    $('u'+p).disabled=locked||passed[p]||(!tk&&bid+1>P[p].m);$('u'+p).textContent=tk?t('takeBtnM'):cat==='futbol'?'+1M':'+$1';
-    $('i'+p).disabled=$('i'+p).disabled||tk;$('g'+p).textContent=t(tk?'takeBtn':'bidBtn');$('i'+p).placeholder=t(tk?'free':'bidPh');
-    $('k'+p).disabled=locked||leader===p||!(leader>=0)&&(passed[p]||skipLocked(p));
-    $('kl'+p).textContent=leader>=0&&leader!==p?t('concede',leader+1):passed[p]?t(out(p)?'autoPass':'passed'):skipLocked(p)?t('noSkips'):t(free!==p?'skipLbl':fp?'passBoth':gives(p)?'passGift':'passFree');
-    $('kp'+p).innerHTML=[0,1].map(i=>`<i class="${i<skips[p]?'on':''}"></i>`).join('');
-    $('k'+p).classList.toggle('conc',leader>=0&&leader!==p&&!locked);
-    if((net&&p!==net.me)||(CPU&&p===1))$('g'+p).disabled=$('u'+p).disabled=$('i'+p).disabled=$('k'+p).disabled=true; // el panel del rival no se toca
+    const s=$('s'+p),h=teamHtml(p);if(s._h!==h){s.innerHTML=h;s._h=h} // solo si ha cambiado: las fotos no parpadean en cada puja
+    // Lote gratis para él (el rival ya está lleno, sin dinero o ha pasado): el botón grande dice «Coger · Gratis» y es el único que se ve.
+    sd.classList.toggle('take',tk);sd.classList.toggle('lead',ld);sd.classList.toggle('beat',leader>=0&&!ld&&!shut&&nb<=P[p].m);
+    // Pujar: enseña la cantidad que pujarías (la última +1). Si ya vas ganando se queda en «Vas ganando» (subirte a ti mismo solo te cuesta dinero).
+    const ub=$('u'+p);ub.disabled=!ctl||shut||ld||(!tk&&nb>P[p].m);ub.classList.toggle('win',ld&&!tk);
+    $('ul'+p).textContent=tk?ppT('take'):ld?ppT('winning'):t('bidBtn');$('ua'+p).textContent=tk?ppT('free'):money(ld?bid:nb);
+    JUMPS().forEach(j=>{const b=$('j'+p+'x'+j);if(b)b.disabled=!ctl||shut||ld||tk||bid+j>P[p].m});
+    $('g'+p).disabled=$('i'+p).disabled=!ctl||shut||ld||tk;
+    $('k'+p).disabled=!ctl||locked||ld||!(leader>=0)&&(passed[p]||skipLocked(p));
+    $('kl'+p).textContent=leader>=0&&!ld?t('concede',leader+1):passed[p]?t(out(p)?'autoPass':'passed'):skipLocked(p)?t('noSkips'):t(free!==p?'skipLbl':fp?'passBoth':gives(p)?'passGift':'passFree');
+    $('kp'+p).innerHTML=pips(skips[p]);
+    $('k'+p).classList.toggle('conc',leader>=0&&!ld&&!locked);
+    $('st'+p).innerHTML=ppStatus(p,r);
   }
 }
 function err(p,t){$('e'+p).textContent=t;setTimeout(()=>{if($('e'+p).textContent===t)$('e'+p).textContent=''},2500)}
 function place(p){if(net){if(p===net.me)net.send({t:'bid',amount:$('i'+p).value});return}apply(BidEngine.place(G,p,$('i'+p).value))}
-function plus(p){if(free===p)return place(p);const v=bid+1;if(net){if(p===net.me)net.send({t:'bid',amount:v});return}apply(BidEngine.place(G,p,v))} // puja la última +1 ($1 o 1M)
+function plus(p,j=1){if(free===p)return place(p);const v=bid+j;if(net){if(p===net.me)net.send({t:'bid',amount:v});return}apply(BidEngine.place(G,p,v))} // puja la última +1 ($1 o 1M) · j: salto rápido (+2, +5…)
+// Espacio = Pujar desde tu panel (la puja más rápida en el ordenador). No actúa si estás escribiendo o con el foco en otro botón.
+document.addEventListener('keydown',e=>{if(e.key!==' '||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||!(net||CPU)||!G||G.phase!=='bidding')return;
+  const tg=e.target;if(tg&&(tg.isContentEditable||/^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test(tg.tagName)))return;
+  if(document.querySelector('.modal.open,dialog[open]')||document.querySelector('.board').style.display==='none')return;
+  const b=$('u'+(net?net.me:0));if(!b||b.disabled)return;e.preventDefault();b.classList.add('kp');setTimeout(()=>b.classList.remove('kp'),150);b.click()});
 function stamp(t,c){const s=$('stamp');$('st').className=c||'';$('st').innerHTML=t;s.style.display='grid'}
 const skipLocked=p=>skips[p]<=0&&!gives(p);
 function skip(p){if(net){if(p===net.me)net.send({t:'skip'});return}apply(BidEngine.skip(G,p))}
@@ -357,15 +376,27 @@ function lineup(o){ // o: { me: null (local) | 0 | 1, ms?, done?, send? } → en
     const ord=[0,1].map(p=>P[p].c.map((_,i)=>i)),ready=(o.done||[false,false]).slice(),mine=p=>o.me==null||o.me===p;if(o.cpu)ready[1]=true;
     const el=document.createElement('div');el.className='modal open lu';document.body.appendChild(el);
     const end=o.ms?Date.now()+o.ms:0;
+    // La ventana se monta UNA vez: al subir o bajar a un luchador solo se vuelven a pintar las columnas y las cartas se deslizan a su
+    // nuevo sitio (técnica FLIP). Antes se rehacía la ventana entera y su animación de entrada la hacía desaparecer casi un segundo.
+    el.innerHTML=`<div class="mbox lu-box"><div class="mh"><h3>${luT('title')}</h3>${end?'<b class="lu-tm" id="lutm"></b>':''}</div><p class="lu-sub">${luT('sub')}</p><div class="lu-cols"></div></div>`;
+    const cols=el.querySelector('.lu-cols');
     LU={el,ready,paint:null,clock:0};
-    const card=(p,i,k,ctl)=>{const c=P[p].c[i];return `<li class="lu-c" style="--h:${c.h}"><span class="lu-n">${ctl||o.me==null?k+1:'?'}</span><span class="lu-av">${spr(c)}</span><span class="lu-t"><b>${dnh(c)}</b>${trBadge(c)}<small>${an(c.a)}</small></span>${ctl?`<span class="lu-mv"><button data-p="${p}" data-k="${k}" data-d="-1" ${k?'':'disabled'} aria-label="${luT('up')}">▲</button><button data-p="${p}" data-k="${k}" data-d="1" ${k<ord[p].length-1?'':'disabled'} aria-label="${luT('down')}">▼</button></span>`:''}</li>`};
-    const col=p=>{const ctl=mine(p)&&!ready[p];return `<section class="lu-col" style="--c:var(--p${p+1});--on:var(--on${p+1})"><h4>${t('player',p+1)}</h4><ol>${ord[p].map((i,k)=>card(p,i,k,ctl)).join('')||'<li class="lu-c e">—</li>'}</ol>${mine(p)?`<button class="lu-go" data-go="${p}" ${ready[p]?'disabled':''}>${luT(ready[p]?'done':'ready')}</button>`:`<p class="lu-st${ready[p]?' ok':''}">${luT(ready[p]?'done':'waiting')}</p>`}</section>`};
-    const paint=()=>{el.innerHTML=`<div class="mbox lu-box"><div class="mh"><h3>${luT('title')}</h3>${end?'<b class="lu-tm" id="lutm"></b>':''}</div><p class="lu-sub">${luT('sub')}</p><div class="lu-cols">${col(0)}${col(1)}</div></div>`;tm()};
+    const card=(p,i,k,ctl)=>{const c=P[p].c[i],mv=d=>`data-p="${p}" data-i="${i}" data-k="${k}" data-d="${d}"`;return `<li class="lu-c" data-p="${p}" data-i="${i}" style="--h:${c.h}"><span class="lu-n">${ctl||o.me==null?k+1:'?'}</span><span class="lu-av">${spr(c)}</span><span class="lu-t"><b>${dnh(c)}</b>${trBadge(c)}<small>${an(c.a)}</small></span>${ctl?`<span class="lu-mv"><button type="button" ${mv(-1)} ${k?'':'disabled'} aria-label="${luT('up')}">▲</button><button type="button" ${mv(1)} ${k<ord[p].length-1?'':'disabled'} aria-label="${luT('down')}">▼</button></span>`:''}</li>`};
+    const col=p=>{const ctl=mine(p)&&!ready[p];return `<section class="lu-col" style="--c:var(--p${p+1});--on:var(--on${p+1})"><h4>${t('player',p+1)}</h4><ol>${ord[p].map((i,k)=>card(p,i,k,ctl)).join('')||'<li class="lu-c e">—</li>'}</ol>${mine(p)?`<button type="button" class="lu-go" data-go="${p}" ${ready[p]?'disabled':''}>${luT(ready[p]?'done':'ready')}</button>`:`<p class="lu-st${ready[p]?' ok':''}">${luT(ready[p]?'done':'waiting')}</p>`}</section>`};
+    const RMq=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const paint=mv=>{ // mv = {p, i, d}: el luchador que se acaba de mover (se anima y su botón conserva el foco)
+      const y0=new Map();if(mv)cols.querySelectorAll('.lu-c[data-i]').forEach(c=>y0.set(c.dataset.p+'.'+c.dataset.i,c.getBoundingClientRect().top));
+      cols.innerHTML=col(0)+col(1);
+      if(mv){
+        if(!RMq())cols.querySelectorAll('.lu-c[data-i]').forEach(c=>{const y=y0.get(c.dataset.p+'.'+c.dataset.i);if(y==null||!c.animate)return;const dy=y-c.getBoundingClientRect().top;
+          if(Math.abs(dy)>.5)c.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'})});
+        const q=`button[data-p="${mv.p}"][data-i="${mv.i}"]`,b=cols.querySelector(`${q}[data-d="${mv.d}"]:not(:disabled)`)||cols.querySelector(`${q}:not(:disabled)`);if(b)b.focus({preventScroll:true})}
+      tm()};
     const tm=()=>{const e=el.querySelector('#lutm');if(e)e.textContent=Math.max(0,Math.ceil((end-Date.now())/1000))+'s'};
-    LU.paint=paint;if(end)LU.clock=setInterval(tm,250);
+    LU.paint=()=>paint();if(end)LU.clock=setInterval(tm,250);
     el.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;
       if(b.dataset.go!=null){const p=+b.dataset.go;ready[p]=true;if(o.send)o.send(ord[p]);paint();if((o.me==null||o.cpu)&&ready[0]&&ready[1]){closeLineup();res(o.cpu?[ord[0],o.cpu]:ord)}return}
-      const p=+b.dataset.p,k=+b.dataset.k,j=k+(+b.dataset.d),a=ord[p];[a[k],a[j]]=[a[j],a[k]];paint()};
+      const p=+b.dataset.p,k=+b.dataset.k,j=k+(+b.dataset.d),a=ord[p];if(!(j>=0&&j<a.length))return;[a[k],a[j]]=[a[j],a[k]];paint({p,i:a[j],d:b.dataset.d})};
     paint();
   });
 }

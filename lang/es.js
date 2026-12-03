@@ -30,7 +30,7 @@ hintFreeForced:'El Jugador {0} no puede pujar, así que el Jugador {1} recibe es
 hintPass:'El Jugador {0} pasa: el Jugador {1} se lo puede quedar gratis (si no hace nada, es suyo).',
 hintGift:'El Jugador {0} no puede pujar: el Jugador {1} puede quedárselo gratis o pasárselo (pasar no gasta saltos).',
 passBoth:'Saltar · −1 salto a cada uno',
-hintBase:'Precio base: $1 · escribe tu puja.',hintBaseM:'Pulsa el botón + de tu panel para pujar.',
+hintBase:'Precio base: $1 · pulsa Pujar (o la barra espaciadora) para subirlo 1.',hintBaseM:'Pulsa Pujar, abajo de la pantalla, para subir el precio.',
 auctionOver:'Subasta terminada.',ps:'PS',fightStart:'¡Comienza el combate!',
 sends:'¡El Jugador {0} saca a {1}!',vs:'vs',down:'¡{0} ya no puede continuar!',stands:'{0} sigue en pie con {1} PS',
 tie:'Empate',wins:'¡Gana el Jugador {0}!',winsH:'Gana el Jugador {0}',nobody:'Nadie ha comprado personajes',again:'Jugar otra vez',

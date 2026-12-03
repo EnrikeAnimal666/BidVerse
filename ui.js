@@ -8,11 +8,11 @@
   const $=id=>document.getElementById(id),body=document.body;
   const RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
   const T={
-    en:{heroK:'Live 1v1 auctions · online, vs CPU & ranked',w1:'Bid.',w2:'Build.',w3:'Fight.',heroS:'Outbid your rival for legends, build your team and watch them battle.',
+    en:{w1:'Bid.',w2:'Build.',w3:'Fight.',heroS:'Outbid your rival for legends, build your team and watch them battle.',
       exit:'Exit',exitL:'Exit to menu',sound:'Sound',mute:'Mute',unmute:'Turn sound on',volume:'Volume',fsOn:'Full screen',fsOff:'Exit full screen',
       leaveT:'Leave this game?',leaveD:'The game in progress will be lost.',leaveOnT:'Leave the online match?',leaveOnD:'Your rival will win by forfeit.',leave:'Leave',stay:'Keep playing',
       toMenu:'Menu',log:'Battle log',close:'Close',notif:'Notifications'},
-    es:{heroK:'Subastas 1v1 en directo · online, contra la CPU y con ranking',w1:'Puja.',w2:'Ficha.',w3:'Pelea.',heroS:'Gánale a tu rival la subasta de las leyendas, arma tu equipo y míralos pelear.',
+    es:{w1:'Puja.',w2:'Ficha.',w3:'Pelea.',heroS:'Gánale a tu rival la subasta de las leyendas, arma tu equipo y míralos pelear.',
       exit:'Salir',exitL:'Salir al menú',sound:'Sonido',mute:'Silenciar',unmute:'Activar sonido',volume:'Volumen',fsOn:'Pantalla completa',fsOff:'Salir de pantalla completa',
       leaveT:'¿Salir de la partida?',leaveD:'Se perderá la partida en curso.',leaveOnT:'¿Abandonar la partida online?',leaveOnD:'Tu rival ganará por abandono.',leave:'Salir',stay:'Seguir jugando',
       toMenu:'Menú',log:'Registro del combate',close:'Cerrar',notif:'Avisos'}};
@@ -104,11 +104,15 @@
   D.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const m=e.target.closest&&e.target.closest('.mode');if(!m)return;
     const r=m.getBoundingClientRect();m.style.setProperty('--mx',(e.clientX-r.left).toFixed(0)+'px');m.style.setProperty('--my',(e.clientY-r.top).toFixed(0)+'px')},{passive:true});
 
-  /* ---------- pelea a pantalla completa: el dock se coloca bajo el contador de duelo (o bajo las placas en el móvil) ---------- */
+  /* ---------- pelea a pantalla completa: el dock se coloca bajo el contador de duelo (o bajo las placas en el móvil) ----------
+     --hudB: hasta dónde tapan las placas de arriba (en el móvil, también el dock, que va debajo de ellas), medido desde lo alto del
+     escenario. ui.css empieza ahí las ilustraciones de VS, entrada, victoria y técnicas: las cabezas siempre quedan a la vista. */
   let ro=null,roEl=null;
   function dockY(){if(!body.classList.contains('fs3d'))return;const ab=D.querySelector('.ab.d3');if(!ab)return;
-    const c=ab.querySelector('.ab-c'),top=ab.querySelector('.ab-top'),el=c&&c.getClientRects().length?c:top;if(!el)return;
-    body.style.setProperty('--dockY',Math.round(el.getBoundingClientRect().bottom+8)+'px');
+    const c=ab.querySelector('.ab-c'),top=ab.querySelector('.ab-top'),st=ab.querySelector('.ab-stage'),cv=!!(c&&c.getClientRects().length),el=cv?c:top;if(!el)return;
+    const y=Math.round(el.getBoundingClientRect().bottom+8);body.style.setProperty('--dockY',y+'px');
+    if(top&&st){const dk=!cv&&D.querySelector('.gbar.dock'),b=Math.max(top.getBoundingClientRect().bottom,dk&&dk.offsetHeight?y+dk.offsetHeight:0);
+      body.style.setProperty('--hudB',Math.max(0,Math.round(b-st.getBoundingClientRect().top))+'px')}
     if(top&&roEl!==top&&window.ResizeObserver){if(ro)ro.disconnect();roEl=top;ro=new ResizeObserver(dockY);ro.observe(top)}}
   addEventListener('resize',dockY);
 
