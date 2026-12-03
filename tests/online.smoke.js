@@ -27,6 +27,7 @@ function client(port,acc){
 }
 const until=async(f,ms=20000,msg='condición')=>{const t0=Date.now();while(Date.now()-t0<ms){if(f())return;await sleep(10)}throw new Error('timeout: '+msg)};
 const done=c=>/class="res[ "]/.test(String(c.el('end').innerHTML));
+const codeOf=c=>(/class="lb-code" aria-label="([A-Z0-9]{5})"/.exec(String(c.el('lobby').innerHTML))||[])[1]; // el código de la pantalla de espera
 // anime: en la pantalla de orden cada cliente pulsa "Listo" con su orden (si no, el servidor usa el de compra al acabar el tiempo)
 const ready=c=>{if(c.J('!!LU&&!LU.ready[net.me]'))c.J("LU.el.onclick({target:{closest:()=>({disabled:false,dataset:{go:String(net.me)}})}})");formReady(c)};
 // fútbol: en la pantalla de formación Ana elige 5-3-2 y Beto 3-4-2-1 (intentar elegir por el rival no hace nada)
@@ -42,20 +43,26 @@ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bidverse-online-'));
   try{
     const accA=await reg('Ana'),accB=await reg('Beto');
     { // sin sesión: el servidor no deja crear sala y el cliente abre la ventana de cuenta
-      const G=client(S.port);G.J('openOnline()');G.J(`olCreate('anime')`);
+      const G=client(S.port);G.J(`olCreate('anime')`);
       await until(()=>G.el('login').classList.contains('open'),5000,'sin cuenta pide iniciar sesión');
-      assert.strictEqual(String(G.el('olCodeBig').textContent),'','sin cuenta no hay código de sala');
+      assert.strictEqual(codeOf(G),undefined,'sin cuenta no hay código de sala');
     }
     for(const cat of['anime','ufc','futbol']){
       const A=client(S.port,accA),B=client(S.port,accB);
-      A.J('openOnline()');B.J('openOnline()');
-      A.el('olName').value='Ana';B.el('olName').value='Beto';
-      A.J(`olCreate('${cat}')`);
-      await until(()=>/^[A-Z2-9]{5}$/.test(A.el('olCodeBig').textContent),5000,'código de sala');
-      const code=A.el('olCodeBig').textContent;
-      B.el('olCode').value=code.toLowerCase();B.J('olJoin()');
+      A.J(`olCreate('${cat}')`); // crear sala lleva directo a la pantalla de espera con el código
+      await until(()=>codeOf(A),5000,'código de sala');
+      const code=codeOf(A);
+      B.J(`olJoin(${JSON.stringify(code.toLowerCase())})`);
       await until(()=>A.J('net')&&B.J('net'),5000,'empieza la partida');
       assert.strictEqual(A.J("net.names.join('|')"),'Ana|Beto');assert.strictEqual(A.J('net.me'),0);assert.strictEqual(B.J('net.me'),1);
+      if(cat==='anime'){ // pujar seguido: 3 pulsaciones rápidas de Ana (antes de que conteste el servidor) = +3, sin «tienes que pujar más de…»
+        A.J("var ERRS=[];const err0=err;err=function(p,t){ERRS.push(t);return err0(p,t)}");
+        await until(()=>A.J("G.phase==='bidding'&&free<0&&!locked"),8000,'subasta abierta');
+        const b0=A.J('bid');A.J('plus(0);plus(0);plus(0)');
+        await until(()=>A.J('G.bid')>=b0+3||A.J('G.phase')!=='bidding',3000,'llegan las pujas seguidas');
+        assert.strictEqual(A.J('ERRS.join(" | ")'),'','pujar seguido no da error');
+        if(A.J('G.phase')==='bidding')assert.strictEqual(A.J('G.bid+"/"+G.leader'),(b0+3)+'/0','3 pulsaciones = +3 y vas ganando');
+      }
       let cut=false,checkedCtl=false;
       const t0=Date.now();
       while(!(done(A)&&done(B))){

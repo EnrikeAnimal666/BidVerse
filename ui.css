@@ -268,7 +268,7 @@ body.fs3d .end.battle>.ab-res{position:fixed;left:50%;top:calc(var(--dockY,96px)
 #game .pp-sk{display:inline-flex;align-items:center;gap:7px;flex:none;margin-left:auto}
 #game .pp-sk small{font:800 .6rem/1 var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 
-/* botones: Pujar (con la cantidad exacta) + pujas rápidas + cantidad exacta + Saltar */
+/* botones: Pujar (con la cantidad exacta; se pulsa seguido) + cantidad exacta + Saltar (con icono) */
 #game .pp-ctl{display:grid;gap:8px;margin-top:14px}
 #game .pp-ctl[hidden]{display:none}
 #game .pp-row{display:flex;gap:8px;min-width:0}
@@ -280,16 +280,9 @@ body.fs3d .end.battle>.ab-res{position:fixed;left:50%;top:calc(var(--dockY,96px)
 #game .pp-bid:not(:disabled):hover{filter:brightness(1.07);transform:translateY(-1px)}
 #game .pp-bid:not(:disabled):active,#game .pp-bid.kp{transform:scale(.97);filter:brightness(.94)}
 #game .pp-bid:disabled{opacity:.36;box-shadow:none}
-#game .pp-bid.win,#game .pp-bid.win:disabled{opacity:1;cursor:default;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
-#game .pp-bid.win>kbd{display:none}
 #game .pp.beat .pp-bid:not(:disabled),#game .pp.take .pp-bid:not(:disabled){animation:ppPing 1.4s ease-out infinite}
 @keyframes ppPing{0%{box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 0 0 0 color-mix(in srgb,var(--c) 60%,transparent)}70%,100%{box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 0 0 10px color-mix(in srgb,var(--c) 0%,transparent)}}
-#game .pp-j{flex:none;min-width:62px;margin:0;padding:0 12px;border:0;border-radius:16px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--ink);font:900 1.15rem/1 var(--disp);letter-spacing:.02em;cursor:pointer;
-  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent);transition:background .15s,transform .12s}
-#game .pp-j:not(:disabled):hover{background:color-mix(in srgb,var(--c) 28%,transparent)}
-#game .pp-j:not(:disabled):active{transform:scale(.94)}
-#game .pp-j:disabled{opacity:.3}
-#game .pp.take .pp-j,#game .pp.take .pp-cus{display:none} /* lote gratis para ti: solo «Coger · Gratis» y Saltar */
+#game .pp.take .pp-cus{display:none} /* lote gratis para ti: solo «Coger · Gratis» y Saltar */
 #game .pp-cus{display:flex;gap:8px}
 #game .pp-inp{flex:1;display:flex;align-items:center;gap:6px;min-width:0;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--ui-line2);transition:box-shadow .15s,opacity .15s}
 #game .pp-inp:focus-within{box-shadow:inset 0 0 0 2px var(--c)}
@@ -308,7 +301,8 @@ body.fs3d .end.battle>.ab-res{position:fixed;left:50%;top:calc(var(--dockY,96px)
 #game .pp-skip.conc{color:var(--ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent)}
 #game .pp-skip.conc:not(:disabled):hover{background:color-mix(in srgb,var(--acc) 14%,transparent)}
 #game .pp-skip:disabled{opacity:.38}
-#game .pp-skip .sl{min-width:0}
+#game .pp-skip .sl{flex:1;min-width:0}
+#game .pp-ski{flex:none;width:18px;height:18px;opacity:.9}
 #game .pp-pips{display:inline-flex;gap:5px;flex:none}
 #game .pp-pips i{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent)}
 #game .pp-pips i.on{background:var(--c);box-shadow:none}
@@ -316,14 +310,15 @@ body.fs3d .end.battle>.ab-res{position:fixed;left:50%;top:calc(var(--dockY,96px)
 #game .pp-msg:empty{margin:0}
 #game .pp.rv .pp-msg{display:none}
 
-/* equipo: cartas con la foto ENTERA sobre el tono del personaje; lo pagado abajo para no tapar la cara */
+/* equipo: cartas con la foto llenando toda la carta (recorta lo que sobra por los lados, centrada en la cara; antes iba entera y el
+   hueco que sobraba quedaba como un bloque de color liso). El tono del personaje solo se ve si no hay foto. Lo pagado abajo. */
 #game .pp-team{order:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0}
 #game.ufc .pp-team,#game.fut .pp-team{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 #game .pp-s{min-width:0;display:grid;gap:4px;align-content:start}
 #game .pp-sa{position:relative;display:grid;place-items:center;aspect-ratio:3/4;overflow:hidden;border-radius:12px;font-style:normal;border:1.5px dashed color-mix(in srgb,var(--ink) 18%,transparent)}
 #game.fut .pp-sa{aspect-ratio:4/5}
 #game .pp-s.full .pp-sa{border:0;background:radial-gradient(120% 90% at 50% 28%,hsl(var(--h,30) 55% 42%),hsl(var(--h,30) 45% 14%));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
-#game .pp-sa img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+#game .pp-sa img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
 #game .pp-sa .e{font-size:2.2rem}
 #game .pp-n{font:900 2rem/1 var(--disp);color:color-mix(in srgb,var(--ink) 16%,transparent)}
 #game .pp-sa em{position:absolute;left:5px;bottom:5px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.66);color:#fff;font:900 .62rem/1.2 var(--serif);font-style:normal;letter-spacing:.02em}
@@ -385,9 +380,10 @@ body.fs3d .end.battle>.ab-res{position:fixed;left:50%;top:calc(var(--dockY,96px)
     padding:10px max(12px,calc((100vw - 560px)/2),env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,calc((100vw - 560px)/2),env(safe-area-inset-left,0px));
     background:color-mix(in srgb,var(--card) 86%,transparent);-webkit-backdrop-filter:var(--ui-blur);backdrop-filter:var(--ui-blur);box-shadow:inset 0 3px 0 var(--c),0 -20px 40px -24px rgba(0,0,0,.95)}
   #game .pp.me .pp-row{grid-column:1;grid-row:1}
-  #game .pp.me .pp-cus{display:none} /* en el móvil no se escribe la puja: Pujar y las pujas rápidas bastan */
+  #game .pp.me .pp-cus{display:none} /* en el móvil no se escribe la puja: basta con Pujar */
   #game .pp.me .pp-skip{grid-column:2;grid-row:1;flex-direction:column;justify-content:center;gap:6px;min-height:0;padding:6px 8px;font-size:.68rem;line-height:1.15;text-align:center}
-  #game .pp.me .pp-skip .sl{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  #game .pp.me .pp-skip .sl{flex:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #game .pp.me .pp-ski,#game .pp:not(.me,.rv) .pp-ski{width:16px;height:16px}
   #game .pp.me .pp-msg:not(:empty){position:fixed;left:0;right:0;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:17;width:max-content;max-width:calc(100vw - 32px);margin:0 auto;padding:9px 14px;border-radius:999px;
     background:rgba(22,21,29,.95);box-shadow:inset 0 0 0 1px rgba(255,107,90,.45),0 14px 30px -14px #000;animation:uiTin .35s var(--ui-spring) both}
   body.ingame:not(.fs3d):has(#game .pp.me) .wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
@@ -395,7 +391,6 @@ body.fs3d .end.battle>.ab-res{position:fixed;left:50%;top:calc(var(--dockY,96px)
 }
 
 @media(max-width:560px){
-  #game .pp.me .pp-j{min-width:50px;padding:0 6px;font-size:1rem}
   #game .pp.me .pp-bid{padding:8px 12px}
   #game .pp.me .pp-bid>b{font-size:1.7rem}
 
@@ -420,7 +415,7 @@ body.fs3d .end.battle>.ab-res{position:fixed;left:50%;top:calc(var(--dockY,96px)
   #game .pp:not(.me,.rv) .pp-m b{font-size:1.3rem}
   #game .pp:not(.me,.rv) .pp-id h2{font-size:.9rem}
   #game .pp:not(.me,.rv) .pp-st{margin-top:8px;font-size:.72rem}
-  #game .pp:not(.me,.rv) .pp-j,#game .pp:not(.me,.rv) .pp-cus{display:none}
+  #game .pp:not(.me,.rv) .pp-cus{display:none}
   #game .pp:not(.me,.rv) .pp-ctl{margin-top:10px}
   #game .pp:not(.me,.rv) .pp-bid{min-height:56px;padding:8px 10px}
   #game .pp:not(.me,.rv) .pp-bid>b{font-size:1.5rem}

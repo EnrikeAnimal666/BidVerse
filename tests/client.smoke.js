@@ -102,6 +102,13 @@ async function play(cat,seed){
 }
 process.on('unhandledRejection',e=>{throw e});
 (async()=>{
+  { // combate táctico online: los eventos que manda el servidor no deben dar «versión distinta» (la habilidad ★ lista va en can[].a y no es un nombre)
+    const h=run('anime',1);
+    const bad=JSON.parse(J(h,`JSON.stringify((()=>{const A=POOLS.anime,bad=[];for(let i=0;i<300;i++){const pk=()=>({...A[Math.floor(Math.random()*A.length)]});
+      const B=BidEngine.battle({rng:BidEngine.mulberry32(i+1),P:[{c:[pk(),pk(),pk()]},{c:[pk(),pk(),pk()]}]});let ev=B.ev,g=0;
+      for(;;){bad.push(...evNames(ev).filter(n=>!byN.has(n)));if(B.w!==null||g++>400)break;ev=BidEngine.bStep(B,[0,1].map(p=>BidEngine.bAuto(B,p,2)))}}return bad})())`)); // como texto: los arrays del vm son de otro contexto
+    assert.deepStrictEqual(bad,[],'nombres desconocidos en los eventos del combate táctico: '+bad.slice(0,5).join(', '));
+  }
   let ok=0;const rows=[];
   for(const cat of['anime','ufc','futbol'])for(let s=1;s<=15;s++){const r=await play(cat,s*7919);ok++;if(s<=2)rows.push(cat+' #'+s+': '+JSON.stringify(r))}
   console.log(rows.join('\n'));console.log('OK',ok,'partidas completas (subasta + combate) sin errores');process.exit(0);

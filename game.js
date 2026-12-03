@@ -173,13 +173,14 @@ function setLang(l){
 }
 applyLang();
 /* ---------- PANELES DE LA SUBASTA ----------
-   Contra la CPU u online, TU panel (.pp.me) es el grande y el único con botones: Pujar (+1, enseña la cantidad que pujarías), saltos
-   rápidos de +2/+5 (+5M/+10M en fútbol), cantidad exacta y Saltar. El del rival (.pp.rv) es una ficha compacta sin botones: su dinero,
+   Contra la CPU u online, TU panel (.pp.me) es el grande y el único con botones: Pujar (+1, enseña la cantidad que pujarías; se puede
+   pulsar seguido, también con Espacio, aunque ya vayas ganando), cantidad exacta y Saltar (con su icono). El del rival (.pp.rv) es una ficha compacta sin botones: su dinero,
    qué está haciendo, los saltos que le quedan y su equipo (antes se veían su casilla y su +1 en gris y liaban). Sus controles siguen en
    la página, ocultos y desactivados, para que el resto del código no cambie. En una partida local los dos paneles son iguales. */
 const ctlOf=p=>net?p===net.me:CPU?p===0:true,                         // ¿se puja desde este panel?
-  roleOf=p=>net||CPU?(ctlOf(p)?'me':'rv'):'',
-  JUMPS=()=>cat==='futbol'?[5,10]:[2,5];                               // pujas rápidas además del +1
+  roleOf=p=>net||CPU?(ctlOf(p)?'me':'rv'):'';
+// icono de Saltar (⏭: pasar al siguiente), con el mismo trazo que los iconos de ui.js
+const SKIP_ICO='<svg class="pp-ski" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 6.5v11L14 12z" fill="currentColor"/><path d="M18.5 6.5v11"/></svg>';
 const PP_T={en:{you:'You',rival:'Rival',budget:'Budget',take:'Take it',free:'Free',winning:'Winning',rand:'Random',exact:'Exact amount',key:'Space',skips:'Skips',
   stLead:'You’re winning',stOut:'Outbid · {0}',stFree:'Free lot for you',stPass:'You passed',stDone:'Your team is complete',stBroke:'No money left',
   rLead:'Winning · {0}',rPass:'Passed',rDone:'Out of this lot',rThink:'Thinking…',rFree:'Free lot for them'},
@@ -192,9 +193,9 @@ function panel(p){const n=p+1,r=roleOf(p),mo=cat==='futbol';
 <header class="pp-hd">${padAv(p)||`<div class="pad">${n}</div>`}<div class="pp-id"><small class="pp-tag">${r?ppT(r==='me'?'you':'rival'):t('player',n)}</small><h2>${t('player',n)}</h2>${mo?`<small class="fpb" id="fb${p}"></small>`:''}</div><div class="pp-m"><small>${ppT('budget')}</small><b id="m${p}"></b></div></header>
 <p class="pp-st" id="st${p}" aria-live="polite"></p>
 <div class="pp-ctl"${r==='rv'?' hidden':''}>
-<div class="pp-row"><button type="button" class="pp-bid" id="u${p}" onmousedown="event.preventDefault()" onclick="plus(${p})"><span id="ul${p}"></span><b id="ua${p}"></b>${r==='me'?`<kbd>${ppT('key')}</kbd>`:''}</button>${JUMPS().map(j=>`<button type="button" class="pp-j" id="j${p}x${j}" onmousedown="event.preventDefault()" onclick="plus(${p},${j})">+${j}${mo?'M':''}</button>`).join('')}</div>
+<div class="pp-row"><button type="button" class="pp-bid" id="u${p}" onmousedown="event.preventDefault()" onclick="plus(${p})"><span id="ul${p}"></span><b id="ua${p}"></b>${r==='me'?`<kbd>${ppT('key')}</kbd>`:''}</button></div>
 <div class="pp-cus"><label class="pp-inp"><span>${mo?'€':'$'}</span><input id="i${p}" type="number" min="1" step="1" inputmode="numeric" placeholder="${ppT('exact')}" aria-label="${ppT('exact')}" onkeydown="if(event.key==='Enter')place(${p})"></label><button type="button" class="pp-go" id="g${p}" onmousedown="event.preventDefault()" onclick="place(${p})">${t('bidBtn')}</button></div>
-<button type="button" class="pp-skip" id="k${p}" onmousedown="event.preventDefault()" onclick="skip(${p})"><span class="sl" id="kl${p}">${t('skipLbl')}</span><span class="pp-pips" id="kp${p}"></span></button>
+<button type="button" class="pp-skip" id="k${p}" onmousedown="event.preventDefault()" onclick="skip(${p})">${SKIP_ICO}<span class="sl" id="kl${p}">${t('skipLbl')}</span><span class="pp-pips" id="kp${p}"></span></button>
 </div>
 <div class="pp-msg" id="e${p}" aria-live="polite"></div>
 <div class="pp-team" id="s${p}"></div></section>`}
@@ -228,7 +229,7 @@ function startOnline(cat_,names,me,send,avs){
   if(cat_!=='ufc')load3d(cat_==='futbol'?'foot':'main');
   CPU=null;BT=null;CMD=null;closeLineup();gameBg(cat_);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';document.body.classList.remove('fs3d');
   $('end').className='end';$('end').innerHTML='';$('end').style.display='none';
-  cat=cat_;net={names,me,send,avs:avs||[]};$('game').classList.toggle('ufc',cat==='ufc');$('game').classList.toggle('fut',cat==='futbol');
+  askReset();cat=cat_;net={names,me,send,avs:avs||[]};$('game').classList.toggle('ufc',cat==='ufc');$('game').classList.toggle('fut',cat==='futbol');
   G={cat,divs:cat==='futbol'?FDIVS:[],P:[{m:0,c:[]},{m:0,c:[]}],dv:'',phase:'idle',cur:null,bid:0,leader:-1,left:SECS,free:-1,fp:false,passed:[false,false],skips:[2,2],locked:true};netForms(G,null);mirror();
   wantImg(POOLS[cat]);
   $('P1').innerHTML=panel(0);$('P2').innerHTML=panel(1);
@@ -237,6 +238,10 @@ function startOnline(cat_,names,me,send,avs){
 function netForms(g,f){if(g.cat!=='futbol')return;g.form=[0,1].map(p=>BidEngine.form(f&&f[p]).k);g.needs=g.form.map(BidEngine.formNeeds)} // online: formaciones que manda el servidor
 function mismatch(){const b=$('netbar');if(!b)return;b.style.display='block';b.textContent=lang==='en'?'The server runs a different game version than this page. Restart the server with the updated files and reload with Ctrl+F5.':'El servidor tiene una versión distinta del juego que esta página. Reinicia el servidor con los archivos actualizados y recarga con Ctrl+F5.'}
 const unk=l=>{const m=l.some(n=>n&&!byN.has(n));if(m)mismatch();return m}; // nombres que el servidor manda y esta página no conoce = versiones mezcladas
+/* Nombres de personaje dentro de un guion o de unos eventos de combate: los campos n / a / b con texto. Se salta 'can' (lo que puede
+   elegir cada uno en el combate táctico): su 'a' es la habilidad ★ lista ('domain', 'hakai'…), no un nombre. Antes se tomaba por
+   un personaje desconocido y salía el aviso de «versión distinta» a mitad de combate online. */
+const evNames=x=>{const ns=[];JSON.stringify(x,(k,v)=>{if(k==='can')return;if((k==='n'||k==='a'||k==='b')&&typeof v==='string')ns.push(v);return v});return ns};
 function netState(s,ev){if(unk([s.cur,...s.P.flatMap(p=>p.c.map(c=>c.n))]))return; // estado completo del servidor + eventos que lo han provocado
   G={cat:s.cat,divs:s.cat==='futbol'?FDIVS:[],dv:s.dv,phase:s.phase,cur:s.cur?byN.get(s.cur):null,bid:s.bid,leader:s.leader,left:s.left,free:s.free,fp:!!s.fp,passed:s.passed,skips:s.skips,locked:s.locked,
      P:s.P.map(p=>({m:p.m,c:p.c.map(c=>({...byN.get(c.n),paid:c.paid,free:c.free}))}))};
@@ -244,7 +249,7 @@ function netState(s,ev){if(unk([s.cur,...s.P.flatMap(p=>p.c.map(c=>c.n))]))retur
   mirror();
   for(const e of ev)onEv(e);
 }
-function netFight(f){closeLineup();const ns=[];JSON.stringify(f.script,(k,v)=>{if((k==='n'||k==='a'||k==='b')&&typeof v==='string')ns.push(v);return v});if(unk(ns))return;const tk=++bt,me=net&&net.me;(f.kind==='ufc'?night:f.kind==='futbol'?match:run)(tk,f.script).then(()=>{if(tk===bt&&f.pts&&window.bvPts)bvPts(f.pts,me)}).catch(er=>{if(er!==0)throw er})}
+function netFight(f){closeLineup();if(unk(evNames(f.script)))return;const tk=++bt,me=net&&net.me;(f.kind==='ufc'?night:f.kind==='futbol'?match:run)(tk,f.script).then(()=>{if(tk===bt&&f.pts&&window.bvPts)bvPts(f.pts,me)}).catch(er=>{if(er!==0)throw er})}
 function toMenu(){CPU=null;BT=null;CMD=null;closeLineup();if(net){net.send({t:'leave'});net=null;if(window.olReset)olReset()}$('gbg').style.display='none';document.body.classList.remove('night','ingame','fs3d');bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';$('game').style.display='none';$('menu').style.display='block'}
 const out=p=>BidEngine.out(G,p);
 function hint(){$('info').textContent=free<0?t((net||CPU)&&typeof matchMedia==='function'&&matchMedia('(max-width:860px)').matches?'hintBaseM':'hintBase'):fp?t('hintPass',2-free,free+1):gives(free)?t('hintGift',2-free,free+1):t('hintFree',2-free,free+1,skips[free])}
@@ -260,7 +265,7 @@ function apply(res){
 }
 function onEv(e){switch(e.t){
   case 'lot':
-    wantImg([cur],true);
+    askReset();wantImg([cur],true);
     {const nx=G&&G.deck&&G.deck[G.idx+1];if(nx&&nx.img&&typeof Image==='function')try{new Image().src=nx.img}catch(e){}} // la foto del siguiente lote, ya descargada: sale al instante
     $('pic').innerHTML=(cur.img?lotImg(cur):`<div class="e">${cur.e}</div>`)+(cur.kind==='futbol'?`<div class="fovr${cur.leg?' leg':''}"><b>${cur.ovr}</b><span>${roleT(cur.role)}</span>${fstHtml(cur)}</div>`:'')+'<div class="stamp" id="stamp"><span id="st"></span></div>';
     $('pic').style.setProperty('--h',cur.h);
@@ -310,7 +315,7 @@ function goHome(ev){
 function timer(){$('bar').style.width=Math.max(left,0)/SECS*100+'%';$('barw').classList.toggle('low',left<=3);$('tm').textContent='0:'+pad2(Math.max(left,0))}
 function futSlot(p,c){return Math.max(0,BidEngine.futLine(P[p].c,(G.form||[])[p]).findIndex(o=>o.c&&o.c.n===c.n))} // el hueco de la formación donde ha encajado
 const POS_S={es:{GK:'POR',DEF:'DEF',MID:'MED',FWD:'DEL'},en:{GK:'GK',DEF:'DEF',MID:'MID',FWD:'FWD'}};
-/* equipo de cada panel: cartas con la foto entera (sin recortar) sobre el tono del personaje, lo que pagó en una esquina y debajo su
+/* equipo de cada panel: cartas con la foto llenando la carta (ui.css · .pp-sa img), lo que pagó en una esquina y debajo su
    nombre (fútbol: posición y media · UFC: división · anime: su serie). Los huecos libres dicen qué falta. */
 const pips=n=>[0,1].map(i=>`<i class="${i<n?'on':''}"></i>`).join('');
 const tCard=(c,meta,k='')=>`<div class="pp-s full${k}" style="--h:${c.h}"><i class="pp-sa">${imgOf(c.n)?`<img src="${imgOf(c.n)}" alt="${c.n}" decoding="async">`:`<span class="e">${c.e}</span>`}<em>${c.paid?money(c.paid):c.free?t('free'):ppT('rand')}</em></i><b>${dnh(c)}</b><small>${meta}</small></div>`;
@@ -333,16 +338,15 @@ function render(){
   $('who').className='who'+(leader>=0?' w'+(leader+1):'');
   $('lot').classList.toggle('lead1',leader===0);$('lot').classList.toggle('lead2',leader===1);
   for(let p=0;p<2;p++){
-    const sd=$('P'+(p+1)).firstElementChild,r=roleOf(p),ctl=ctlOf(p),tk=free===p,ld=leader===p,shut=locked||passed[p],nb=bid+1;
+    const sd=$('P'+(p+1)).firstElementChild,r=roleOf(p),ctl=ctlOf(p),tk=free===p,ld=leader===p,shut=locked||passed[p],nb=nextBid(p);
     $('m'+p).textContent=money(P[p].m);
     const s=$('s'+p),h=teamHtml(p);if(s._h!==h){s.innerHTML=h;s._h=h} // solo si ha cambiado: las fotos no parpadean en cada puja
     // Lote gratis para él (el rival ya está lleno, sin dinero o ha pasado): el botón grande dice «Coger · Gratis» y es el único que se ve.
     sd.classList.toggle('take',tk);sd.classList.toggle('lead',ld);sd.classList.toggle('beat',leader>=0&&!ld&&!shut&&nb<=P[p].m);
-    // Pujar: enseña la cantidad que pujarías (la última +1). Si ya vas ganando se queda en «Vas ganando» (subirte a ti mismo solo te cuesta dinero).
-    const ub=$('u'+p);ub.disabled=!ctl||shut||ld||(!tk&&nb>P[p].m);ub.classList.toggle('win',ld&&!tk);
-    $('ul'+p).textContent=tk?ppT('take'):ld?ppT('winning'):t('bidBtn');$('ua'+p).textContent=tk?ppT('free'):money(ld?bid:nb);
-    JUMPS().forEach(j=>{const b=$('j'+p+'x'+j);if(b)b.disabled=!ctl||shut||ld||tk||bid+j>P[p].m});
-    $('g'+p).disabled=$('i'+p).disabled=!ctl||shut||ld||tk;
+    // Pujar: enseña la cantidad que pujarías (la última +1). Sigue activo aunque vayas ganando: se puede pujar seguido (Espacio una y otra vez).
+    $('u'+p).disabled=!ctl||shut||(!tk&&nb>P[p].m);
+    $('ul'+p).textContent=tk?ppT('take'):t('bidBtn');$('ua'+p).textContent=tk?ppT('free'):money(nb);
+    $('g'+p).disabled=$('i'+p).disabled=!ctl||shut||tk;
     $('k'+p).disabled=!ctl||locked||ld||!(leader>=0)&&(passed[p]||skipLocked(p));
     $('kl'+p).textContent=leader>=0&&!ld?t('concede',leader+1):passed[p]?t(out(p)?'autoPass':'passed'):skipLocked(p)?t('noSkips'):t(free!==p?'skipLbl':fp?'passBoth':gives(p)?'passGift':'passFree');
     $('kp'+p).innerHTML=pips(skips[p]);
@@ -350,9 +354,20 @@ function render(){
     $('st'+p).innerHTML=ppStatus(p,r);
   }
 }
-function err(p,t){$('e'+p).textContent=t;setTimeout(()=>{if($('e'+p).textContent===t)$('e'+p).textContent=''},2500)}
+function err(p,t){if(net&&p===net.me)askReset();$('e'+p).textContent=t;setTimeout(()=>{if($('e'+p).textContent===t)$('e'+p).textContent=''},2500)}
 function place(p){if(net){if(p===net.me)net.send({t:'bid',amount:$('i'+p).value});return}apply(BidEngine.place(G,p,$('i'+p).value))}
-function plus(p,j=1){if(free===p)return place(p);const v=bid+j;if(net){if(p===net.me)net.send({t:'bid',amount:v});return}apply(BidEngine.place(G,p,v))} // puja la última +1 ($1 o 1M) · j: salto rápido (+2, +5…)
+/* PUJAR SEGUIDO (online): cada pulsación sube +1 sobre la última puja que TÚ has mandado, aunque el servidor aún no la haya confirmado.
+   Antes se calculaba sobre la última confirmada y dos pulsaciones rápidas mandaban la misma cantidad (la segunda daba error).
+   Se manda como mucho una puja cada ASK_MS: el servidor corta la conexión a quien manda más de 10 mensajes por segundo; si pulsas más
+   rápido, las pulsaciones se juntan en una sola puja con la suma (3 pulsaciones = +3). En local la puja se aplica al momento. */
+const ASK_MS=130;let ask=0,askSent=0,askAt=0,askTm=0;
+function askReset(){ask=askSent=0;clearTimeout(askTm);askTm=0}
+const nextBid=p=>Math.max(bid,net&&p===net.me?ask:0)+1; // lo que pujarías ahora con Pujar
+function sendAsk(){askTm=0;if(!net||ask<=Math.max(bid,askSent))return;const w=askAt+ASK_MS-Date.now();if(w>0){askTm=setTimeout(sendAsk,w);return}
+  askSent=ask;askAt=Date.now();net.send({t:'bid',amount:ask})}
+function plus(p){if(free===p)return place(p); // puja la última +1 ($1 o 1M)
+  if(net){if(p!==net.me)return;const v=nextBid(p);if(v>P[p].m)return;ask=v;if(!askTm)sendAsk();render();return}
+  apply(BidEngine.place(G,p,bid+1))}
 // Espacio = Pujar desde tu panel (la puja más rápida en el ordenador). No actúa si estás escribiendo o con el foco en otro botón.
 document.addEventListener('keydown',e=>{if(e.key!==' '||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||!(net||CPU)||!G||G.phase!=='bidding')return;
   const tg=e.target;if(tg&&(tg.isContentEditable||/^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test(tg.tagName)))return;
@@ -1189,7 +1204,7 @@ const mkSrc=(ev,fin)=>{const s={q:(ev||[]).slice(),w:null,quiet:0,
   push(a){s.q.push(...(a||[]));const w=s.w;s.w=null;if(w)w()},
   async next(){while(!s.q.length){if(fin)return null;await new Promise(r=>{s.w=r})}return s.q.shift()}};return s};
 function netBt(m){ // online: eventos del combate táctico ('start' = empieza, o al reconectar se rehace desde el principio con sync)
-  const ev=Array.isArray(m.ev)?m.ev:[],ns=[];JSON.stringify(ev,(k,v)=>{if((k==='n'||k==='a'||k==='b')&&typeof v==='string')ns.push(v);return v});if(unk(ns))return;
+  const ev=Array.isArray(m.ev)?m.ev:[];if(unk(evNames(ev)))return;
   if(ev[0]&&ev[0].t==='start'){
     closeLineup();const tk=++bt,me=net&&net.me,src=mkSrc(ev);
     if(m.sync){const l=ev[ev.length-1];src.quiet=ev.length-(l&&(l.t==='need'||l.t==='end')?1:0)}
