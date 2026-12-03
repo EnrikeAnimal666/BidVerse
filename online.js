@@ -6,30 +6,30 @@
   try{token=localStorage.getItem('bvtoken');myName=localStorage.getItem('bvname')||''}catch(e){}
   const say=(id,txt)=>{const e=$(id);if(e)e.textContent=txt||''};
   const bar=txt=>{const b=$('netbar');if(!b)return;b.style.display=txt?'block':'none';b.textContent=txt||''};
-  const show=v=>{['olForm','olWait','olConn'].forEach(x=>{const e=$(x);if(e)e.style.display=x===v?'block':'none'})};
   const send=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
   const myAv=()=>window.bvAv?bvAv():null; // personaje elegido como foto de perfil (lo pone el menú)
   const errText=c=>{const k='ol_'+c;const s=u(k);return s===k?u('ol_server'):s};
+  /* Sin ventana «Partida online»: crear o entrar en una sala lleva directo a la pantalla de la sala. Mientras conecta, un aviso
+     con «Cancelar» (ui.js → UI.toast) y el botón Unirse girando; si algo falla, un aviso rojo y el código tiembla. */
+  const toast=(msg,o)=>{if(window.UI)return UI.toast(msg,o);if(o&&o.type==='error')alert(msg)};
+  const busy=on=>{const b=$('hJoin');if(b){b.classList.toggle('busy',!!on);b.disabled=!!on}};
+  const done=()=>{busy(false);if(window.UI)UI.toast.dismiss('ol')};
+  const fail=msg=>{busy(false);toast(msg,{type:'error',id:'ol'});const i=$('hCode');if(i&&i.offsetParent){i.classList.remove('bad');void i.offsetWidth;i.classList.add('bad');i.focus()}};
+  const wait=k=>toast(lt(k),{type:'loading',id:'ol',action:{label:lt('stop'),fn:()=>olCancel()}});
+  const noServer=()=>{if(location.protocol!=='file:')return false;toast(u('olNoServer'),{type:'error'});return true};
 
-  window.openOnline=function(view){
-    if(location.protocol==='file:'){alert(u('olNoServer'));return}
-    $('olName').value=myName;say('olErr','');show(room&&!inGame?'olWait':(view||'olForm'));$('online').classList.add('open');
-    const m=/[?&]sala=([A-Za-z0-9]{5})/.exec(location.search);if(m&&!room)$('olCode').value=m[1].toUpperCase();
-    if(!connected)connect();
-  };
-  window.closeOnline=function(){$('online').classList.remove('open')};
-  window.olReset=function(){room=null;inGame=false;peerOff=false;bar('');say('olErr','')};
+  window.olReset=function(){room=null;inGame=false;peerOff=false;bar('')};
 
-  function name(){const n=$('olName').value.trim();myName=n;try{localStorage.setItem('bvname',n)}catch(e){}return n}
-  window.olCreate=function(cat){pending={t:'create',cat};lastCat=cat;iCreated=true;say('olErr','');flush()};
-  window.olJoin=function(){const c=$('olCode').value.trim().toUpperCase();if(!c)return;pending={t:'join',code:c};iCreated=false;say('olErr','');flush()};
-  window.olCancel=function(){pending=null;if(seekCat){seekCat=null;send({t:'unseek'})}send({t:'leave'});olReset();closeOnline();hideLobby(true)};
+  function name(){const n=(window.bvUser&&bvUser())||myName||'';myName=n;return n} // el nombre es el de tu cuenta (para jugar online hay que haber entrado)
+  window.olCreate=function(cat){if(noServer())return;pending={t:'create',cat};lastCat=cat;iCreated=true;wait('creating');flush()};
+  window.olJoin=function(code){if(noServer())return;const c=String(code||'').trim().toUpperCase();
+    if(!/^[A-Z0-9]{5}$/.test(c)){fail(lt('badCode'));return}
+    pending={t:'join',code:c};iCreated=false;busy(true);wait('joining');flush()};
+  window.olCancel=function(){pending=null;if(seekCat){seekCat=null;send({t:'unseek'})}send({t:'leave'});olReset();done();hideLobby(true)};
   // BUSCAR PARTIDA: el servidor te empareja con el primero que esté buscando en la misma categoría
-  window.olSeek=function(cat){if(location.protocol==='file:'){alert(u('olNoServer'));return}
+  window.olSeek=function(cat){if(noServer())return;
     seekCat=cat;lastCat=cat;iCreated=false;preload(cat);pending={t:'seek',cat};seekScreen(cat);flush()};
   window.olUnseek=function(){if(!seekCat)return;seekCat=null;pending=null;send({t:'unseek'});hideLobby(true)};
-  window.olCopy=function(){const url=location.origin+location.pathname+'?sala='+room.code;
-    (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>say('olCopyOk',u('olCopied')),()=>{prompt(u('olCopy'),url)})};
   function flush(){if(connected&&pending){const p=pending;pending=null;
     send({t:'hello',name:name()||undefined,av:myAv(),token,auth:window.bvAuth?bvAuth():undefined}); // refresca el nombre y el avatar antes de crear/entrar
     send(p)}else if(!connected)connect()}
@@ -48,13 +48,13 @@
     case 'welcome':connected=true;token=m.token;if(seekCat&&!room&&!inGame&&!pending)pending={t:'seek',cat:seekCat}; // se cortó mientras buscaba: vuelve a la cola
       if(!m.user&&window.bvAuth&&bvAuth()&&window.bvLoggedOut)bvLoggedOut(); // el servidor no reconoce la sesión guardada
       try{localStorage.setItem('bvtoken',token);if(!myName)localStorage.setItem('bvname',m.name)}catch(e){}
-      if(!myName)$('olName').value=m.name;flush();break;
+      if(!myName)myName=m.name;flush();break;
     case 'room': // sala en espera (o actualización)
-      room=m;preload(m.cat);if(m.phase==='lobby'){inGame=false;$('olCodeBig').textContent=m.code;say('olCopyOk','');closeOnline();clearTimeout(lbShow);lbShow=setTimeout(()=>lobby(m),iCreated?0:300)}break; // sala en espera: pantalla propia
+      room=m;preload(m.cat);if(m.phase==='lobby'){inGame=false;done();clearTimeout(lbShow);lbShow=setTimeout(()=>lobby(m),iCreated?0:300)}break; // sala en espera: pantalla propia
     case 'seeking':if(seekCat){const e=$('skN');if(e)e.textContent=m.n>1?lt('seekN').replace('{0}',m.n):''}break;
     case 'start': // empieza (o se reanuda / revancha) una partida
-      seekCat=null;clearTimeout(lbShow);hideLobby(false);
-      room=Object.assign(room||{},{code:room&&room.code,cat:m.cat,names:m.names,you:m.you});inGame=true;closeOnline();bar('');peerOff=false;
+      seekCat=null;clearTimeout(lbShow);hideLobby(false);done();
+      room=Object.assign(room||{},{code:room&&room.code,cat:m.cat,names:m.names,you:m.you});inGame=true;bar('');peerOff=false;
       startOnline(m.cat,m.names,m.you,send,m.avs);break;
     case 'state':if(inGame&&net)netState(m.s,m.ev);break;
     case 'tick':if(inGame&&net){left=G.left=m.left;timer();tickSnd()}break;
@@ -71,8 +71,8 @@
     case 'peerleft':bar((m.timeout?u('olTimeout'):u('olPeerLeft'))+(m.pts&&window.bvPtsText?' '+bvPtsText(m.pts,m.you,true):''));if(net){const b=document.createElement('button');b.textContent=u('olBackMenu');b.onclick=()=>toMenu();$('netbar').appendChild(b)}room=null;inGame=false;break;
     case 'kicked':wantOpen=false;bar(u('olKicked'));hideLobby(true);break;
     case 'err':{const msg=errText(m.code);if(seekCat){seekCat=null;hideLobby(true)}
-      if(m.code==='needLogin'&&window.openLogin){if(window.bvLoggedOut)bvLoggedOut();closeOnline();openLogin('in');break} // sin sesión: ventana de cuenta
-      if($('online').classList.contains('open')){const c=$('olConn');if(c&&c.style.display!=='none')show('olForm');say('olErr',msg)}else if(net)err(net.me,t(m.code,m.arg));else alert(msg)}break;
+      if(m.code==='needLogin'&&window.openLogin){done();if(window.bvLoggedOut)bvLoggedOut();openLogin('in');break} // sin sesión: ventana de cuenta
+      if(net&&inGame)err(net.me,t(m.code,m.arg));else fail(msg)}break; // fuera de la partida (sala que no existe, llena…): aviso, sin ventanas
   }}
   function preload(c){try{if(c&&typeof wantImg==='function'&&POOLS[c])wantImg(POOLS[c])}catch(e){}} // fotos de la categoría mientras se espera al rival
   window.bvPreload=preload;
@@ -82,17 +82,19 @@
   const LB={es:{title:'Sala creada',sub:'Pásale el código o el enlace a tu rival. La partida empieza sola en cuanto entre.',code:'Código de sala',link:'Copiar enlace',copy:'Copiar código',share:'Compartir',copied:'¡Copiado!',
       cat3:'Fútbol',you:'Tú',ready:'Listo',wait:'Esperando rival',notYet:'Todavía no ha entrado',waiting:'Esperando',cancel:'Cancelar sala',back:'← Menú',player:'Jugador',
       anime:['3 personajes por jugador','$20 para pujar','10 s por puja','Combate por equipos'],ufc:['1 peleador por categoría','8 categorías','$40 para pujar','Noche de combates'],futbol:['11 jugadores · 44 formaciones','100M para fichar','50 leyendas + 250 actuales','Partido simulado'],shareTxt:'¡Únete a mi sala de BidVerse! Código: ',
-      seekT:'Buscando rival',seekSub:'Te emparejamos con el primero que busque partida en esta categoría. La partida empieza sola.',seekCpu:'Jugar contra la CPU mientras tanto',seekCancel:'Dejar de buscar',seekN:'{0} jugadores buscando ahora'},
+      seekT:'Buscando rival',seekSub:'Te emparejamos con el primero que busque partida en esta categoría. La partida empieza sola.',seekCpu:'Jugar contra la CPU mientras tanto',seekCancel:'Dejar de buscar',seekN:'{0} jugadores buscando ahora',
+      creating:'Creando tu sala…',joining:'Entrando en la sala…',stop:'Cancelar',badCode:'El código de sala tiene 5 letras o números.'},
     en:{title:'Room created',sub:'Send the code or the link to your rival. The game starts on its own as soon as they join.',code:'Room code',link:'Copy link',copy:'Copy code',share:'Share',copied:'Copied!',
       cat3:'Football',you:'You',ready:'Ready',wait:'Waiting for rival',notYet:'Not here yet',waiting:'Waiting',cancel:'Cancel room',back:'← Menu',player:'Player',
       anime:['3 characters per player','$20 to bid','10 s per bid','Team battle'],ufc:['1 fighter per division','8 divisions','$40 to bid','Fight night'],futbol:['11 players · 44 formations','100M to sign','50 legends + 250 current','Simulated match'],shareTxt:'Join my BidVerse room! Code: ',
-      seekT:'Finding an opponent',seekSub:'You will be paired with the first player looking for a game in this category. The game starts on its own.',seekCpu:'Play the CPU meanwhile',seekCancel:'Stop searching',seekN:'{0} players searching now'}};
+      seekT:'Finding an opponent',seekSub:'You will be paired with the first player looking for a game in this category. The game starts on its own.',seekCpu:'Play the CPU meanwhile',seekCancel:'Stop searching',seekN:'{0} players searching now',
+      creating:'Creating your room…',joining:'Joining the room…',stop:'Cancel',badCode:'Room codes have 5 letters or numbers.'}};
   const lt=k=>(LB[typeof lang!=='undefined'&&LB[lang]?lang:'es'])[k];
   let lbClock=0,lbT0=0,lbRoom=null;
   const url=c=>location.origin+location.pathname+'?sala='+c;
   const copy=txt=>(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{say('lbOk',lt('copied'));setTimeout(()=>say('lbOk',''),1800)},()=>prompt(lt('link'),txt));
   function paintLobby(){
-    const m=lbRoom;if(!m)return;const cat=m.cat||lastCat,el=$('lobby'),nm=myName||($('olName')&&$('olName').value)||'—';
+    const m=lbRoom;if(!m)return;const cat=m.cat||lastCat,el=$('lobby'),nm=name()||'—';
     el.className='lobby lb-'+cat;
     el.innerHTML=`<div class="lb-card">
 <div class="lb-band"><button class="lb-back" id="lbBack">${lt('back')}</button><span class="lb-cat">${cat==='ufc'?'UFC':cat==='futbol'?(lt('cat3')||'Fútbol'):'Anime'}</span></div>
@@ -202,6 +204,7 @@
     .then(r=>r.json().catch(()=>({err:'server'})).then(j=>Object.assign(j,{status:r.status})));
   const dropLocal=()=>{tok='';me=null;save();paint()};
   window.bvAuth=()=>tok||null;
+  window.bvUser=()=>me&&me.name||null; // tu nombre en las salas online
   window.bvAv=()=>me&&me.av||null;
   window.bvAdmin=()=>!!(me&&me.admin); // modo admin (admin.js): solo las cuentas que el servidor marca como admin
   window.bvLoggedOut=()=>{if(tok)dropLocal()}; // el servidor no reconoce la sesión (caducada o base de datos nueva)
@@ -307,16 +310,16 @@
   if(tok&&!local)api('me').then(r=>{if(r.user){me=r.user;save();paint()}else if(r.status===401)dropLocal()}).catch(()=>{}); // comprueba la sesión guardada
   // ---- salas: para jugar online hace falta haber iniciado sesión ----
   const need=fn=>{if(me)fn();else{openLogin('in');pend=fn}}; // sin sesión: pide entrar (o crear cuenta) y luego sigue con lo que querías hacer
-  const go=fn=>{openOnline('olConn');if(local)return;$('olName').value=me.name;fn()};
-  window.mkRoom=cat=>{if(window.bvPreload)bvPreload(cat);need(()=>go(()=>olCreate(cat)))};
+  window.mkRoom=cat=>{if(window.bvPreload)bvPreload(cat);need(()=>olCreate(cat))};
   let psCat='anime';
   window.playSheet=cat=>{psCat=cat;if(window.bvPreload)bvPreload(cat);$('psCat').textContent=u(cat==='ufc'?'cat2':cat==='futbol'?'cat3':'cat1');$('play').className='modal open ps-'+cat;setTimeout(()=>$('psSeek').focus(),50)};
   window.closePlay=()=>$('play').classList.remove('open');
-  $('psSeek').onclick=()=>{closePlay();need(()=>{if(local){openOnline('olConn');return}olSeek(psCat)})};
+  $('psSeek').onclick=()=>{closePlay();need(()=>olSeek(psCat))};
   $('psRoom').onclick=()=>{closePlay();mkRoom(psCat)};
   document.querySelectorAll('#play [data-lv]').forEach(b=>b.onclick=()=>{closePlay();if(window.bvPreload)bvPreload(psCat);startCpu(psCat,+b.dataset.lv)});
-  const join=()=>{const c=$('hCode').value.trim();if(!c){$('hCode').focus();return}need(()=>go(()=>{$('olCode').value=c.toUpperCase();olJoin()}))};
+  const join=()=>{const c=$('hCode').value.trim();if(!c){$('hCode').focus();return}need(()=>olJoin(c))};
   $('hJoin').onclick=join;$('hCode').onkeydown=e=>{if(e.key==='Enter')join()};
+  $('hCode').oninput=e=>{const i=e.target,v=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);if(i.value!==v)i.value=v;i.classList.remove('bad')}; // solo letras y números, en mayúsculas
   const m=/[?&]sala=([A-Za-z0-9]{5})/i.exec(location.search);
   if(m){$('hCode').value=m[1].toUpperCase();
     try{history.replaceState(null,'',location.pathname+location.search.replace(/[?&]sala=[A-Za-z0-9]{5}/i,'').replace(/^&/,'?')+location.hash)}catch(e){}

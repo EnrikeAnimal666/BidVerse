@@ -26,9 +26,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Big+Shoulders+Display:wght@800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Big+Shoulders+Display:wght@800;900&display=swap"></noscript>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="ui.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <!-- el 3D (f3d/main.js y f3d/foot.js) lo carga game.js cuando hace falta: load3d -->
 </head><body>
+<div class="ui-bg" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="gbg" class="fx" aria-hidden="true"></div>
 <div class="tick"><div id="mq"></div></div>
 <div class="wrap">
@@ -42,7 +44,13 @@
 </div>
 </div>
 
-<div id="menu"><ul class="modes">
+<div id="menu">
+<header class="hero">
+<p class="hero-k"><i class="hero-dot" aria-hidden="true"></i><span data-ui="heroK">Live 1v1 auctions · online, vs CPU &amp; ranked</span></p>
+<h2 class="hero-h"><span class="hw" style="--i:0"><span data-ui="w1">Bid.</span><span class="hw-g" aria-hidden="true" data-ui="w1">Bid.</span></span> <span class="hw" style="--i:1"><span data-ui="w2">Build.</span><span class="hw-g" aria-hidden="true" data-ui="w2">Build.</span></span> <span class="hw" style="--i:2"><span data-ui="w3">Fight.</span><span class="hw-g" aria-hidden="true" data-ui="w3">Fight.</span></span></h2>
+<p class="hero-s" data-ui="heroS">Outbid your rival for legends, build your team and watch them battle.</p>
+</header>
+<ul class="modes">
 <li><button class="mode m-anime" onclick="playSheet('anime')"><div class="fx fx-anime"><i></i><b></b></div><span class="tt" data-i="cat1">anime</span><span class="ds" data-i="cat1d"></span><span class="ft"><em class="cn" id="ch-anime"></em><strong data-m="play"></strong></span></button></li>
 <li><button class="mode m-ufc" onclick="playSheet('ufc')"><div class="fx fx-ufc"><i></i><b></b></div><span class="tt" data-i="cat2">ufc</span><span class="ds" data-i="cat2d"></span><span class="ft"><em class="cn" id="ch-ufc"></em><strong data-m="play"></strong></span></button></li>
 <li><button class="mode m-foot" onclick="playSheet('futbol')"><div class="fx fx-foot"><i></i><b></b></div><span class="tt" data-i="cat3">Fútbol</span><span class="ds" data-i="cat3d"></span><span class="ft"><em class="cn" id="ch-foot"></em><strong data-m="play"></strong></span></button></li>
@@ -52,7 +60,12 @@
 </div>
 
 <div class="game" id="game">
-<div class="gbar"><button class="back" onclick="toMenu()" data-i="back">← Menú</button><button class="back snd" id="snd" onclick="toggleSnd()" aria-label="Sonido"></button></div>
+<div class="gbar dock" role="toolbar" aria-label="Game controls">
+<button type="button" class="dk dk-exit" id="dkExit" onclick="leaveGame()" data-uia="exitL"><span class="dk-ic" data-ico="exit"></span><span class="dk-l" data-ui="exit">Exit</span></button>
+<span class="dk-sep" aria-hidden="true"></span>
+<div class="dk-vol"><button type="button" class="dk" id="snd" onclick="toggleSnd()" data-uia="sound"></button><input type="range" class="dk-sl" id="dkVol" min="0" max="100" step="1" data-uia="volume"></div>
+<button type="button" class="dk" id="dkFs" onclick="UI.fullscreen()" data-uia="fsOn" hidden></button>
+</div>
 <div class="board">
 <div id="P1"></div>
 <div class="mid">
@@ -71,14 +84,6 @@
 </div>
 </div>
 <div class="modal" id="scale" onclick="if(event.target===this)closeScale()"><div class="mbox"><div class="mh"><h3 data-i="scaleTitle">Escala de poder</h3><button onclick="closeScale()">✕</button></div><div class="tabs"><button data-k="anime" data-i="tabAnime" onclick="scaleTab('anime')">Anime</button><button data-k="ufc" data-i="tabUfc" onclick="scaleTab('ufc')">UFC</button><button data-k="futbol" data-i="tabFut" onclick="scaleTab('futbol')">Fútbol</button></div><p class="mnote" id="scn">Escala de 0 a 1000 basada en lo que cada personaje demuestra en el canon (manga/anime), no en opiniones de fans: sobre todo su capacidad de destrucción, ajustada por velocidad, resistencia, habilidades y técnica. Cada 250 puntos equivalen a 10 veces más poder. Las fotos se descargan de MyAnimeList la primera vez (pueden tardar unos minutos).</p><div id="scl"></div></div></div>
-<div class="modal" id="online" onclick="if(event.target===this)closeOnline()"><div class="mbox ol"><div class="mh"><h3 data-i="olTitle">Partida online</h3><button onclick="closeOnline()">✕</button></div>
-<div id="olForm"><label class="olf"><span data-i="olName">Tu nombre</span><input id="olName" maxlength="16" autocomplete="nickname" data-ph="olNamePh"></label>
-<div class="olrow"><button class="go" onclick="olCreate('anime')" data-i="olCreateAnime">Crear sala · Anime</button><button class="go" onclick="olCreate('ufc')" data-i="olCreateUfc">Crear sala · UFC</button><button class="go" onclick="olCreate('futbol')" data-i="olCreateFutbol">Crear sala · Fútbol</button></div>
-<p class="olor" data-i="olOr">o entra en la sala de un amigo</p>
-<div class="olrow"><input id="olCode" maxlength="5" autocapitalize="characters" spellcheck="false" data-ph="olCodePh" onkeydown="if(event.key==='Enter')olJoin()"><button class="go" onclick="olJoin()" data-i="olJoin">Entrar</button></div></div>
-<div id="olWait" style="display:none"><p data-i="olWaitText">Pasa este código…</p><div class="olcode" id="olCodeBig"></div><div class="olrow"><button class="go" onclick="olCopy()" data-i="olCopy">Copiar enlace</button><button class="skip" onclick="olCancel()" data-i="olCancel">Cancelar</button></div><p class="olok" id="olCopyOk"></p></div>
-<div id="olConn" style="display:none"><p data-m="connecting"></p><div class="olrow"><button class="skip" onclick="olCancel()" data-i="olCancel">Cancelar</button></div></div>
-<p class="olerr" id="olErr"></p></div></div>
 <div class="modal" id="login" onclick="if(event.target===this)closeLogin()"><div class="mbox ol prof"><div class="mh"><h3 id="lgTitle"></h3><button type="button" onclick="closeLogin()">✕</button></div>
 <form id="lgForm" onsubmit="event.preventDefault();doLogin()">
 <p class="lgme" id="lgMe"></p>
@@ -117,4 +122,5 @@
 <script src="online.js"></script>
 <script src="extras.js"></script>
 <script src="admin.js"></script>
+<script src="ui.js"></script>
 </body></html>

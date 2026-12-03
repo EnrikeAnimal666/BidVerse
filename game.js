@@ -63,10 +63,10 @@ const ICO=(()=>{const n=v=>+v.toFixed(2),s=(b,vb='0 0 32 32')=>`<svg class="ico"
    generada) y un compresor, y cada golpe cambia un poco de tono para que dos seguidos nunca suenen idénticos.
    fx(k, pan, at): pan = -1 izquierda … 1 derecha · at = retraso en segundos. */
 const SND=(()=>{
-  let ctx=null,dead=false,on=true,out=null,rev=null,NB=null,SAT=null,DL=0;try{on=localStorage.getItem('bvsnd')!=='0'}catch(e){}
+  let ctx=null,dead=false,on=true,vol=1,out=null,rev=null,NB=null,SAT=null,DL=0;try{on=localStorage.getItem('bvsnd')!=='0';const v=parseFloat(localStorage.getItem('bvvol'));if(v>=0&&v<=1)vol=v}catch(e){}
   const build=c=>{
     const comp=c.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=12;comp.ratio.value=4;comp.attack.value=.002;comp.release.value=.2;comp.connect(c.destination);
-    out=c.createGain();out.gain.value=.85;out.connect(comp);
+    out=c.createGain();out.gain.value=.85*vol;out.connect(comp);
     const sr=c.sampleRate;NB=c.createBuffer(1,sr*2,sr);const nd=NB.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1; // ruido blanco
     SAT=new Float32Array(1025);for(let i=0;i<1025;i++){const x=i/512-1;SAT[i]=Math.tanh(x*3)/Math.tanh(3)}                               // saturación suave
     const len=Math.floor(sr*1.8),ir=c.createBuffer(2,len,sr);                                                                              // sala: ruido estéreo que se apaga
@@ -102,7 +102,10 @@ const SND=(()=>{
   const play=f=>{if(!on||!ctx||!out)return;try{f()}catch(e){}finally{DL=0}};
   return{
     get on(){return on},
+    get vol(){return vol},
     toggle(){on=!on;try{localStorage.setItem('bvsnd',on?'1':'0')}catch(e){}return on},
+    setVol(v){vol=Math.max(0,Math.min(1,+v||0));try{localStorage.setItem('bvvol',String(vol))}catch(e){} // volumen general (deslizador del dock, ui.js)
+      if(ctx&&out&&out.gain)out.gain.setTargetAtTime(.85*vol,ctx.currentTime,.03);return vol},
     bid(p,amt){play(()=>{const f=(p?1180:980)*(1+Math.min(amt||0,40)/160),pn=p?.25:-.25;nz(0,{f,q:9,d:.07,v:.55,pan:pn});os(0,{ty:'triangle',f:f/2,d:.06,v:.12,pan:pn})})}, // bloque de madera: más agudo cuanto más alta la puja
     sold(){play(()=>{gavel(0,.55);gavel(.15,.55);gavel(.42,.9);metal(.48,1568,1,.05,{wet:.5})})},                                                         // vendido: martillazos
     tick(){play(()=>{nz(0,{ty:'highpass',f:3800,d:.012,v:.35});os(0,{f:1900,d:.025,v:.04})})},                                                         // reloj
@@ -143,8 +146,7 @@ const SND=(()=>{
       case 'post':metal(0,R(600,640),.9,.12,{wet:.35});thump(0,140,70,.08,.35);break;
       case 'goal':nz(0,{f:900,q:.45,a:.35,d:2.2,v:.38,wet:.4});nz(.1,{f:2300,q:.6,a:.4,d:1.8,v:.18,wet:.4});brass(.15,[261.6,329.6,392],1.2,.03);break}})}};
 })();
-function toggleSnd(){const b=$('snd');if(b)b.innerHTML=SND.toggle()?ICO.snd:ICO.mute}
-(function(){const b=$('snd');if(b)b.innerHTML=SND.on?ICO.snd:ICO.mute})();
+function toggleSnd(){SND.toggle();if(SND.on&&SND.vol<.05)SND.setVol(.7);if(window.UI)UI.paintSnd()} // el icono y el deslizador los pinta ui.js
 const tickSnd=()=>{if(left<=3&&left>0)SND.tick()};
 function popBid(e,prev){ // efecto visual de la última puja: número que salta, destello del color de quien puja y "+$N" flotando
   const b=$('bid');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
@@ -184,7 +186,7 @@ const load3d=(()=>{const on={};return k=>{try{if(on[k]||!document.head)return;on
 if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('load',()=>setTimeout(()=>load3d('main'),2500));
 function start(c,keepCpu){
   if(c!=='ufc')load3d(c==='futbol'?'foot':'main');
-  if(!keepCpu)CPU=null;CMD=null;closeLineup();gameBg(c);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';
+  if(!keepCpu)CPU=null;CMD=null;closeLineup();gameBg(c);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';document.body.classList.remove('fs3d');
   $('end').className='end';$('end').innerHTML='';
   net=null;cat=c;$('game').classList.toggle('ufc',c==='ufc');$('game').classList.toggle('fut',c==='futbol');
   G=BidEngine.create({cat:c,pool:POOLS[c],divs:c==='futbol'?FDIVS:UFC_DIVS});mirror();wantImg(G.deck);
@@ -206,7 +208,7 @@ function startCpu(c,lvl){
 /* ---------- ONLINE: el servidor manda; aquí solo se prepara la pantalla y se pinta lo que llega ---------- */
 function startOnline(cat_,names,me,send,avs){
   if(cat_!=='ufc')load3d(cat_==='futbol'?'foot':'main');
-  CPU=null;BT=null;CMD=null;closeLineup();gameBg(cat_);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';
+  CPU=null;BT=null;CMD=null;closeLineup();gameBg(cat_);bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';document.querySelector('.board').style.display='';document.body.classList.remove('fs3d');
   $('end').className='end';$('end').innerHTML='';$('end').style.display='none';
   cat=cat_;net={names,me,send,avs:avs||[]};$('game').classList.toggle('ufc',cat==='ufc');$('game').classList.toggle('fut',cat==='futbol');
   G={cat,divs:cat==='futbol'?FDIVS:[],P:[{m:0,c:[]},{m:0,c:[]}],dv:'',phase:'idle',cur:null,bid:0,leader:-1,left:SECS,free:-1,fp:false,passed:[false,false],skips:[2,2],locked:true};netForms(G,null);mirror();
@@ -226,7 +228,7 @@ function netState(s,ev){if(unk([s.cur,...s.P.flatMap(p=>p.c.map(c=>c.n))]))retur
   for(const e of ev)onEv(e);
 }
 function netFight(f){closeLineup();const ns=[];JSON.stringify(f.script,(k,v)=>{if((k==='n'||k==='a'||k==='b')&&typeof v==='string')ns.push(v);return v});if(unk(ns))return;const tk=++bt,me=net&&net.me;(f.kind==='ufc'?night:f.kind==='futbol'?match:run)(tk,f.script).then(()=>{if(tk===bt&&f.pts&&window.bvPts)bvPts(f.pts,me)}).catch(er=>{if(er!==0)throw er})}
-function toMenu(){CPU=null;BT=null;CMD=null;closeLineup();if(net){net.send({t:'leave'});net=null;if(window.olReset)olReset()}$('gbg').style.display='none';document.body.classList.remove('night','ingame');bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';$('game').style.display='none';$('menu').style.display='block'}
+function toMenu(){CPU=null;BT=null;CMD=null;closeLineup();if(net){net.send({t:'leave'});net=null;if(window.olReset)olReset()}$('gbg').style.display='none';document.body.classList.remove('night','ingame','fs3d');bt++;clearInterval(tick);tick=0;$('wipe').className='wipe';$('game').style.display='none';$('menu').style.display='block'}
 const out=p=>BidEngine.out(G,p);
 function hint(){$('info').textContent=free<0?t(typeof matchMedia==='function'&&matchMedia('(max-width:560px)').matches?'hintBaseM':'hintBase'):fp?t('hintPass',2-free,free+1):gives(free)?t('hintGift',2-free,free+1):t('hintFree',2-free,free+1,skips[free])}
 const gives=p=>BidEngine.gives(G,p); // pasar ahora le regala el lote al rival sin gastar saltos
@@ -292,9 +294,9 @@ if(window.ResizeObserver&&$('pic'))new ResizeObserver(()=>fitPic()).observe($('p
 function goHome(ev){
   if(ev&&(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.button===1))return true; // abrir en otra pestaña: que lo haga el navegador
   if(ev)ev.preventDefault();
-  if(net&&!confirm(lang==='en'?'Leave this online match and go back to the home page?':'¿Salir de la partida online y volver al inicio?'))return false;
   document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));
   if(document.body.classList.contains('inlobby')&&window.olCancel)olCancel();
+  else if(document.body.classList.contains('ingame')&&window.leaveGame)leaveGame(); // en partida pregunta antes (ui.js), como el botón Salir
   else toMenu();
   scrollTo(0,0);return false;
 }
@@ -1179,8 +1181,9 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
   let D3=false;
   const E=await arenaIn(async ms=>{await sleep(ms);if(tk!==bt)throw 0},abArena(),()=>{
     if(!(window.F3D&&F3D.ok()))return;const ab=$('ab');ab.classList.add('d3');
+    document.body.classList.add('fs3d'); // la pelea en 3D ocupa toda la ventana (ui.css); antes de F3D.start para que mida ya el tamaño final
     try{D3=!!F3D.start($('abst'),{charOf:n=>C(n),artOf,names:[...team[0],...team[1]],arche:VFX.arche,elOf:p=>{const k=cur[p]&&ELN[cur[p].n];return k?{c:ELC[k][0],c2:ELC[k][1]}:null}})}catch(e){console.warn('F3D',e)}
-    if(!D3)ab.classList.remove('d3')},team);
+    if(!D3){ab.classList.remove('d3');document.body.classList.remove('fs3d')}},team);
   const AB=$('ab'),ST=$('abst'),FX=$('abfx'),WD=$('abw');
   ABS=1;AB.style.setProperty('--k',1);
   const F3=D3?safe3(F3D):null,V=D3?F3:VFX; // si una llamada del 3D falla, el combate sigue
@@ -1618,8 +1621,11 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       tmp(winCard(e),2700);sfx(e.w<0?'draw':'win');await z(2100);
       const sv=(e.sv||[]).map(s=>{const c=C(s.n);return `<span class="ab-svc"><i class="ab-th" data-n="${s.n}" style="--h:${c.h}">${spr(c)}</i><b>${dnh(c)}</b><small>${hpF(Math.max(1,Math.ceil(s.f*(s.hm||BidEngine.hpMax(BidEngine.stats(c))))))} ${u('ps')}</small></span>`}).join('');
       const mv=e.mvp&&C(e.mvp.n)?`<div class="ab-mvp" style="--c:var(--p${e.mvp.p+1})"><em>${abT('mvp')}</em><i class="ab-th" data-n="${e.mvp.n}" style="--h:${C(e.mvp.n).h}">${spr(C(e.mvp.n))}</i><span><b>${dnh(C(e.mvp.n))}</b><small>${t('player',e.mvp.p+1)} · ${e.mvp.ko===1?abT('kos1'):abF(abT('kos'),{0:e.mvp.ko})}</small></span></div>`:'';
-      E.insertAdjacentHTML('beforeend',`<div class="res ab-res${e.w<0?' tie':''}"${e.w>=0?` style="--c:var(--p${e.w+1})"`:''}><div class="ar-h"><i class="ar-seal">${e.w<0?'引分':'勝'}</i><h2>${e.w<0?t('tie'):t('winsH',e.w+1)}</h2></div><p class="ab-note"></p><div class="ab-sv">${sv||`<small>${t('nobody')}</small>`}</div>${mv}<button onclick="again()">${t('again')}</button></div>`);
-      E.querySelector('.ab-res').scrollIntoView({behavior:'smooth',block:'nearest'});
+      const UT=k=>window.UI?UI.t(k):k;
+      E.insertAdjacentHTML('beforeend',`<div class="res ab-res${e.w<0?' tie':''}"${e.w>=0?` style="--c:var(--p${e.w+1})"`:''}><div class="ar-h"><i class="ar-seal">${e.w<0?'引分':'勝'}</i><h2>${e.w<0?t('tie'):t('winsH',e.w+1)}</h2></div><p class="ab-note"></p><div class="ab-sv">${sv||`<small>${t('nobody')}</small>`}</div>${mv}<div class="ar-acts"><button onclick="again()">${t('again')}</button><button type="button" class="ar-menu" onclick="leaveGame()">${UT('toMenu')}</button></div></div>`);
+      const RS=E.querySelector('.ab-res'),LG=$('ablog');
+      if(D3&&LG&&LG.children.length){const d=document.createElement('details');d.className='ar-log';d.innerHTML=`<summary>${UT('log')}</summary>`;d.appendChild(LG);RS.insertBefore(d,RS.querySelector('.ar-acts'))} // en 3D (pantalla completa) el registro va plegado dentro de los resultados
+      RS.scrollIntoView({behavior:'smooth',block:'nearest'});
       break;
     }
   }

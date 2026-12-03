@@ -129,8 +129,9 @@ export function buildSprite(name, look, artP) {
     mesh.position.set(R.x, R.y + y0 + lift, R.z);
     mesh.rotation.set(0, Math.atan2(cam.position.x - R.x, cam.position.z - R.z), roll - fs * tilt);
     const na = s.sty && !s.sty.au; // sin aura (Toji…): apenas un borde de luz neutro
-    U.flash.value = Math.min(1, s.fl * 1.1); U.rimK.value = Math.min(1, s.lv * .5) * (na ? .25 : 1);
-    if (s.lv > .2 && !na) U.rimC.value.copy(s.auraC); else U.rimC.value.set(na && s.lv > .2 ? '#d8dce6' : o.pc);
+    const rk = o.rk || 0; // borde de luz de la arena (main.js → ARENAS.rim): sin aura, el dibujo recibe la luz del fondo pintado
+    U.flash.value = Math.min(1, s.fl * 1.1); U.rimK.value = Math.max(Math.min(1, s.lv * .5) * (na ? .25 : 1), rk);
+    if (s.lv > .2 && !na) U.rimC.value.copy(s.auraC); else if (s.lv > .2) U.rimC.value.set('#d8dce6'); else if (rk > 0 && o.rim) U.rimC.value.copy(o.rim); else U.rimC.value.set(o.pc);
     U.tint.value.copy(o.tint);
   };
   F.halfW = () => art ? w * .5 : null; // media anchura del dibujo (main.js coloca a los dos luchadores pegados según esto)

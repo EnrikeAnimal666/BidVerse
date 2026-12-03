@@ -33,7 +33,7 @@ const later = (sec, fn) => LATER.push({ t: sec, fn });
 const okc = c => typeof c === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c.trim()) ? c.trim() : null; // game.js a veces pasa var(--p1)
 
 /* ---------------- escena ---------------- */
-const ENV = { top: new THREE.Color(), hor: new THREE.Color(), glow: new THREE.Color(), base: new THREE.Color(), moon: new THREE.Color(), dz: 0, dzc: new THREE.Color() };
+const ENV = { top: new THREE.Color(), hor: new THREE.Color(), glow: new THREE.Color(), base: new THREE.Color(), moon: new THREE.Color(), dz: 0, dzc: new THREE.Color(), ak: 0 };
 const AMB = { // def: un vacío oscuro y limpio con un foco tenue en el suelo; el resto, los ambientes de las habilidades
   def: { top: '#010103', hor: '#0b0911', glow: '#2b2442', base: '#070609', moon: '#000000' },
   dz: { top: '#000000', hor: '#120818', glow: '#ffffff', base: '#07050a', moon: '#000000' },
@@ -56,6 +56,51 @@ const AMB = { // def: un vacío oscuro y limpio con un foco tenue en el suelo; e
 };
 let ULTC = null;
 let floorM = null, skyM = null, moon = null, moonG = null, rocks = [], lights = {};
+/* ARENAS: fondos pintados al estilo de los fondos de anime (bg/arena-*.webp). Cada uno se proyecta como un «matte painting» de cine
+   desde una cámara fija (PJ: a la altura de la cintura, un poco detrás de la cámara de siempre) sobre el suelo y sobre un cilindro
+   lejano: los luchadores pisan el suelo pintado (sus sombras, grietas y auras caen encima) y, cuando la cámara se mueve, el decorado
+   lejano se desplaza menos que ellos. A los lados el dibujo sigue reflejado, sin costuras.
+   hz: fila del horizonte en el dibujo (0 arriba, 1 abajo) · ed: fila donde acaba el suelo y empieza el decorado · top/hor/glow/base:
+   su cielo, su horizonte, su luz y su suelo (ambientes, cielo de reserva y motas) · tint/rim: la luz que reciben los luchadores ·
+   mote: lo que flota en el aire (pétalos, motas de neón, polvo). */
+const ARENAS = {
+  temple: { hz: .665, ed: .675, top: '#8b7298', hor: '#f2a07c', glow: '#ffb070', base: '#6e534f', tint: '#ffece2', rim: '#ffa461', mote: 'petal' },
+  city: { hz: .545, ed: .603, top: '#111f66', hor: '#5c4ca3', glow: '#a86bff', base: '#1f2259', tint: '#dedaff', rim: '#62d6ff', mote: 'neon' },
+  canyon: { hz: .6, ed: .628, top: '#246cd5', hor: '#a9bfe0', glow: '#fff3da', base: '#a8714a', tint: '#fffaf4', rim: '#fff1d6', mote: 'dust' },
+};
+const ARK = Object.keys(ARENAS), PJ = { y: 1, z: 6.5, bot: Math.tan(22 * Math.PI / 180) }, ATEX = {}, RIM = new THREE.Color();
+let ARENA = null, AREN = '', hasT = 0, DEF = null, SU = null, wall = null, wallM = null, fl = null;
+const bgUrl = f => { try { if (typeof assetUrl === 'function') { const u = assetUrl('bg', f); if (u) return u; } } catch (e) { /* sin índice */ } return 'bg/' + f; };
+function arenaTex(k) { // cada fondo se descarga una vez
+  if (ATEX[k]) return ATEX[k];
+  const o = ATEX[k] = { tex: null };
+  o.p = new Promise(res => new THREE.TextureLoader().load(bgUrl('arena-' + k + '.webp'), t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = R ? Math.min(8, R.capabilities.getMaxAnisotropy()) : 1; t.needsUpdate = true; o.tex = t; res(t); }, undefined, () => { delete ATEX[k]; res(null); }));
+  return o;
+}
+// proyección del dibujo (la misma para el suelo y el cilindro): dentro del dibujo es la perspectiva de la cámara PJ; fuera, el dibujo
+// continúa reflejado. PP = (hz, alto en tangentes, medio ancho en tangentes, medio ángulo horizontal)
+const PM = `uniform sampler2D pm;uniform vec3 P0;uniform vec4 PP;uniform float hasK;uniform float ak;
+vec2 pmUV(vec3 w){vec3 d=w-P0;float rho=max(length(d.xz),1e-3),ph=atan(d.x,-d.z),ps=abs(ph);
+float uh=ps<PP.w?tan(ps)/(2.0*PP.z):.5+(ps-PP.w)*(1.0+PP.z*PP.z)/(2.0*PP.z);
+float u=.5+sign(ph)*uh;u=1.0-abs(1.0-mod(u,2.0));
+return vec2(u,PP.x-d.y/(rho*cos(min(ps,PP.w)))/PP.y);}
+vec3 grade(vec3 c,vec3 b,vec3 h,vec3 g){float l=dot(c,vec3(.2126,.7152,.0722));return mix(c,mix(b,h*1.5,smoothstep(.02,.7,l))+g*l*l*.4,ak);}`;
+const VSW = `varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+function fitArena(asp) { // encaja el dibujo de la arena actual en la cámara PJ (asp = ancho/alto del dibujo)
+  const A = ARENA; if (!A || !SU) return; const E = PJ.bot / (1 - A.hz), TX = E * asp / 2;
+  SU.PP.value.set(A.hz, E, TX, Math.atan(TX));
+  const Rr = Math.max(18, Math.min(90, PJ.y / Math.max(.004, (A.ed - A.hz) * E))), Hh = Rr * 1.45; // el decorado empieza donde acaba el suelo pintado
+  fl.scale.set(Rr * 1.03, Rr * 1.03, 1); fl.position.set(0, 0, PJ.z);
+  wall.scale.set(Rr, Hh, Rr); wall.position.set(0, Hh / 2, PJ.z);
+}
+function setArena(k) {
+  const A = ARENAS[k]; if (!A || !SU) return; ARENA = A; AREN = k; hasT = 0; SU.hasK.value = 0;
+  DEF = { top: A.top, hor: A.hor, glow: A.glow, base: A.base, moon: '#000000' }; RIM.set(A.rim); wallM.uniforms.sky.value.set(A.top);
+  fitArena(16 / 9);
+  const o = arenaTex(k), use = t => { if (!t || AREN !== k) return; if (R) t.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); SU.pm.value = t; fitArena(t.image && t.image.height ? t.image.width / t.image.height : 16 / 9); hasT = 1; };
+  if (o.tex) { use(o.tex); SU.hasK.value = 1; } else o.p.then(use);
+}
 function buildEnv() {
   scene.fog = null;
   skyM = new THREE.ShaderMaterial({ uniforms: { top: { value: ENV.top }, hor: { value: ENV.hor }, glow: { value: ENV.glow }, t: { value: 0 } }, side: THREE.BackSide, depthWrite: false,
@@ -65,24 +110,39 @@ void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(hor,top,smoothstep(-.02,
 vec3 p=d*160.0;vec3 id=floor(p);float h=fract(sin(dot(id,vec3(12.9898,78.233,37.719)))*43758.5453);float s=step(.9985,h)*smoothstep(.5,.1,length(fract(p)-.5))*smoothstep(.06,.4,y);
 c+=vec3(s)*(.2+.15*sin(t*2.0+h*60.0))*(1.0-smoothstep(.3,.9,dot(hor,vec3(.3,.6,.1))));gl_FragColor=vec4(c,1.0);}` });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(95, 32, 16), skyM); sky.renderOrder = -10; scene.add(sky);
-  // suelo: negro con un foco suave encima de los luchadores y el color de cada jugador a sus pies (las runas solo en las expansiones de dominio)
-  floorM = new THREE.ShaderMaterial({ uniforms: { base: { value: ENV.base }, glow: { value: ENV.glow }, hor: { value: ENV.hor }, c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, p0: { value: new THREE.Vector2(-1.5, 0) }, p1: { value: new THREE.Vector2(1.5, 0) }, t: { value: 0 }, dz: { value: 0 }, dzc: { value: ENV.dzc },
-    clx: { value: 0 }, clk: { value: 0 }, k0: { value: new THREE.Color() }, k1: { value: new THREE.Color() } },
-    vertexShader: `varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `uniform vec3 base;uniform vec3 glow;uniform vec3 hor;uniform vec3 c0;uniform vec3 c1;uniform vec2 p0;uniform vec2 p1;uniform float t;uniform float dz;uniform vec3 dzc;
+  const BLANK = new THREE.DataTexture(new Uint8Array([8, 6, 12, 255]), 1, 1); BLANK.needsUpdate = true;
+  SU = { pm: { value: BLANK }, P0: { value: new V3(0, PJ.y, PJ.z) }, PP: { value: new THREE.Vector4(.6, 1, 1, .78) }, hasK: { value: 0 }, ak: { value: 0 } }; // compartidos por el suelo y el decorado
+  // suelo: el de la arena pintada (sin dibujo, el vacío oscuro de siempre con un foco suave); encima, el color de cada jugador a sus pies,
+  // las runas de las expansiones de dominio y las franjas del choque de técnicas
+  floorM = new THREE.ShaderMaterial({ uniforms: Object.assign({}, SU, { base: { value: ENV.base }, glow: { value: ENV.glow }, hor: { value: ENV.hor }, c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, p0: { value: new THREE.Vector2(-1.5, 0) }, p1: { value: new THREE.Vector2(1.5, 0) }, t: { value: 0 }, dz: { value: 0 }, dzc: { value: ENV.dzc },
+    clx: { value: 0 }, clk: { value: 0 }, k0: { value: new THREE.Color() }, k1: { value: new THREE.Color() } }),
+    vertexShader: VSW,
+    fragmentShader: PM + `uniform vec3 base;uniform vec3 glow;uniform vec3 hor;uniform vec3 c0;uniform vec3 c1;uniform vec2 p0;uniform vec2 p1;uniform float t;uniform float dz;uniform vec3 dzc;
 uniform float clx;uniform float clk;uniform vec3 k0;uniform vec3 k1;varying vec3 vW;
-void main(){vec2 q=vW.xz;float r=length(q*vec2(.8,1.25));float a=atan(q.y,q.x);vec3 c=base;
-c+=glow*.32*(1.0-smoothstep(.4,5.5,r));
-vec2 d0=q-p0,d1=q-p1;c+=c0*exp(-dot(d0,d0)*.7)*.3+c1*exp(-dot(d1,d1)*.7)*.3;
-float rr=length(q),a2=a+t*.35;float rune=step(.55,fract(a2/6.2832*18.0))*smoothstep(.12,0.0,abs(rr-4.6))+smoothstep(.05,0.0,abs(rr-4.2))+smoothstep(.05,0.0,abs(rr-5.0))+step(.5,fract(rr*3.0-t))*smoothstep(4.0,0.0,rr)*.18;
+void main(){vec2 q=vW.xz;float r=length(q*vec2(.8,1.25));float a=atan(q.y,q.x);float rr=length(q);
+vec3 c=base+glow*.32*(1.0-smoothstep(.4,5.5,r));c=mix(c,hor*.35,smoothstep(6.0,30.0,rr));
+if(hasK>.001){vec2 m=pmUV(vW);float vi=m.y>1.0?2.0-m.y:m.y; /* más cerca que el borde de abajo del dibujo: ese borde, reflejado */
+ c=mix(c,grade(texture2D(pm,vec2(m.x,1.0-clamp(vi,.002,.998))).rgb,base,hor,glow),hasK);}
+vec2 d0=q-p0,d1=q-p1;c+=(c0*exp(-dot(d0,d0)*.7)+c1*exp(-dot(d1,d1)*.7))*(.3-.2*hasK);
+float a2=a+t*.35;float rune=step(.55,fract(a2/6.2832*18.0))*smoothstep(.12,0.0,abs(rr-4.6))+smoothstep(.05,0.0,abs(rr-4.2))+smoothstep(.05,0.0,abs(rr-5.0))+step(.5,fract(rr*3.0-t))*smoothstep(4.0,0.0,rr)*.18;
 c=mix(c,c*.3+dzc*rune*1.4,dz);
 if(clk>.001){float bd=exp(-q.y*q.y*1.3)*clk,sd=smoothstep(clx-.05,clx+.05,q.x),dd=abs(q.x-clx);vec3 kc=mix(k0,k1,sd); /* choque: cada lado del suelo de su color, con franjas que corren hacia el frente */
  float st=smoothstep(.5,.62,fract(dd*1.25+t*1.9))*(1.0-smoothstep(.85,1.0,fract(dd*1.25+t*1.9)));c+=kc*bd*(.3+.3*st)*(1.0-smoothstep(1.5,9.0,dd));c+=mix(kc,vec3(1.0),.5)*smoothstep(.09,0.0,dd)*bd*.9;}
-c=mix(c,hor*.35,smoothstep(6.0,30.0,rr));gl_FragColor=vec4(c,1.0);}` });
-  const fl = new THREE.Mesh(new THREE.CircleGeometry(60, 96), floorM); fl.rotation.x = -Math.PI / 2; fl.renderOrder = -9; scene.add(fl);
-  // luna: invisible (negra) salvo en los ambientes que la necesitan (Tsukuyomi, Santuario, eclipse, la luz de Dios…)
-  moonG = new THREE.MeshBasicMaterial({ color: ENV.moon, fog: false }); moon = new THREE.Mesh(new THREE.SphereGeometry(6, 32, 16), moonG); moon.position.set(-26, 20, -70); scene.add(moon);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: new THREE.Color('#b8a8ff').multiplyScalar(.6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); halo.scale.setScalar(34); halo.position.copy(moon.position); scene.add(halo); lights.halo = halo;
+gl_FragColor=vec4(c,1.0);}` });
+  fl = new THREE.Mesh(new THREE.CircleGeometry(1, 128), floorM); fl.rotation.x = -Math.PI / 2; fl.scale.set(60, 60, 1); fl.renderOrder = -9; scene.add(fl);
+  // decorado lejano: un cilindro con el dibujo proyectado; por encima del dibujo, el color de su cielo. Lo más brillante (sol, luna,
+  // neones) pasa de 1 para que lo recoja el bloom. En los ambientes de las habilidades se tiñe como el suelo (grade) y brilla el horizonte.
+  wallM = new THREE.ShaderMaterial({ uniforms: Object.assign({}, SU, { top: { value: ENV.top }, hor: { value: ENV.hor }, glow: { value: ENV.glow }, base: { value: ENV.base }, sky: { value: new THREE.Color() } }), side: THREE.BackSide, vertexShader: VSW,
+    fragmentShader: PM + `uniform vec3 top;uniform vec3 hor;uniform vec3 glow;uniform vec3 base;uniform vec3 sky;varying vec3 vW;
+void main(){vec3 d=vW-P0;float el=d.y/max(length(d.xz),1e-3);vec3 c=mix(hor,top,smoothstep(-.02,.55,el));
+vec2 m=pmUV(vW);vec3 p=texture2D(pm,vec2(m.x,1.0-clamp(m.y,.002,.998))).rgb;p=mix(p,sky,smoothstep(0.0,-.25,m.y));
+float l=dot(p,vec3(.2126,.7152,.0722));p*=1.0+smoothstep(.62,.95,l)*.6*(1.0-ak);
+p=grade(p,base,hor,glow)+glow*ak*pow(max(0.0,1.0-abs(el)*4.0),3.0)*.6;
+gl_FragColor=vec4(mix(c,p,hasK),1.0);}` });
+  wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 160, 1, true), wallM); wall.renderOrder = -9; wall.visible = false; wall.scale.set(60, 90, 60); wall.position.set(0, 45, PJ.z); scene.add(wall);
+  // luna: invisible (negra) salvo en los ambientes que la necesitan (Tsukuyomi, Santuario, eclipse, la luz de Dios…); se pinta encima del decorado
+  moonG = new THREE.MeshBasicMaterial({ color: ENV.moon, fog: false, depthTest: false }); moon = new THREE.Mesh(new THREE.SphereGeometry(6, 32, 16), moonG); moon.position.set(-26, 20, -70); moon.renderOrder = -8; scene.add(moon);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: new THREE.Color('#b8a8ff').multiplyScalar(.6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false })); halo.scale.setScalar(34); halo.position.copy(moon.position); scene.add(halo); lights.halo = halo;
   lights.hemi = new THREE.HemisphereLight('#c8bfff', '#1c1226', 1.15); scene.add(lights.hemi);
   const key = new THREE.DirectionalLight('#fff3e6', 2.35); key.position.set(-3, 8, 9); scene.add(key); lights.key = key;
   lights.r0 = new THREE.DirectionalLight('#ff3344', 2.2); lights.r0.position.set(-7, 4, -8); scene.add(lights.r0);
@@ -92,15 +152,27 @@ let ambK = 'def';
 function ambience(dt) {
   const L = stage.classList, has = c => L.contains(c);
   let k = ULTC ? 'ult' : has('dark') ? 'dark' : has('god') ? 'god' : has('shr') ? 'shr' : has('tsk') ? 'tsk' : has('ecl') ? 'ecl' : has('gen') ? 'gen' : has('hki') ? 'hki' : has('rmb') ? 'rmb' : has('mug') ? 'mug' : has('dmL') ? 'dmL' : has('dmI') ? 'dmI' : has('dmS') ? 'dmS' : has('dmA') ? 'dmA' : has('dz0') || has('dz1') ? 'dz' : has('mih') ? 'mih' : 'def';
-  ambK = k; let A = AMB[k] || AMB.def;
-  if (k === 'mih') { const s = Math.sin(T * 4) * .5 + .5; A = s > .5 ? AMB.mih0 : AMB.def; }
+  ambK = k; const D = ARENA && hasT ? DEF : AMB.def; let A = k === 'def' ? D : AMB[k] || D; // D: el ambiente normal (el de la arena pintada, si la hay)
+  if (k === 'mih') { const s = Math.sin(T * 4) * .5 + .5; A = s > .5 ? AMB.mih0 : D; }
   const r = Math.min(1, dt * (k === 'god' || k === 'dark' ? 10 : k === 'mih' ? 12 : 3));
+  // cuánto se tiñe la pintura con el ambiente (0 = el dibujo tal cual): oscuridad total, luz de Dios, ataque definitivo, el resto
+  const akT = A === D ? 0 : k === 'dark' ? 1 : k === 'god' || k === 'ult' ? .86 : .78; ENV.ak += (akT - ENV.ak) * r; SU.ak.value = ENV.ak;
   ENV.top.lerp(tmpC.set(A.top), r); ENV.hor.lerp(tmpC.set(A.hor), r); ENV.base.lerp(tmpC.set(A.base), r); ENV.moon.lerp(tmpC.set(A.moon), r);
   const dzOn = k === 'dz' || k === 'shr'; if (dzOn) ENV.dzc.lerp(tmpC.set(k === 'shr' ? '#ff1f3d' : pcol(has('dz0') ? 0 : 1)), r);
   ENV.glow.lerp(tmpC.set(k === 'dz' ? '#' + ENV.dzc.getHexString() : k === 'ult' ? ULTC : A.glow), r);
   ENV.dz += ((dzOn ? 1 : 0) - ENV.dz) * Math.min(1, dt * 3); floorM.uniforms.dz.value = ENV.dz;
-  TINT.lerp(tmpC.set(TINTS[k] || '#ffffff'), r);
+  TINT.lerp(tmpC.set(TINTS[k] || (k === 'def' && ARENA && hasT ? ARENA.tint : '#ffffff')), r);
   lights.hemi.intensity = k === 'dark' ? .25 : k === 'god' ? 2.2 : k === 'ult' ? .75 : k === 'dmI' || k === 'dmS' ? 1.5 : 1.15; lights.halo.material.color.copy(ENV.moon).multiplyScalar(.45);
+  moon.visible = lights.halo.visible = ENV.moon.r + ENV.moon.g + ENV.moon.b > .02; // la luna negra taparía el decorado
+}
+/* MOTAS en el aire según la arena: pétalos de cerezo (templo), motas de neón que suben (ciudad), polvo que arrastra el viento (cañón).
+   En los ambientes de las habilidades (o sin arena), las motas de siempre, del color del ambiente. */
+function motes(dt) {
+  const q = fx.q1, m = ARENA && hasT && ENV.ak < .4 ? ARENA.mote : '', mx = CAM.look.x;
+  if (m === 'petal') { if (Math.random() < dt * 7 * q) fx.smokeP.add({ x: mx + rr(-9, 7), y: rr(2.6, 5.6), z: rr(-7, 3), vx: rr(.5, 1.15), vy: rr(-.55, -.28), vz: rr(-.15, .15), l: rr(6, 9), s: rr(.035, .06), r: 1, gg: .5, b: .62, a: .95, dr: 0, fi: 3, fo: 4 }); return; }
+  if (m === 'neon') { if (Math.random() < dt * 5 * q) { const cy = Math.random() < .5; fx.glowP.add({ x: mx + rr(-9, 9), y: rr(.05, .5), z: rr(-7, 2.5), vx: rr(-.08, .08), vy: rr(.28, .62), vz: 0, l: rr(4, 7), s: rr(.022, .045), r: cy ? .2 : 1.4, gg: cy ? 1.1 : .25, b: cy ? 1.6 : 1.2, dr: 0, fi: 1, fo: 3 }); } return; }
+  if (m === 'dust') { if (Math.random() < dt * 4 * q) fx.smokeP.add({ x: mx + rr(-12, -3), y: rr(.05, 1.3), z: rr(-6, 2.5), vx: rr(1.2, 2.6), vy: rr(-.03, .12), vz: rr(-.15, .15), l: rr(3.5, 6), s: rr(.18, .42), r: .75, gg: .52, b: .33, a: .16, grow: 1.8, dr: .05, fi: 2.5, fo: 2.5 }); return; }
+  if (Math.random() < dt * 4 * q) { const c = ENV.glow; fx.glowP.add({ x: rr(-7, 7), y: 0, z: rr(-5, 1.5), vx: rr(-.15, .15), vy: rr(.3, .8), vz: 0, l: rr(3, 6), s: rr(.025, .05), r: c.r * 1.4 + .08, gg: c.g * 1.4 + .06, b: c.b * 1.4 + .1, dr: 0, fi: 1, fo: 3 }); }
 }
 const tmpC = new THREE.Color(), TINT = new THREE.Color(1, 1, 1); // TINT: luz de la escena sobre los dibujos de los luchadores
 const TINTS = { dark: '#3a3a46', tsk: '#ffaaaa', shr: '#ffc4c4', gen: '#ffbcbc', hki: '#ffc8c8', ecl: '#ffb4a4', mug: '#aeb2be', rmb: '#ffe0c4', dz: '#e4dcf0', dmL: '#ffc8a8', dmI: '#e0f6ff', dmS: '#ffe8c8', dmA: '#dcffc8' };
@@ -214,18 +286,18 @@ function vanish(p) { const s = FT[p]; if (!s) return; s.gone = true; const c = c
 
 /* ---------------- cámara ---------------- */
 const CAM = { pos: new V3(0, 1.8, 10), look: new V3(0, 1.1, 0), tPos: new V3(), tLook: new V3(), fov: 30, kick: 0, trauma: 0, shot: null, until: 0, ko: 0, focus: new V3(0, 1.3, 0) };
-const FILL = .82; // el más alto de los dos ocupa ~82 % de la franja libre (entre las placas de vida y el diálogo)
+const FILL = .76, FEET = .91; // el más alto de los dos ocupa ~76 % de la franja libre (entre las placas de vida y el diálogo) y los pies quedan al 91 % de ella
 /* FRANJA LIBRE: las placas de vida y ki (arriba) y el diálogo (abajo) flotan sobre el escenario. La cámara encuadra la pelea solo en
    el hueco que dejan (setViewOffset: el «cuadro» de la cámara es esa franja; lo que sale de ella, rayos o saltos, se sigue pintando
    por debajo del HUD). Durante un combate solo crece, para que la cámara no dé saltos si el diálogo pasa a dos líneas. */
 let BT = 0, BB = 0, BH = 1;
 function band(force) {
   if (!stage || !cam || !H) return;
-  const ab = stage.parentElement, top = ab && ab.querySelector(':scope>.ab-top'), bot = ab && ab.querySelector(':scope>.ab-bot'), sr = stage.getBoundingClientRect();
+  const ab = stage.parentElement, top = ab && ab.querySelector(':scope>.ab-top'), bot = ab && ab.querySelector(':scope>.ab-bot'), cmd = ab && ab.querySelector(':scope>.ab-cmd'), sr = stage.getBoundingClientRect();
   const edge = (el, low) => { if (!el || !el.offsetHeight) return 0; // lo que tapa: por arriba hasta su borde inferior, por abajo desde su borde superior
     if (el.offsetParent && el.offsetParent === stage.offsetParent) return low ? stage.offsetTop + H - el.offsetTop : el.offsetTop + el.offsetHeight - stage.offsetTop;
     const r = el.getBoundingClientRect(); return low ? sr.bottom - r.top : r.bottom - sr.top; };
-  let t = Math.max(BT, Math.max(0, edge(top, 0)) + 6), b = Math.max(BB, Math.max(0, edge(bot, 1)) + 6);
+  let t = Math.max(BT, Math.max(0, edge(top, 0)) + 6), b = Math.max(BB, Math.max(0, edge(bot, 1), edge(cmd, 1)) + 6); // la barra de órdenes tampoco tapa los pies
   const room = H * .5; if (H - t - b < room) { const k = (H - room) / Math.max(1, t + b); t *= k; b *= k; } // pantallas muy bajas: la pelea nunca baja de la mitad
   if (!force && Math.abs(t - BT) < .5 && Math.abs(b - BB) < .5) return;
   BT = t; BB = b; BH = Math.max(2, H - t - b);
@@ -237,7 +309,10 @@ function camUpdate(dt) {
   const asp = W / BH, tanH = Math.tan(THREE.MathUtils.degToRad(CAM.fov / 2));
   const x0 = FT[0] ? FT[0].A.R.x : homeX(0), x1 = FT[1] ? FT[1].A.R.x : homeX(1), xa = Math.min(x0 - halfW(0), x1 - halfW(1)), xb = Math.max(x0 + halfW(0), x1 + halfW(1)), mx = (xa + xb) / 2;
   const Hm = Math.max(FT[0] ? FT[0].F.H : 2.2, FT[1] ? FT[1].F.H : 2.2), half = (xb - xa) / 2 + .3;
-  const dist = Math.min(30, Math.max(Hm / FILL / (2 * tanH), half / (tanH * asp))), ly = dist * tanH * .84; // ly: altura a la que mira (los pies justo encima del borde de abajo de la franja)
+  const dist = Math.min(30, Math.max(Hm / FILL / (2 * tanH), half / (tanH * asp)));
+  // cámara a la altura de la cintura, como en los juegos de lucha (el horizonte del fondo pintado pasa por detrás de ellos), mirando un
+  // poco hacia arriba: ly es la altura a la que mira para que los pies queden al 91 % de la franja
+  const hc = Math.max(.85, Math.min(1.5, Hm * .45)), ly = (2 * FEET - 1) * tanH * dist;
   const yaw = Math.sin(T * .21) * .15 + Math.sin(T * .13) * .06;
   let k = 2.6, sh = T < CAM.until ? CAM.shot : null;
   if (sh) { const p = sh.p, fxp = FT[p] ? FT[p].A.R.x : homeX(p), d = dir(p), Hh = FT[p] ? FT[p].F.H : 2.2;
@@ -250,7 +325,7 @@ function camUpdate(dt) {
     else if (sh.kind === 'air') { CAM.tPos.set(mx + Math.sin(yaw) * dist * .5, 1.7, dist * 1.5); CAM.tLook.set(mx, 2.25, 0); k = 3.4; } // combos aéreos y agarres: se abre y sube para verlos en el aire
     else if (sh.kind === 'clash') { const f = CAM.focus, u = Math.min(1, (T - sh.t0) / 2.5); // choque: cámara baja que se va acercando al punto donde chocan
       CAM.tPos.set(f.x * .7 + mx * .3 + .55 + Math.sin(yaw) * .8, .95, dist * (1 - .14 * u)); CAM.tLook.set(f.x * .8 + mx * .2, Math.max(1.05, f.y * .9), 0); k = 2.4; }
-  } else { CAM.tPos.set(mx + Math.sin(yaw) * dist, ly + .45 + Math.sin(T * .17) * .06, Math.cos(yaw) * dist); CAM.tLook.set(mx, ly, 0); } // un poco desde arriba, con los pies sobre el diálogo
+  } else { CAM.tPos.set(mx + Math.sin(yaw) * dist, hc + Math.sin(T * .17) * .04, Math.cos(yaw) * dist); CAM.tLook.set(mx, ly, 0); }
   if (CAM.snap) { CAM.snap = 0; CAM.pos.copy(CAM.tPos); CAM.look.copy(CAM.tLook); }
   CAM.pos.lerp(CAM.tPos, 1 - Math.exp(-dt * k)); CAM.look.lerp(CAM.tLook, 1 - Math.exp(-dt * (k + 2)));
   CAM.trauma = Math.max(0, CAM.trauma - dt * 1.7); CAM.kick *= Math.exp(-dt * 7);
@@ -304,9 +379,11 @@ function frame(fixed) { // un fotograma (fixed = segundos simulados, para depura
     for (const p of [0, 1]) { const s = FT[p], c = floorM.uniforms['c' + p].value; c.set(pcol(p)).multiplyScalar(s && !s.dead ? .6 : .15); floorM.uniforms['p' + p].value.set(s ? s.A.R.x : homeX(p), s ? s.A.R.z : 0); }
     lights.r0.color.set(pcol(0)); lights.r1.color.set(pcol(1));
     for (const r of rocks) r.m.position.y = r.y + Math.sin(T * r.sp + r.ph) * .35;
-    if (Math.random() < rdt * 4 * fx.q1) { const c = ENV.glow; fx.glowP.add({ x: rr(-7, 7), y: 0, z: rr(-5, 1.5), vx: rr(-.15, .15), vy: rr(.3, .8), vz: 0, l: rr(3, 6), s: rr(.025, .05), r: c.r * 1.4 + .08, gg: c.g * 1.4 + .06, b: c.b * 1.4 + .1, dr: 0, fi: 1, fo: 3 }); } // motas de polvo, pocas
+    SU.hasK.value += (hasT - SU.hasK.value) * Math.min(1, rdt * 3); wall.visible = SU.hasK.value > .002; // la arena pintada aparece fundiéndose en cuanto llega
+    motes(rdt);
     camUpdate(rdt); cam.updateMatrixWorld();
-    for (const s of FT) if (s && s.F.sync) s.F.sync(s, cam, { dir: dir(s.p) * (s.turn || 1), pc: pcol(s.p), tint: TINT }); // turn = -1: mira hacia el otro lado (combos que le pegan por detrás)
+    const rk = ARENA ? .2 * SU.hasK.value * (1 - ENV.ak) : 0; // borde de luz de la arena en los luchadores (los integra en el dibujo)
+    for (const s of FT) if (s && s.F.sync) s.F.sync(s, cam, { dir: dir(s.p) * (s.turn || 1), pc: pcol(s.p), tint: TINT, rim: RIM, rk }); // turn = -1: mira hacia el otro lado (combos que le pegan por detrás)
     fx.glowP.m.material.uniforms.scale.value = fx.smokeP.m.material.uniforms.scale.value = BH * PR / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))); // el fov abarca la franja libre (BH), no todo el alto
     composer.render();
   } catch (e) { console.warn('F3D', e); }
@@ -429,7 +506,11 @@ const API = {
     stage = st; opts = o || {}; readPC(); (st.querySelector('.ab-world') || st).appendChild(cv); W = H = 0; resize(); if (ro) ro.observe(st);
     actor = -1; HS = 0; slowU = 0; CAM.shot = null; CAM.until = 0; CAM.trauma = 0; CAM.snap = 1; T = 0;
     // el ambiente vuelve al de siempre de golpe: sin esto el combate nuevo empezaba con el cielo y el suelo del anterior (eclipse, dominio…)
-    const A = AMB.def; ambK = 'def'; ENV.top.set(A.top); ENV.hor.set(A.hor); ENV.glow.set(A.glow); ENV.base.set(A.base); ENV.moon.set(A.moon); ENV.dzc.set(0, 0, 0); ENV.dz = 0; floorM.uniforms.dz.value = 0; floorM.uniforms.clk.value = 0; ULTC = null; TINT.set(1, 1, 1);
+    // la arena: la que pida game.js o una fija según los luchadores (así los dos jugadores de una partida online ven la misma)
+    const nm = (opts.names || []).join('|'); let h = 0; for (let i = 0; i < nm.length; i++) h = (h * 31 + nm.charCodeAt(i)) >>> 0;
+    setArena(ARENAS[opts.arena] ? opts.arena : ARK[h % ARK.length]);
+    const A = AMB.def; ambK = 'def'; ENV.top.set(A.top); ENV.hor.set(A.hor); ENV.glow.set(A.glow); ENV.base.set(A.base); ENV.moon.set(A.moon); ENV.dzc.set(0, 0, 0); ENV.dz = 0; ENV.ak = 0; SU.ak.value = 0; floorM.uniforms.dz.value = 0; floorM.uniforms.clk.value = 0; ULTC = null; TINT.set(1, 1, 1);
+    if (hasT) { const D = DEF; ENV.top.set(D.top); ENV.hor.set(D.hor); ENV.glow.set(D.glow); ENV.base.set(D.base); TINT.set(ARENA.tint); } // ya descargada: empieza con sus colores, sin fundido
     if (opts.artOf && opts.names) opts.names.forEach(n => loadArt(n, opts.artOf(n))); // los dibujos se cargan antes de que entren
     on = true; last = now(); const g = ++gen; frame(0); requestAnimationFrame(() => loop(g)); return true; // frame(0): borra ya el último fotograma del combate anterior
   },
@@ -498,6 +579,7 @@ const API = {
   art(n) { return opts.artOf ? loadArt(n, opts.artOf(n)).then(a => (a && !a.bust ? a.c : null)) : null; }, // su dibujo de cuerpo entero ya recortado (para el cut-in)
   shield(p) { TECH.shield(p); }, meteor(p, miss) { TECH.meteor(p, miss); }, stomp(p) { TECH.stomp(p); }, clone(a, d) { TECH.clone(a, d); }, shades(a, n) { TECH.shades(a, n); }, shadeHit(a, d) { TECH.shadeHit(a, d); },
   finisher(t) { shot('hit', t, 900); X.kick(4); },
+  arena() { return AREN; }, // la arena de este combate (temple, city, canyon)
   pause(v) { PAUSE = !!v; }, // congela la escena (para depurar y hacer capturas)
   _dbg() { return { FT, scene, cam, R, CAM }; },
   _tick(n = 1, dt = 1 / 30) { if (!on) return; for (let i = 0; i < n; i++) frame(dt); }, // avanza la escena a mano (pestaña oculta)
@@ -507,3 +589,5 @@ const QUIET = [0, 0];
 X.boom = (p, c, k) => API.boom(p, c, k);
 window.F3D = API;
 window.dispatchEvent(new Event('f3d-ready'));
+// las arenas se descargan en segundo plano poco después de cargar el 3D: así el combate ya empieza con su fondo
+setTimeout(() => { const go = () => ARK.forEach((k, i) => setTimeout(() => arenaTex(k), i * 1200)); try { assetsReady.then(go, go); } catch (e) { go(); } }, 2500);
