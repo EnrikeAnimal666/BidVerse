@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '2026-12-03b';
+  const VERSION = '2026-12-03c';
   const CFG = { anime: { start: 20 }, ufc: { start: 40 }, futbol: { start: 100 } }, MAXC = 3, SECS = 10;
   // Fútbol: se subasta por posiciones (porteros, defensas, medios, delanteros), igual que la UFC por categorías.
   // Antes de pujar cada jugador elige su formación (FORMS) y eso fija cuántos necesita de cada posición: con un 5-3-2 puja por 5 defensas,
@@ -317,7 +317,9 @@
        sun     The One: sus 4 primeros turnos pega un 50 % más
      ÚNICAS (una por personaje icónico)
        ultra     Goku: el rival falla un 22 % más y cada esquiva es un contraataque a plena potencia
-       ego       Vegeta: cada golpe recibido le sube 22 a todo (hasta 6 veces)
+       ego       Vegeta: Ultra Ego. 1 vez por duelo, cuando quiera: se transforma (+EGOB a todo y recupera EGOE de ki). Ya transformado se
+                 crece con el dolor: cada golpe que recibe le sube EGO a todo y le da EGOK de ki (hasta EGON veces). En el táctico es su ★;
+                 en el automático se transforma solo en cuanto le hieren (sin perder el turno)
        hakai     Beerus: 1 vez, si el rival baja del 35 %, lo destruye
        erase     Zeno: al empezar el duelo, 50 % de borrar al rival
        rewind    Whis: 1 vez, deshace el primer golpe de 15 %+ y el rival pierde un turno
@@ -386,7 +388,7 @@
                  si se niega a las tres (42 % cada una), muere al instante
      Todo sale en el guion como golpes { k:'tr', tr:<clave>, a:<dueño> } para animarlo. */
   const TR = { INF: 2, TS: 2, UI: .18, DOMC: .5, DOMN: 4, DOMX: 1.4, RGHP: .6, RG: .07, RGN: 4, AD: .1, ADN: 4, GEN: 2, RAGEHP: .4, RAGEX: 1.3, SUNN: 4, SUNX: 1.5, SER: 3, SERX: .55,
-    ULTRA: .22, EGO: 22, EGON: 6, HAKAI: .35, ERASE: .5, RWD: .15, CPN: 2, CLN: 3, CLX: .6, BURN: .04, BURNN: 8, AMX: 1.35, MET: 2, GATEHP: .35, G5HP: .5, G5B: 70, G5H: .25, G5A: .12,
+    ULTRA: .22, EGO: 30, EGON: 5, EGOB: 60, EGOE: .5, EGOK: .08, HAKAI: .35, ERASE: .5, RWD: .15, CPN: 2, CLN: 3, CLX: .6, BURN: .04, BURNN: 8, AMX: 1.35, MET: 2, GATEHP: .35, G5HP: .5, G5B: 70, G5H: .25, G5A: .12,
     ASC: .15, ASX: 2.4, QK: .5, HAKI: 200, MUGHP: .3, MUGB: 90, KYO: 2, SLASH: .05, BF: .15, BFU: .1, BFX: 2.5, JP: .12, JPN: 4, RBHP: .4, RBN: 3, ACK: 800, ACKX: .8,
     GONHP: .3, GONB: 220, GONN: 3, GONP: 150, ROSE: .5, EMB: 90, EMH: .03, HKN: 3, ANTI: .6, ZWN: 1, MIH: .6, ECL: .8, ECLB: 100, GATEE: .4, GATEH: .2, GATEB: 160, GOD: 1000, GS: 1, SHAD: 2, SHADN: 5, FC: .4,
     ECLHP: .3, ECLD: .1, SJH: .15, SJN: 2, SJHI: .6, SJLO: .25, SUPM: .3, LUX: 3, FZ1: .7, FZB1: 50, FZ2: .4, FZB2: 80, FZH: .1, GDN: 2, GDH: .06, PH: .25,
@@ -413,37 +415,38 @@
      misma fórmula: el poder sigue mandando, pero leer bien al rival le da la vuelta a un duelo igualado.
      Ajustes solo del táctico (calibrados con miles de duelos CPU contra CPU para que cada habilidad gane más o menos lo mismo que en el automático,
      de media +1 punto y nunca más de ±9 contra un rival de su mismo poder sin habilidad):
-       · XM daño de cada intercambio (~5 intercambios por duelo igualado) · PG cuánto pesa la diferencia de poder (con techo suave, ver exT): +100 → 60 %, +200 → 72 %,
-         +300 → 88 %, +500 → 95 %, +900 → 98,5 % (el débil ya no cae de un golpe ni deja de hacer daño)
+       · XM daño de cada intercambio (~5 intercambios por duelo igualado) · PG cuánto pesa la diferencia de poder (con techo suave, ver exT): +100 → 60 %, +200 → 78 %,
+         +300 → 95 %, +400 en adelante → ~100 % (pero el débil ya no cae de un golpe sin hacer nada)
        · Hakai listo con el rival por debajo del 20 % · Jackpot 8 % por intercambio · Full Counter hasta 20 % · Made in Heaven: Pucci golpea
          otra vez cada 3 intercambios · el tiempo detenido pega ×0,8 · Ultra Instinto, el instinto de ángel e Intocable esquivan más, y Goku
          y el Gran Sacerdote contraatacan a plena potencia cuando paran un golpe
      duel() (el combate automático de siempre) no cambia: lo usa resolveAnime y lo comprueban las pruebas. */
   const XA = { XM: 1.15, PG: 1.4, HAK: .2, JP: .08, FC: .2, UI: .28, ULTRA: .42, SUPM: .45, MIH: 3, TSX: .8, CAP: 24, CHG: .25, PRC: .2, PRX: 2, PRE: .1, ITX: 1.6, GBX: 1.3,
-    UGX: .5, UQ: .2, UCX: 1.25, TX1: .7, TX2: .55, DG: .1, CTX: 1.5, MS: 12000, // MS: tiempo para elegir (ms)
-    OPX: 1.8, GRV: 140, SL: .28, SE: 420, SK: 6000, HC: .45, HCU: .6, UD0: 150, UDK: 500, UDX: .5 }; // ataques de apertura (★ desde el 2.º intercambio): disparar uno gasta el intercambio, así que pegan más que cuando saltaban
+    UGX: .5, UQ: 80, CQ: 160, DGP: 150, UCX: 1.25, TX1: .7, TX2: .55, DG: .1, CTX: 1.5, MS: 12000, // MS: tiempo para elegir (ms)
+    OPX: 1.8, GRV: 140, SL: .52, SE: 420, SK: 2200, HC: .85, HCU: 1, UD0: 150, UDK: 500, UDX: .2 }; // ataques de apertura (★ desde el 2.º intercambio): disparar uno gasta el intercambio, así que pegan más que cuando saltaban
                           // solos (OPX: peticiones de Nanika, calamidades; GRV: −140 de la gravedad de Lucifero, que además quita un 8 % × OPX).
                           // Calibrado CPU contra CPU contra un clon sin habilidad: Lucifero 61 %, Nanika 61 %, Shanks 57 %, Don Freecss 57 %
-  /* El débil siempre puede hacer algo (solo en el táctico). Con la curva de siempre, a partir de ~300 de diferencia el fuerte tumbaba al débil
-     de un golpe y el débil no le hacía ni un rasguño (0 % de victorias, ~1,4 intercambios por duelo). Ahora la ventaja de daño crece igual
-     que antes hasta ~250 y después se va aplanando (SL: techo suave del exponente) y sigue subiendo despacio (SK) a partir de SE: la
-     diferencia de poder sigue mandando, pero un 300 contra un 900 aguanta unos cuantos intercambios, le hace daño de verdad y, leyendo
-     muy bien al rival, alguna vez da la sorpresa. HC / HCU: lo máximo que quita un golpe / un definitivo o choque (nadie cae de un golpe
-     con la vida llena). Calibrado CPU contra CPU, rival sin habilidad (victorias del débil · daño que hace al fuerte):
-       +100 → 40 % · 80 %   +200 → 28 % · 70 %   +300 → 12 % · 55 %   +400 → 7 % · 49 %   +500 → 5 % · 45 %   +700 → 2,4 % · 40 %   +900 → 1,5 % · 36 %
-     (antes: +300 → 3,6 % · 18 %, y de +400 en adelante 0 % · 0 %). Y el premio a la buena lectura: cuando el más débil gana el piedra,
-     papel o tijera (para y contraataca, interrumpe la técnica o rompe la guardia), ese golpe pega más cuanto mayor es la diferencia:
-     +1 % por cada 5 puntos a partir de UD0 (150), hasta +50 % (UDX). Con poca diferencia (≤150) no cambia nada. */
+  /* El débil araña algo (solo en el táctico), pero el fuerte sigue mandando. Con la curva de siempre, a partir de ~400 de diferencia el
+     fuerte tumbaba al débil de un golpe y el débil no le hacía nada (0 % de victorias y 0-1 % de daño, ~1,4 intercambios por duelo).
+     Ahora la ventaja de daño crece igual que antes hasta ~250 y después se aplana un poco (SL: techo suave del exponente; SK: lo que
+     sigue subiendo a partir de SE). HC: lo máximo que quita un golpe normal (un 85 %: con la vida llena hacen falta dos). El fuerte
+     sigue ganando casi siempre y en ~3 intercambios, pero el débil le mete algún golpe. Ojo: un primer ajuste más blando (débil
+     ganando un 5 % a +500 y quitando un 45 %) dejaba a los fuertes como normales. Calibrado CPU contra CPU, rival sin habilidad
+     (victorias del débil · daño que le hace al fuerte · intercambios):
+       +100 → 40 % · 78 % · 5,2   +200 → 22 % · 61 % · 4,6   +300 → 5 % · 34 % · 3,8   +400 → 0,2 % · 18 % · 3,3   +500 → 0 % · 13 % · 3,1
+       +900 → 0 % · 7 % · 2,9   (antes: +300 → 3,6 % · 18 % · 2,5 y de +400 en adelante 0 % · 0-1 % · 1,4)
+     Premio pequeño a la buena lectura: cuando el más débil gana el piedra, papel o tijera (para y contraataca, interrumpe la técnica o
+     rompe la guardia), ese golpe pega un +1 % por cada 5 puntos de diferencia a partir de UD0 (150), hasta +20 % (UDX). */
   const exT = e => XA.SL * Math.tanh(ex(e) / XA.SL) + Math.sign(e) * Math.max(0, Math.abs(e) - XA.SE) / XA.SK;
   // Habilidades ★ que el jugador dispara él mismo en el combate táctico: rasgo → marca de "ya usada"
-  const XACT = { gen: 'gen', tsukuyomi: 'tk', legend: 'lgw', makanko: 'mk', hakai: 'hk', gates: 'gt', mugetsu: 'mg', wood: 'wd', rumbling: 'rb', gear5: 'g5', adult: 'gon',
+  const XACT = { gen: 'gen', tsukuyomi: 'tk', legend: 'lgw', makanko: 'mk', hakai: 'hk', gates: 'gt', mugetsu: 'mg', wood: 'wd', rumbling: 'rb', gear5: 'g5', adult: 'gon', ego: 'ego',
     serious: 'ser', time: 'ts', zawarudo: 'ts', domain: 'dom', shrine: 'dom' };
   // Ataques de apertura: antes saltaban solos al empezar cada duelo (Lucifero aplastaba al rival sin venir a cuento). En el táctico son ★
   // que el jugador dispara cuando quiere a partir del 2.º intercambio. Al empezar solo actúan la Death Note, God y los que anulan habilidades
   const OPEN = { haki: 'hki', erase: 'ers', wish: 'wsh', meteor: 'met', arise: 'ari', creator: 'lux', gravity: 'grv', calamity: 'cal' };
   Object.assign(XACT, OPEN);
   // Con qué ganas la dispara la CPU (o el modo AUTO) en cuanto la tiene lista (probabilidad por intercambio)
-  const XAI = { hakai: 1, makanko: .85, gates: .85, mugetsu: .85, wood: .85, rumbling: .85, serious: .85, gear5: .75, adult: .75, wrath: .75, gen: .5, tsukuyomi: .5, domain: .45, shrine: .45,
+  const XAI = { hakai: 1, makanko: .85, gates: .85, mugetsu: .85, wood: .85, rumbling: .85, serious: .85, gear5: .75, adult: .75, ego: .55, wrath: .75, gen: .5, tsukuyomi: .5, domain: .45, shrine: .45,
     gravity: .7, creator: .7, meteor: .7, arise: .7, calamity: .6, wish: .6, haki: .6, erase: .55 };
   function mkDuel(rng, A, B) {
     const fm = [0, 1].map(() => (rng() - .5) * 2 * AN.FORM), F = [A, B];
@@ -497,7 +500,7 @@
         used[d].cmd = 1; stun[1 - d] = Math.max(stun[1 - d], TR.CMDS); bo[1 - d] -= TR.CMDB; rec({ a: d, k: 'tr', tr: 'command' });
       }
       if (has(d, 'adapt') && (X[d].ad || 0) < TR.ADN) { X[d].ad = (X[d].ad || 0) + 1; rec({ a: d, k: 'tr', tr: 'adapt', lv: X[d].ad }); }
-      if (has(d, 'ego') && (X[d].eg || 0) < TR.EGON) { X[d].eg = (X[d].eg || 0) + 1; bo[d] += TR.EGO; rec({ a: d, k: 'tr', tr: 'ego', lv: X[d].eg }); }
+      if (has(d, 'ego') && X[d].ue && (X[d].eg || 0) < TR.EGON) { X[d].eg = (X[d].eg || 0) + 1; bo[d] += TR.EGO; en[d] = Math.min(1, en[d] + TR.EGOK); rec({ a: d, k: 'tr', tr: 'ego', lv: X[d].eg }); } // Ultra Ego: se crece con el dolor
     };
     const awaken = d => { // despertar: solo si sigue en pie, aún no lo ha usado y el rival no tiene Requiem
       if (aw[d] || hp[d] <= 0 || hp[d] > AN.AWHP || has(1 - d, 'req') || X[d].noaw) return;
@@ -617,6 +620,7 @@
       mugetsu: a => { used[a].mg = 1; rec({ a, k: 'tr', tr: 'mugetsu' }); ult(a, Math.max(.65, fx(a, 1 - a, 3)), { u: 'mugetsu' }); en[a] = 0; bo[a] -= TR.MUGB; },
       wood: a => { used[a].wd = 1; rec({ a, k: 'tr', tr: 'wood' }); ult(a, Math.max(TR.WDX, fx(a, 1 - a, 1.5)), { u: 'wood' }); }, // Hashirama: Shin Sūsenju
       rumbling: a => { const d = 1 - a; used[a].rb = 1; rec({ a, k: 'tr', tr: 'rumbling' }); for (let j = 0; j < TR.RBN && hp[d] > 0; j++) ult(a, Math.max(.08, fx(a, d, .6, 'STR')), { u: 'rumbling', j }); },
+      ego: a => { used[a].ego = 1; X[a].ue = 1; bo[a] += TR.EGOB; en[a] = Math.min(1, en[a] + TR.EGOE); rec({ a, k: 'tr', tr: 'ego', on: 1 }); }, // Vegeta: Ultra Ego
       gear5: a => { used[a].g5 = 1; X[a].g5 = 1; bo[a] += TR.G5B; const h0 = hp[a]; hp[a] = Math.min(1, hp[a] + TR.G5H); rec({ a, k: 'tr', tr: 'gear5', heal: +(hp[a] - h0).toFixed(4) }); },
       adult: a => { used[a].gon = 1; X[a].gon = TR.GONN + 1; bo[a] += TR.GONB; rec({ a, k: 'tr', tr: 'adult' }); },
       serious: a => { used[a].ser = 1; rec({ a, k: 'tr', tr: 'serious' }); ult(a, Math.max(TR.SERX, fx(a, 1 - a, 2.5, 'STR'))); }, // atraviesa el Infinito
@@ -680,6 +684,7 @@
       if (has(a, 'gen') && !used[a].gen) { FIRE.gen(a); return; }
       if (has(a, 'tsukuyomi') && !used[a].tk) { FIRE.tsukuyomi(a); return; }
       if (has(a, 'legend') && !used[a].lgw && hp[a] < TR.LGHP) FIRE.wrath(a); // la Ira no le quita el turno
+      if (has(a, 'ego') && !used[a].ego && taken[a] > 0) FIRE.ego(a); // Ultra Ego: en cuanto le hieren (tampoco le quita el turno)
       if (has(a, 'makanko') && !used[a].mk && acts[a] >= TR.MKN) { FIRE.makanko(a); return; }
       if (has(a, 'hakai') && !used[a].hk && hp[d] < TR.HAKAI) { FIRE.hakai(a); return; }
       if (has(a, 'gates') && !used[a].gt && hp[a] < TR.GATEHP) { FIRE.gates(a); return; }
@@ -837,6 +842,7 @@
       if (has(p, 'wood') && !u.wd && hp[p] < TR.WDHP) return 'wood';
       if (has(p, 'rumbling') && !u.rb && hp[p] < TR.RBHP) return 'rumbling';
       if (has(p, 'gear5') && !u.g5 && hp[p] < TR.G5HP) return 'gear5';
+      if (has(p, 'ego') && !u.ego) return 'ego'; // Ultra Ego: cuando quiera
       if (has(p, 'adult') && !u.gon && hp[p] < TR.GONHP) return 'adult';
       if (has(p, 'serious') && !u.ser && taken[p] >= TR.SER) return 'serious';
       if ((has(p, 'time') || has(p, 'zawarudo')) && !u.ts) return tr[p];
@@ -886,14 +892,17 @@
       clone(f); clone(s);
     };
     const parry = (g, s) => { // Guardia contra Golpe: lo para (casi no le hace nada), contraataca y recupera algo de ki
-      if (dom[s] > 0) { strike(s, 'hit'); clone(s); return -1; } // dentro de su dominio todo entra: la guardia no sirve
-      strike(s, 'hit', { bk: 1, pr: 1 }, XA.PRC);
+      // dentro de su dominio el golpe es seguro y la guardia no sirve (dg)… salvo la de alguien mucho más fuerte (DGP de poder más): esa aguanta (dh)
+      const sure = dom[s] > 0;
+      if (sure && pwOf(g) - pwOf(s) < XA.DGP) { strike(s, 'hit', { dg: 1 }); clone(s); return -1; }
+      strike(s, 'hit', sure ? { bk: 1, pr: 1, dh: 1 } : { bk: 1, pr: 1 }, XA.PRC);
       if (!KO()) { en[g] = Math.min(1, en[g] + XA.PRE); strike(g, 'ctr', has(g, 'ultra') || has(g, 'supreme') ? { pr: 1, ui: 1 } : { pr: 1 }, XA.PRX); } // Ultra Instinto y el instinto de ángel: contraataque a plena potencia
       return g;
     };
     const xclash = u => { // choque de técnicas (u[p] = el de p es su definitivo: empuja más y revienta más)
-      let q = clamp(1 / (1 + Math.pow(10, -ex(S(0, 'ENE') - S(1, 'ENE')) * AN.K1 / AN.KS)), .1, .9);
-      if (u[0] !== u[1]) q = clamp(q + (u[0] ? XA.UQ : -XA.UQ), .05, .95);
+      // Gana el que tenga más energía, y con claridad: +100 → 77 %, +200 → 92 %, +300 → 97 %, +400 → 99 %. El definitivo cuenta como UQ de energía
+      // (antes la curva era casi plana hasta +250 y con un tope del 90 %: Vegeta perdía 1 de cada 4 choques contra Kenjaku, 380 por debajo)
+      const dE = S(0, 'ENE') - S(1, 'ENE') + (u[0] ? XA.UQ : 0) - (u[1] ? XA.UQ : 0), q = clamp(1 / (1 + Math.pow(10, -dE / XA.CQ)), .01, .99);
       const w = rng() < q ? 0 : 1, l = 1 - w;
       let x = .5; const fr = [];
       for (let i = 0; i < 4; i++) { x = clamp(x + (rng() - .5) * .34 + (l === 1 ? .05 : -.05), .2, .8); fr.push(+x.toFixed(2)); }
