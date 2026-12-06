@@ -622,6 +622,7 @@ const AB_T={
   cmAok:'¡Lista!',cmAx:'Ya usada',cmAno:'Aún no está lista',cmPick:'Elige tu jugada',cmPick2:'Elegid en secreto',cmOk:'Elegido',cmWait:'Esperando al rival…',cmRival:'Eligiendo…',cmRivalOk:'Listo',cmCpu:'Pensando…',cmYou:'Tú',cmRv:'Rival',pw:'Poder',enIn:'Entra',fin:'Fin del combate',
   cmAuto:'AUTO',cmAutoH:'La CPU elige por ti',cmStun:'Aturdido: pierde este intercambio',cmLg:'Golpe gana a Técnica · Técnica gana a Guardia · Guardia gana a Golpe',
   hardRead:'¡Leído!',readL:'¡<b>{a}</b> le ha leído la jugada a {d}!',chg:'<b>{a}</b> se pone en guardia y carga ki',chg2:'Los dos se ponen en guardia y cargan ki',chgPop:'+KI',
+  egoUp:'¡El golpe solo enciende más a <b>{a}</b>! Ultra Ego ×{n}',domG:'Dentro del dominio de <b>{a}</b> no hay guardia que valga: ¡golpe seguro!',domH:'¡<b>{d}</b> es demasiado fuerte: su guardia aguanta el golpe seguro de {a}!',surePop:'¡Golpe seguro!',
   parry:'¡<b>{d}</b> para el golpe de {a}!',parryPop:'¡Parada!',ctrPop:'¡Contraataque!',it:'¡<b>{a}</b> interrumpe la técnica de {d}!',itPop:'¡Interrumpida!',gb:'¡«{m}» de <b>{a}</b> rompe la guardia de {d}!',
   ult:{hakai:'Hakai',gates:'Night Guy',mugetsu:'Mugetsu',rumbling:'El Retumbar',wood:'Shin Sūsenju',makanko:'Makankosappo'},
   go:'¡A luchar!',victory:'¡Victoria!',draw:'¡Empate!',wishN:'Petición {n}',wishOk:'Cumplida',wishNo:'Se niega',
@@ -647,6 +648,7 @@ const AB_T={
   cmAok:'Ready!',cmAx:'Already used',cmAno:'Not ready yet',cmPick:'Choose your move',cmPick2:'Choose in secret',cmOk:'Chosen',cmWait:'Waiting for your rival…',cmRival:'Choosing…',cmRivalOk:'Ready',cmCpu:'Thinking…',cmYou:'You',cmRv:'Rival',pw:'Power',enIn:'Steps in',fin:'Fight over',
   cmAuto:'AUTO',cmAutoH:'Let the CPU choose for you',cmStun:'Stunned: loses this exchange',cmLg:'Strike beats Technique · Technique beats Guard · Guard beats Strike',
   hardRead:'Hard read!',readL:'<b>{a}</b> read {d}’s move!',chg:'<b>{a}</b> guards and charges ki',chg2:'Both guard and charge ki',chgPop:'+KI',
+  egoUp:'The hit only fires <b>{a}</b> up! Ultra Ego ×{n}',domG:'Inside <b>{a}</b>’s domain no guard can hold: sure hit!',domH:'<b>{d}</b> is far too strong: the guard holds against {a}’s sure hit!',surePop:'Sure hit!',
   parry:'<b>{d}</b> parries {a}’s strike!',parryPop:'Parry!',ctrPop:'Counter!',it:'<b>{a}</b> interrupts {d}’s technique!',itPop:'Interrupted!',gb:'<b>{a}</b>’s “{m}” breaks {d}’s guard!',
   ult:{hakai:'Hakai',gates:'Night Guy',mugetsu:'Mugetsu',rumbling:'The Rumbling',wood:'Shin Sūsenju',makanko:'Special Beam Cannon'},
   go:'Fight!',victory:'Victory!',draw:'Draw!',wishN:'Request {n}',wishOk:'Granted',wishNo:'Refused',
@@ -660,7 +662,7 @@ const TR_T={
   req:['Requiem','Cancels the first blow that would K.O. them · rivals can’t awaken','<b>{a}</b>’s Requiem returns the blow to zero!'],
   serious:['Serious Punch','After taking 3 hits, the next attack takes at least 55% HP','<b>{a}</b> gets serious…'],
   gate:['Gate of Truth','Each duel opens the Gate: the rival loses 40% ki and 20% HP; below 1000 power they also lose their ability, can’t awaken and pay with part of their body (−160 to everything)','<b>{a}</b> opens the Gate of Truth… {d} pays the toll'],
-  domain:['Domain Expansion','Once per duel: 4 attacks that never miss and hit 40% harder','<b>{a}</b>: “Domain Expansion!”'],
+  domain:['Domain Expansion','Once per duel: 4 attacks that never miss, hit 40% harder and go through the guard (unless the rival is far stronger)','<b>{a}</b>: “Domain Expansion!”'],
   regen:['Regeneration','Below 60% HP heals 7% each turn (up to 4 times)','<b>{a}</b> regenerates'],
   adapt:['Adaptation','Each hit taken deals 10% less (up to 4 times)','<b>{a}</b> adapts to the attacks'],
   gen:['Genjutsu','On their first turn the rival loses 2 turns','<b>{a}</b> traps {d} in a genjutsu'],
@@ -668,7 +670,7 @@ const TR_T={
   rage:['Berserk','Below 40% HP hits 30% harder','<b>{a}</b> goes berserk!'],
   sun:['The One','Hits 50% harder during the first 4 turns','<b>{a}</b>: the sun is at its peak!'],
   ultra:['Ultra Instinct','Rivals miss 42% more, and every dodge and every parry becomes a full-power counter',''],
-  ego:['Ultra Ego','Every hit taken raises all stats by 22 (up to 6 times)','<b>{a}</b> grows stronger with the pain'],
+  ego:['Ultra Ego','Once per duel, whenever he wants: transforms (+60 to all stats, recovers half his ki). From then on every hit taken adds 30 more (up to 5 times)','<b>{a}</b> unleashes Ultra Ego: pain only makes him stronger!'],
   hakai:['Hakai','Once per duel: destroys a rival below 20% HP (you choose when)','<b>{a}</b> raises a hand: “Hakai.”'],
   erase:['Erase','From the 2nd exchange, when you choose: 50% chance of erasing the rival on a whim','<b>{a}</b> points at {d}… and erases them.','<b>{a}</b> is distracted, playing…'],
   rewind:['Temporal Do-Over','Once per duel: undoes the first hit of 15%+ and the rival loses a turn','<b>{a}</b> rewinds time three seconds'],
@@ -752,7 +754,7 @@ const TR_T={
   req:['Requiem','Anula el primer golpe que le dejaría K.O. · el rival no puede despertar','¡El Requiem de <b>{a}</b> devuelve el golpe a cero!'],
   serious:['Golpe serio','Tras recibir 3 golpes, su siguiente ataque quita al menos un 55 %','<b>{a}</b> se pone serio…'],
   gate:['La Puerta de la Verdad','Cada duelo abre la Puerta: el rival pierde un 40 % de ki y un 20 % de vida; con menos de 1000 de poder, además pierde su habilidad, no puede despertar y paga con parte de su cuerpo (−160 a todo)','<b>{a}</b> abre la Puerta de la Verdad… {d} paga el peaje'],
-  domain:['Expansión de dominio','1 vez por duelo: 4 ataques que no fallan y hacen un 40 % más','<b>{a}</b>: «¡Expansión de dominio!»'],
+  domain:['Expansión de dominio','1 vez por duelo: 4 ataques que no fallan, hacen un 40 % más y atraviesan la guardia (salvo la de alguien mucho más fuerte)','<b>{a}</b>: «¡Expansión de dominio!»'],
   regen:['Regeneración','Por debajo del 60 % se cura un 7 % por turno (hasta 4 veces)','<b>{a}</b> se regenera'],
   adapt:['Adaptación','Cada golpe recibido le hace un 10 % menos (hasta 4 veces)','<b>{a}</b> se adapta a los ataques'],
   gen:['Genjutsu','En su primer turno el rival pierde 2 turnos','<b>{a}</b> atrapa a {d} en un genjutsu'],
@@ -760,7 +762,7 @@ const TR_T={
   rage:['Furia','Por debajo del 40 % pega un 30 % más','¡<b>{a}</b> entra en furia!'],
   sun:['The One','Pega un 50 % más en sus 4 primeros turnos','<b>{a}</b>: ¡el sol está en lo más alto!'],
   ultra:['Ultra Instinto','El rival falla un 42 % más, y cada esquiva y cada parada es un contraataque a plena potencia',''],
-  ego:['Ultra Ego','Cada golpe que recibe le sube 22 a todo (hasta 6 veces)','<b>{a}</b> se crece con el dolor'],
+  ego:['Ultra Ego','1 vez por duelo, cuando quiera: se transforma (+60 a todo y recupera la mitad del ki). Desde entonces cada golpe que recibe le sube 30 más (hasta 5 veces)','¡<b>{a}</b> desata el Ultra Ego: el dolor solo le hace más fuerte!'],
   hakai:['Hakai','1 vez por duelo: destruye a un rival por debajo del 20 % (tú eliges cuándo)','<b>{a}</b> levanta la mano: «Hakai».'],
   erase:['Borrar','Desde el 2.º intercambio, cuando tú quieras: 50 % de borrar al rival por capricho','<b>{a}</b> señala a {d}… y lo borra.','<b>{a}</b> se distrae jugando…'],
   rewind:['Retroceso temporal','1 vez por duelo: deshace el primer golpe de más del 15 % y el rival pierde un turno','<b>{a}</b> rebobina el tiempo tres segundos'],
@@ -1466,7 +1468,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
     if(h.tx===2){if(lethal)await finisher(d);
       hurt(d,big);burst(d,big,ec);num(d,dmgT(d,tot),big?'crit':'');sfx(lethal?'crit':'hit');shake();if(lethal){flash(ec);imp();V.boom(d,ec,1.4)}V.knock(d,lethal?2:1);V.knock(a,1);upd();await z(lethal?950:700);return}
     if(h.bk){ // bloqueo (si aun así lo tumba, la guardia se rompe)
-      say(lethal?abF(abT('guardBreak'),{a:An,d:Dn}):h.pr?abF(abT('parry'),{a:An,d:Dn}):abF(abT('block',rnd(0,1)),{a:An,d:Dn}));if(lethal)await finisher(d);
+      say(lethal?abF(abT('guardBreak'),{a:An,d:Dn}):h.dh?abF(abT('domH'),{a:An,d:Dn}):h.pr?abF(abT('parry'),{a:An,d:Dn}):abF(abT('block',rnd(0,1)),{a:An,d:Dn}));if(lethal)await finisher(d);
       lunge(a,0,{});await z(170);grd(d,lethal);
       num(d,dmgT(d,tot),lethal?'crit':'');sfx(lethal?'crit':h.pr?'parry':'guard',PN(d));combo={a:-1,n:0};
       if(lethal){hurt(d,true);burst(d,true,ec);pop(abT('breakPop'),'','#ffd23f');shake();flash(ec);imp();V.boom(d,ec,1.4);V.knock(d,2)}
@@ -1495,7 +1497,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
     const sName=h.s?(TR_T.en[h.s]?trT(h.s,0):C(h.s)?dnh(C(h.s)):h.s):'';
     const L=i=>abF(trT(k,i),{a:An,d:Dn,b:dnh(cur[by]),m:h.m!=null?mvOf(cur[by],h.m):'',s:sName});
     const dmgOn=(p,big)=>{if(h.dmg>0){hurt(p);burst(p,big,col);num(p,dmgT(p,h.dmg),big?'crit':'')}};
-    const line=L(2);if(line&&!['erase','haki','chain','rock','forms','dim','wish'].includes(k))say(line);
+    const line=L(2);if(line&&!['erase','haki','chain','rock','forms','dim','wish'].includes(k)&&!(k==='ego'&&!h.on))say(line);
     switch(k){
       // ---- compartidos ----
       case 'inf':lunge(by);await z(170);shield(a);num(a,'∞','txt');sfx('whiff');pop(nm,'',col);await z(650);break;
@@ -1512,7 +1514,9 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       case 'sun':await sig(a,k);flash('#ffd23f');sfx('awake');break;
       case 'touch':await sig(a,k);stg('god');sfx('awake');await z(1100);stg('god',false);break;
       // ---- únicas ----
-      case 'ego':mark(a,'ego');$('abf'+a).style.setProperty('--lv',h.lv||1);if((h.lv||1)===1){await sig(a,k);sfx('awake')}else{num(a,'EGO ×'+h.lv,'txt');sfx('charge');await z(450)}break;
+      case 'ego':mark(a,'ego');$('abf'+a).style.setProperty('--lv',(h.lv||0)+1); // Ultra Ego: se transforma (★) y cada golpe que recibe le hace crecer el aura
+        if(h.on){await sig(a,k);flash(SIGC.ego);shake();sfx('awake');upd()}
+        else{say(abF(abT('egoUp'),{a:An,n:h.lv}));num(a,'EGO ×'+h.lv,'txt');V.charge(a,SIGC.ego);sfx('charge');upd();await z(500)}break;
       case 'hakai':await sig(a,k);break;
       case 'erase':if(h.no){say(L(3));pop('…','',col);sfx('whiff');await z(1000);break}
         say(line);await sig(a,k);flash('#fff');mark(d,'gone');num(d,abT('erased'),'txt');sfx('boom');upd();await z(1200);break;
@@ -1681,7 +1685,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
         }else if((h.k==='hit'||h.k==='crit')&&(h.cb||h.gr||h.tx||h.bk))await form(h,a,d,An,Dn,lethal,upd,dm,prev); // combo aéreo, agarre, golpe cruzado, bloqueo
         else if((h.k==='sp'||h.k==='spc')&&h.ul)await ultimate(h,a,d,lethal,upd,dm); // ataque definitivo
         else if(h.k==='hit'||h.k==='crit'||h.k==='ctr'){
-          say(h.k==='ctr'?abF(abT(h.ui?'uctr':'ctr'),{a:An,d:Dn}):h.cl?abF(abT('clone'),{a:An,d:Dn}):h.rr?abF(abT('roller'),{a:An,d:Dn}):abF(abT(h.k==='crit'?'crit':'hit',v),{a:An,d:Dn}));
+          say(h.k==='ctr'?abF(abT(h.ui?'uctr':'ctr'),{a:An,d:Dn}):h.dg?abF(abT('domG'),{a:An,d:Dn}):h.cl?abF(abT('clone'),{a:An,d:Dn}):h.rr?abF(abT('roller'),{a:An,d:Dn}):abF(abT(h.k==='crit'?'crit':'hit',v),{a:An,d:Dn}));
           if(lethal)await finisher(d);
           if(h.rr){drop(d,'roller');await z(560)}else if(h.cl){ghost(a,d);await z(220)}else{lunge(a,0,{big:h.crit||lethal,ts:h.ts});await z(h.ts?110:170)}
           const big=h.crit||lethal||h.bf||h.rr;
@@ -1690,6 +1694,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
           else if(h.as){slashes(d,'#7dff8a',3);pop(abT('asPop'),'','#7dff8a')}
           else if(h.ui)pop(abT('uiPop'),'','#dfe7ff');
           else if(h.pr)pop(abT('ctrPop'),'','#5fd0ff'); // táctico: el contraataque después de parar el golpe
+          else if(h.dg)pop(abT('surePop'),'','#ff2a3a'); // táctico: dentro del dominio la guardia no sirve
           if(big){shake();zoom(d);if(!lethal&&!h.bf&&!h.as&&!h.ui&&!h.rr&&!h.pr)pop(abT('critPop'));V.knock(d,lethal?2:1)}if(lethal){flash();imp();V.boom(d,elC(a),1.4)}
           comboHit(a);upd();await z(lethal?950:h.ts?380:big?720:520);
         }else if(h.k==='sp'||h.k==='spc'){
