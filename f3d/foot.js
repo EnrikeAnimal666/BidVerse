@@ -29,11 +29,31 @@ const sfx = k => { try { if (opts.sfx) opts.sfx(k); } catch (e) { /* nada */ } }
 
 /* ---------------- texturas ---------------- */
 const canvasTex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.anisotropy = 8; return t; };
-function pitchTex() { // 113 × 76 m (campo + 4 m de margen), césped a franjas y líneas reglamentarias
-  const MX = 4, MW = 105 + 2 * MX, MH = 68 + 2 * MX, S = low ? 12 : 18;
+/* ---------------- ESTADIOS ----------------
+   Cada partido se juega en uno distinto (al azar, o el que mande game.js con opts.stadium): cielo, luz, tiempo (lluvia, nieve),
+   corte del césped, tamaño y forma de las gradas, techos y torres de focos. Todo procedural: no hace falta ninguna imagen. */
+const STADIUMS = [
+  { id: 'neon', name: 'Neon Arena', tag: 'Night match', sky: ['#17203a', '#03050d'], fog: ['#0e1524', 120, 330], hemi: ['#c9d8ff', '#24502a', .75], key: ['#fff7e8', 2.3, [-28, 70, 34]], fill: ['#bcd0ff', .65],
+    exp: 1.05, ground: '#173d1d', grass: ['#25722f', '#2d8a38', '#287d33'], mow: 'stripes', bands: 18, conc: '#1b1f28', roof: '#0d1016', towers: 1, stands: [[9, 30], [16, 22], [10, 26]], roofs: [1, 0, 1], crowd: .93 },
+  { id: 'sunset', name: 'Sunset Coliseum', tag: 'Golden hour', sky: ['#ff9b62', '#33427a'], sun: ['#ffcf8a', [-1, .12, -.35], 220], fog: ['#c98a72', 150, 420], hemi: ['#ffd9b8', '#3f4a2c', .7], key: ['#ffc58e', 2.7, [-90, 26, -30]], fill: ['#8fa6ff', .45],
+    exp: 1.0, ground: '#2c4a22', grass: ['#2f7a2f', '#3a8f38', '#33822f'], mow: 'checker', bands: 14, conc: '#6b5651', roof: '#3a2e2c', towers: 0, ring: 1, stands: [[8, 34], [12, 28], [9, 30]], roofs: [1, 0, 1], crowd: .95 },
+  { id: 'park', name: 'Parkside Ground', tag: 'Sunny afternoon', sky: ['#d6ebff', '#3b7fd4'], sun: ['#fff6dc', [-.4, .75, .35], 600], clouds: 1, fog: ['#cfe2f5', 160, 480], hemi: ['#e4f1ff', '#4d6c3a', .95], key: ['#fffaf0', 3.0, [-30, 82, 26]], fill: ['#cfe0ff', .5],
+    exp: .95, ground: '#3f6a2c', grass: ['#3a8a35', '#46a03f', '#3d9238'], mow: 'stripes', bands: 12, conc: '#9aa0a8', roof: '#e6e8ec', towers: 0, stands: [[7, 15], [9, 12], [8, 12]], roofs: [1, 0, 0], crowd: .82 },
+  { id: 'frost', name: 'Frost Bowl', tag: 'Snow', sky: ['#c8d1db', '#7f8c9b'], fog: ['#c2cad4', 60, 260], hemi: ['#ffffff', '#9aa5b1', 1.15], key: ['#eef4ff', 1.6, [-20, 80, 40]], fill: ['#dfe8ff', .55],
+    exp: 1.0, ground: '#e8edf2', grass: ['#3b7a44', '#447f4b', '#3f7a46'], margin: '#e4eaf0', mow: 'stripes', bands: 18, conc: '#59606b', roof: '#2a2f38', towers: 1, stands: [[9, 26], [14, 20], [10, 22]], roofs: [1, 0, 1], crowd: .9, snow: 1, ball: '#ff7a1a' },
+  { id: 'storm', name: 'Storm Park', tag: 'Rain', sky: ['#121a28', '#05070c'], fog: ['#0c121d', 70, 250], hemi: ['#b9c8e6', '#1d3a22', .6], key: ['#f2f4ff', 2.1, [-28, 70, 34]], fill: ['#a8bce8', .5],
+    exp: 1.08, ground: '#122d16', grass: ['#1f5f29', '#24702f', '#216629'], mow: 'rings', bands: 9, rough: .55, conc: '#161a22', roof: '#0a0c11', towers: 1, stands: [[9, 28], [15, 22], [10, 24]], roofs: [1, 0, 1], crowd: .9, rain: 1 },
+  { id: 'classic', name: 'Victoria Lane', tag: 'Classic ground', sky: ['#c3ccd6', '#6e8196'], clouds: 1, fog: ['#aab6c2', 110, 380], hemi: ['#eef2f8', '#46603a', 1.0], key: ['#fff4e0', 2.1, [-40, 60, 30]], fill: ['#d0dcff', .45],
+    exp: 1.0, ground: '#2f4f27', grass: ['#2c7a33', '#37913d', '#318437'], mow: 'checker', bands: 12, conc: '#5d4a44', roof: '#7a1f24', towers: 0, ring: 1, stands: [[6, 24], [8, 18], [7, 22]], rise: .78, roofs: [1, 0, 1], crowd: .96 },
+];
+let STAD = STADIUMS[0], WX = null;
+function pitchTex() { // 113 × 76 m (campo + 4 m de margen), césped cortado según el estadio y líneas reglamentarias
+  const MX = 4, MW = 105 + 2 * MX, MH = 68 + 2 * MX, S = low ? 12 : 18, gr = STAD.grass, nb = STAD.bands || 18;
   return canvasTex(MW * S, MH * S, (g, w, h) => {
-    g.fillStyle = '#25722f'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 18; i++) { g.fillStyle = i % 2 ? '#2d8a38' : '#287d33'; g.fillRect((MX + i * 105 / 18) * S, MX * S, 105 / 18 * S + 1, 68 * S); }
+    g.fillStyle = STAD.margin || gr[0]; g.fillRect(0, 0, w, h);
+    if (STAD.mow === 'checker') { const nz = Math.round(nb * 68 / 105); for (let i = 0; i < nb; i++) for (let j = 0; j < nz; j++) { g.fillStyle = (i + j) % 2 ? gr[1] : gr[2]; g.fillRect((MX + i * 105 / nb) * S, (MX + j * 68 / nz) * S, 105 / nb * S + 1, 68 / nz * S + 1); } }
+    else if (STAD.mow === 'rings') { g.save(); g.beginPath(); g.rect(MX * S, MX * S, 105 * S, 68 * S); g.clip(); for (let i = nb * 2; i > 0; i--) { g.fillStyle = i % 2 ? gr[1] : gr[2]; g.beginPath(); g.arc((MX + 52.5) * S, (MX + 34) * S, i * 66 / (nb * 2) * S, 0, TAU); g.fill(); } g.restore(); }
+    else for (let i = 0; i < nb; i++) { g.fillStyle = i % 2 ? gr[1] : gr[2]; g.fillRect((MX + i * 105 / nb) * S, MX * S, 105 / nb * S + 1, 68 * S); }
     const id = g.getImageData(0, 0, w, h), d = id.data; for (let k = 0; k < d.length; k += 4) { const n = (Math.random() - .5) * 14; d[k] += n; d[k + 1] += n * 1.3; d[k + 2] += n * .6; } g.putImageData(id, 0, 0);
     const X = m => (MX + m) * S, Y = m => (MX + m) * S;
     g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = .13 * S; g.fillStyle = 'rgba(255,255,255,.95)';
@@ -49,7 +69,7 @@ function pitchTex() { // 113 × 76 m (campo + 4 m de margen), césped a franjas 
   });
 }
 const netTex = () => canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 3; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 16, 0); g.lineTo(i * 16, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 16); g.lineTo(w, i * 16); g.stroke(); } }, true);
-const ballTex = () => canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#16161a';
+const ballTex = () => canvasTex(256, 128, (g, w, h) => { g.fillStyle = STAD.ball || '#f4f4f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#16161a';
   for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) { const x = (c + (r % 2) * .5) * w / 8, y = (r + .5) * h / 4, s = 11 - Math.abs(r - 1.5) * 2; g.beginPath(); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU - Math.PI / 2; g.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); } g.fill(); } });
 const numTex = (n, col, ink) => canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.font = '900 46px Impact,"Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5; g.strokeStyle = col; g.strokeText(n, 32, 34); g.fillStyle = ink; g.fillText(n, 32, 34); });
 const boardTex = cols => canvasTex(1024, 64, (g, w, h) => { const seg = ['BIDVERSE', '⚽', 'FC 27', '★', 'BIDVERSE', '⚽', 'MATCH DAY', '★'];
@@ -59,12 +79,18 @@ const boardTex = cols => canvasTex(1024, 64, (g, w, h) => { const seg = ['BIDVER
 /* ---------------- estadio ---------------- */
 function readCol(k, def) { try { const v = getComputedStyle(document.body).getPropertyValue(k).trim(); if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) return v; } catch (e) { /* nada */ } return def; }
 function buildStadium(cols) {
+  const S = STAD, sun = S.sun || ['#000000', [0, 1, 0], 1];
   const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { cH: { value: new THREE.Color(S.sky[0]) }, cT: { value: new THREE.Color(S.sky[1]) }, sC: { value: new THREE.Color(sun[0]) }, sD: { value: new V3(...sun[1]).normalize() }, sS: { value: sun[2] } },
     vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-    fragmentShader: 'varying vec3 vP;void main(){float y=normalize(vP).y;vec3 c=mix(vec3(.09,.12,.2),vec3(.012,.02,.05),smoothstep(-.05,.5,y));gl_FragColor=vec4(c,1.0);}' }));
+    fragmentShader: 'uniform vec3 cH,cT,sC,sD;uniform float sS;varying vec3 vP;void main(){vec3 d=normalize(vP);vec3 c=mix(cH,cT,smoothstep(-.05,.5,d.y));float s=max(0.,dot(d,sD));c+=sC*(pow(s,sS)*1.2+pow(s,6.)*.28);gl_FragColor=vec4(c,1.0);}' }));
   scene.add(sky);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 200), new THREE.MeshStandardMaterial({ color: '#173d1d', roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -.02; ground.receiveShadow = true; scene.add(ground);
-  const pitch = new THREE.Mesh(new THREE.PlaneGeometry(113, 76), new THREE.MeshStandardMaterial({ map: pitchTex(), roughness: .95 })); pitch.rotation.x = -Math.PI / 2; pitch.receiveShadow = true; scene.add(pitch);
+  if (S.clouds) { // nubes: sprites suaves alrededor del estadio
+    const ct = canvasTex(256, 128, (g, w, h) => { for (let k = 0; k < 14; k++) { const x = rr(40, 216), y = rr(50, 90), r = rr(18, 40), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } });
+    for (let k = 0; k < 16; k++) { const a = rr(0, TAU), r = rr(250, 330), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, depthWrite: false, fog: false, opacity: rr(.55, .9), color: S.sky[0] }));
+      sp.scale.set(rr(90, 160), rr(35, 60), 1); sp.position.set(Math.cos(a) * r, rr(70, 150), Math.sin(a) * r); scene.add(sp); } }
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 200), new THREE.MeshStandardMaterial({ color: S.ground, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -.02; ground.receiveShadow = true; scene.add(ground);
+  const pitch = new THREE.Mesh(new THREE.PlaneGeometry(113, 76), new THREE.MeshStandardMaterial({ map: pitchTex(), roughness: S.rough || .95 })); pitch.rotation.x = -Math.PI / 2; pitch.receiveShadow = true; scene.add(pitch);
   // porterías: palos, larguero y red (la del fondo se abomba con los goles)
   const postM = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .35 }), nt = netTex(), netM = new THREE.MeshBasicMaterial({ map: nt, transparent: true, alphaTest: .25, side: THREE.DoubleSide, color: '#e8eef5', depthWrite: false });
   for (const s of [1, -1]) {
@@ -86,17 +112,19 @@ function buildStadium(cols) {
   const bt = boardTex(cols); bt.repeat.set(6, 1); boards = bt;
   const bm = new THREE.MeshBasicMaterial({ map: bt }), bgeo = (len) => new THREE.BoxGeometry(len, .9, .15);
   for (const s of [-1, 1]) { const b = new THREE.Mesh(bgeo(118), bm); b.position.set(0, .45, s * (WD + 4.5)); scene.add(b); const e = new THREE.Mesh(bgeo(78), bm); e.rotation.y = Math.PI / 2; e.position.set(s * (L + 5), .45, 0); scene.add(e); }
-  // gradas con público (instancias; botan con los goles)
+  // gradas con público (instancias; botan con los goles). Cada estadio: a qué distancia empiezan, cuántas filas y lo empinadas que son
+  const [[dA, nA], [dB, nB], [dE, nE]] = S.stands, rise = S.rise || .62, RW = .9;
   const fan = new THREE.BoxGeometry(.44, .95, .3); fan.translate(0, .48, 0);
-  const pos = [], colA = [], step = low ? 1.05 : .78, cA = new THREE.Color(cols[0]), cB = new THREE.Color(cols[1]), tc = new THREE.Color();
-  const tier = (n, row0, f) => { for (let r = 0; r < row0; r++) for (let k = 0; k < n; k++) if (Math.random() > .07) { const o = f(r, k); pos.push(o); } };
-  const nx = Math.floor(118 / step), nz = Math.floor(78 / step);
-  for (const s of [-1, 1]) tier(nx, s < 0 ? 30 : 22, (r, k) => ({ x: -59 + k * step + rr(-.1, .1), y: 1.3 + r * .62, z: s * (WD + (s < 0 ? 9 : 16) + r * .9), ry: s < 0 ? 0 : Math.PI }));
-  for (const s of [-1, 1]) tier(nz, 26, (r, k) => ({ x: s * (L + 10 + r * .9), y: 1.3 + r * .62, z: -39 + k * step + rr(-.1, .1), ry: s * -Math.PI / 2 }));
+  const pos = [], step = low ? 1.05 : .78, cA = new THREE.Color(cols[0]), cB = new THREE.Color(cols[1]), tc = new THREE.Color();
+  const tier = (n, rows, f) => { for (let r = 0; r < rows; r++) for (let k = 0; k < n; k++) if (Math.random() < S.crowd) pos.push(f(r, k)); };
+  const lenX = 2 * (L + dE) - 4, lenZ = 2 * WD + 2 * Math.min(dA, dB) - 2, nx = Math.floor(lenX / step), nz = Math.floor(lenZ / step);
+  for (const s of [-1, 1]) { const d0 = s < 0 ? dA : dB; tier(nx, s < 0 ? nA : nB, (r, k) => ({ x: -lenX / 2 + k * step + rr(-.1, .1), y: 1.3 + r * rise, z: s * (WD + d0 + r * RW), ry: s < 0 ? 0 : Math.PI })); }
+  for (const s of [-1, 1]) tier(nz, nE, (r, k) => ({ x: s * (L + dE + r * RW), y: 1.3 + r * rise, z: -lenZ / 2 + k * step + rr(-.1, .1), ry: s * -Math.PI / 2 }));
   const im = new THREE.InstancedMesh(fan, new THREE.MeshLambertMaterial({ color: '#ffffff' }), pos.length), mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), ph = new Float32Array(pos.length);
+  const dim = S.sun || S.clouds ? [.7, 1] : [.55, 1];
   pos.forEach((o, i) => { q.setFromAxisAngle(new V3(0, 1, 0), o.ry); sc.set(1, rr(.85, 1.1), 1); mtx.compose(new V3(o.x, o.y, o.z), q, sc); im.setMatrixAt(i, mtx);
     const r = Math.random(), home = o.x < 0 ? cA : cB; tc.copy(r < .62 ? home : r < .8 ? (o.x < 0 ? cB : cA) : r < .9 ? tc.set('#f0f0f0') : tc.set('#22252c'));
-    tc.multiplyScalar(rr(.55, 1)); im.setColorAt(i, tc); ph[i] = rr(0, TAU); });
+    tc.multiplyScalar(rr(dim[0], dim[1])); im.setColorAt(i, tc); ph[i] = rr(0, TAU); });
   im.geometry.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1));
   crowdU = { uT: { value: 0 }, uH: { value: 0 } };
   im.material.onBeforeCompile = sh => { sh.uniforms.uT = crowdU.uT; sh.uniforms.uH = crowdU.uH;
@@ -105,25 +133,50 @@ function buildStadium(cols) {
   if (!low) { const hg = new THREE.IcosahedronGeometry(.15, 0); hg.translate(0, 1.08, 0); const hm = new THREE.InstancedMesh(hg, im.material, pos.length), SK = ['#f1c9a5', '#d9a27e', '#b97f5a', '#8d5a3b', '#5e3a26'].map(c => new THREE.Color(c));
     for (let i = 0; i < pos.length; i++) { im.getMatrixAt(i, mtx); hm.setMatrixAt(i, mtx); hm.setColorAt(i, tc.copy(SK[i % 5]).multiplyScalar(rr(.6, .9))); }
     hm.geometry.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); hm.frustumCulled = false; scene.add(hm); }
-  // estructura: gradas de hormigón, techo y torres de focos
-  const conc = new THREE.MeshStandardMaterial({ color: '#1b1f28', roughness: 1 }), roofM = new THREE.MeshStandardMaterial({ color: '#0d1016', roughness: .9 }), litM = new THREE.MeshBasicMaterial({ color: '#fff6dc' });
-  const slab = (w, d, x, y, z, rx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), conc); m.rotation.set(rx, ry, 0, 'YXZ'); m.position.set(x, y, z); scene.add(m); };
-  const ang = Math.atan2(.62, .9);
-  slab(124, 34, 0, 10, -(WD + 9 + 14), -Math.PI / 2 + ang, 0); slab(124, 26, 0, 8, WD + 16 + 11, -Math.PI / 2 + ang, Math.PI);
-  slab(84, 30, -(L + 10 + 12), 9, 0, -Math.PI / 2 + ang, -Math.PI / 2); slab(84, 30, L + 10 + 12, 9, 0, -Math.PI / 2 + ang, Math.PI / 2);
-  for (const [w, d, x, z, ry] of [[130, 16, 0, -(WD + 30), 0], [96, 14, -(L + 30), 0, Math.PI / 2], [96, 14, L + 30, 0, Math.PI / 2]]) { const r = new THREE.Mesh(new THREE.BoxGeometry(w, .6, d), roofM); r.position.set(x, 23, z); r.rotation.y = ry; scene.add(r);
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(w * .96, .12, .4), litM); strip.position.set(x + (ry ? sgn(-x) * d / 2 : 0), 22.6, z + (ry ? 0 : d / 2)); strip.rotation.y = ry; scene.add(strip); }
+  // estructura: gradas de hormigón (inclinadas bajo el público), techos y torres de focos
+  const conc = new THREE.MeshStandardMaterial({ color: S.conc, roughness: 1, side: THREE.DoubleSide }), roofM = new THREE.MeshStandardMaterial({ color: S.roof, roughness: .9, side: THREE.DoubleSide }), litM = new THREE.MeshBasicMaterial({ color: '#fff6dc' });
+  const ang = Math.atan2(rise, RW);
+  const sides = [[0, dA, nA, Math.PI * 0, S.roofs[0]], [1, dB, nB, Math.PI, S.roofs[1]], [2, dE, nE, -Math.PI / 2, S.roofs[2]], [3, dE, nE, Math.PI / 2, S.roofs[2]]];
+  for (const [k, d0, rows, ry, hasRoof] of sides) {
+    const ends = k >= 2, base = ends ? L : WD, len = ends ? lenZ + 2 : lenX + 2;
+    const g0 = new THREE.Group(); g0.rotation.y = ry; scene.add(g0);
+    const dep = rows * RW, hgt = rows * rise, sl = Math.hypot(dep, hgt) + 3, m = new THREE.Mesh(new THREE.PlaneGeometry(len, sl), conc);
+    m.rotation.set(-Math.PI / 2 + ang, 0, 0, 'YXZ'); m.position.set(0, 1.3 + hgt / 2 - .35, -(base + d0 + dep / 2)); g0.add(m);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(len, hgt + 2), conc); wall.position.set(0, (hgt + 2) / 2, -(base + d0 + dep + .5)); g0.add(wall); // pared de atrás
+    if (hasRoof) { const rd = Math.min(18, dep + 4), ry0 = 1.3 + hgt + 5.5, r = new THREE.Mesh(new THREE.BoxGeometry(len + 4, .6, rd), roofM); r.position.set(0, ry0, -(base + d0 + dep - rd / 2 + 2)); g0.add(r);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(len * .96, .12, .4), litM); strip.position.set(0, ry0 - .4, -(base + d0 + dep - rd + 2)); g0.add(strip);
+      for (let x = -len / 2 + 8; x < len / 2; x += 22) { const pil = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, ry0, 6), roofM); pil.position.set(x, ry0 / 2, -(base + d0 + dep - 1)); g0.add(pil); } }
+  }
   const glowT = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,250,230,1)'); gr.addColorStop(.25, 'rgba(255,240,200,.55)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-  for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    const tx = x * (L + 22), tz = z * (WD + 24), pole = new THREE.Mesh(new THREE.CylinderGeometry(.5, .8, 38, 8), roofM); pole.position.set(tx, 19, tz); scene.add(pole);
+  if (S.towers) for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    const tx = x * (L + dE + nE * RW + 6), tz = z * (WD + Math.max(dA, dB) + 8), pole = new THREE.Mesh(new THREE.CylinderGeometry(.5, .8, 38, 8), roofM); pole.position.set(tx, 19, tz); scene.add(pole);
     const pan = new THREE.Mesh(new THREE.BoxGeometry(8, 4, .6), litM); pan.position.set(tx, 38, tz); pan.lookAt(0, 0, 0); scene.add(pan);
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); gl.scale.setScalar(34); gl.position.set(tx, 38, tz); scene.add(gl); }
-  // luces: cielo, focos (con sombras) y relleno
-  scene.add(new THREE.HemisphereLight('#c9d8ff', '#24502a', .75));
-  const key = new THREE.DirectionalLight('#fff7e8', 2.3); key.position.set(-28, 70, 34); key.castShadow = !low;
-  key.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); const sc2 = key.shadow.camera; sc2.left = -64; sc2.right = 64; sc2.top = 44; sc2.bottom = -44; sc2.near = 20; sc2.far = 170; key.shadow.bias = -.0004; key.shadow.normalBias = .03; scene.add(key);
-  const fill = new THREE.DirectionalLight('#bcd0ff', .65); fill.position.set(34, 50, -30); scene.add(fill);
-  scene.fog = new THREE.Fog('#0e1524', 120, 330);
+  // luces del estadio: cielo, sol o focos (con sombras) y relleno
+  scene.add(new THREE.HemisphereLight(S.hemi[0], S.hemi[1], S.hemi[2]));
+  const key = new THREE.DirectionalLight(S.key[0], S.key[1]); key.position.set(...S.key[2]); key.castShadow = !low;
+  key.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); const sc2 = key.shadow.camera; sc2.left = -64; sc2.right = 64; sc2.top = 44; sc2.bottom = -44; sc2.near = 5; sc2.far = 260; key.shadow.bias = -.0004; key.shadow.normalBias = .03; scene.add(key);
+  const fill = new THREE.DirectionalLight(S.fill[0], S.fill[1]); fill.position.set(34, 50, -30); scene.add(fill);
+  scene.fog = new THREE.Fog(S.fog[0], S.fog[1], S.fog[2]);
+  R.toneMappingExposure = S.exp || 1.05;
+  // tiempo: lluvia o nieve alrededor de lo que enfoca la cámara
+  WX = null;
+  if (S.rain || S.snow) {
+    const N = S.rain ? (low ? 900 : 2200) : (low ? 700 : 1600), BX = 46, BZ = 30, TOP = 26, arr = new Float32Array(N * (S.rain ? 6 : 3)), sp = new Float32Array(N), cx = () => lerp(CAM.look.x, CAM.pos.x, .35), cz = () => lerp(CAM.look.z, CAM.pos.z, .35);
+    const seed = (i, y) => { const x = cx() + rr(-BX, BX), z = cz() + rr(-BZ, BZ); if (S.rain) { const j = i * 6; arr[j] = arr[j + 3] = x; arr[j + 2] = arr[j + 5] = z; arr[j + 1] = y; arr[j + 4] = y + .55; } else { const j = i * 3; arr[j] = x; arr[j + 1] = y; arr[j + 2] = z; } };
+    for (let i = 0; i < N; i++) { sp[i] = S.rain ? rr(18, 24) : rr(1.1, 2.1); seed(i, rr(0, TOP)); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    let obj;
+    if (S.rain) obj = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#a9bedc', transparent: true, opacity: .42, depthWrite: false }));
+    else { const flake = canvasTex(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); });
+      obj = new THREE.Points(geo, new THREE.PointsMaterial({ map: flake, size: .28, transparent: true, depthWrite: false, opacity: .95 })); }
+    obj.frustumCulled = false; scene.add(obj);
+    WX = dt => { const st = S.rain ? 6 : 3;
+      for (let i = 0; i < N; i++) { const j = i * st; arr[j + 1] -= sp[i] * dt;
+        if (S.rain) { arr[j + 4] -= sp[i] * dt; arr[j] += 2.5 * dt; arr[j + 3] += 2.5 * dt; } else { arr[j] += Math.sin(T * .9 + i) * .5 * dt; arr[j + 2] += Math.cos(T * .7 + i * 1.3) * .4 * dt; }
+        if (arr[j + 1] < 0) seed(i, TOP + rr(0, 4)); }
+      geo.attributes.position.needsUpdate = true; };
+  }
 }
 
 /* ---------------- futbolistas ---------------- */
@@ -298,7 +351,7 @@ function applyPose(pl) {
 
 /* ---------------- movimiento ---------------- */
 const all = () => P[0].concat(P[1]);
-function pin(pl, x, z, urg = 1) { if (!pl) return; pl.pin = { x: clamp(x, -L - 3, L + 3), z: clamp(z, -WD - 2, WD + 2) }; pl.urg = urg; }
+function pin(pl, x, z, urg = 1) { if (!pl) return; pl.pin = { x: clamp(x, -L - 6, L + 6), z: clamp(z, -WD - 4, WD + 4) }; pl.urg = urg; } // hasta las vallas: si el balón sale, alguien va a por él
 const unpin = pl => { if (pl) { pl.pin = null; pl.faceT = null; } };
 const unpinAll = () => { for (const pl of all()) { unpin(pl); pl.line = null; } };
 function place(pl, x, z, yaw) { pl.x = x; pl.z = z; pl.vx = pl.vz = 0; pl.yv = 0; pl.acc = 0; pl.mv = null; pl.act = null; pl.line = null; pl.pin = { x, z }; pl.urg = .5; if (yaw != null) pl.yaw = yaw; }
@@ -372,7 +425,8 @@ const tmpV = new V3(), tmpW = new V3();
 function updBall(dt) {
   const b = ball, ox = b.x, oz = b.z, oy = b.y;
   if (b.st === 'held' && b.own) { const pl = b.own, sp = Math.hypot(pl.vx, pl.vz), r = .42 + (sp > 2 ? .25 * Math.abs(Math.sin(pl.ph)) : 0);
-    const tx = pl.x + Math.sin(pl.yaw) * r, tz = pl.z + Math.cos(pl.yaw) * r, k = 1 - Math.exp(-dt * 16); b.x += (tx - b.x) * k; b.z += (tz - b.z) * k; b.y += (BR - b.y) * k; b.vx = b.vz = 0; }
+    const tx = pl.x + Math.sin(pl.yaw) * r, tz = pl.z + Math.cos(pl.yaw) * r, dd = Math.hypot(tx - b.x, tz - b.z), mx = (sp + 9) * dt; let k = 1 - Math.exp(-dt * 16); if (dd * k > mx) k = mx / dd; // pegado al pie, pero nunca vuela solo hasta él
+    b.x += (tx - b.x) * k; b.z += (tz - b.z) * k; b.y += (BR - b.y) * Math.max(k, 1 - Math.exp(-dt * 10)); b.vx = b.vz = 0; }
   else if (b.st === 'gk' && b.own) { handPos(b.own, tmpV); const k = 1 - Math.exp(-dt * 20); b.x += (tmpV.x - b.x) * k; b.y += (Math.max(BR, tmpV.y) - b.y) * k; b.z += (tmpV.z - b.z) * k; }
   else if (b.st === 'fly' && b.F) { const F = b.F, u = clamp((T - F.t0) / F.d, 0, 1);
     let ex = F.b.x, ey = F.b.y, ez = F.b.z; if (F.home) { F.home(tmpW); const w = clamp((u - .35) / .65, 0, 1); ex = lerp(ex, tmpW.x, w); ey = lerp(ey, tmpW.y, w); ez = lerp(ez, tmpW.z, w); }
@@ -383,7 +437,7 @@ function updBall(dt) {
   else if (b.st === 'roll' || b.st === 'loose') { if (b.y > BR + .01 || b.vy) { b.vy -= 9.8 * dt; b.y += b.vy * dt; if (b.y < BR) { b.y = BR; b.vy = Math.abs(b.vy) > 1.2 ? -b.vy * .45 : 0; } }
     const f = Math.exp(-dt * (b.net ? 3.5 : .9)); b.vx *= f; b.vz *= f; b.x += b.vx * dt; b.z += b.vz * dt;
     if (b.net) { const s = b.net, gx = s * (L + NET - .2); if (s * b.x > s * gx) { b.x = gx; b.vx = 0; } b.z = clamp(b.z, -GW + .2, GW - .2); }
-    else { if (Math.abs(b.x) > L + 6) { b.x = sgn(b.x) * (L + 6); b.vx = 0; } if (Math.abs(b.z) > WD + 3.5) { b.z = sgn(b.z) * (WD + 3.5); b.vz = 0; } } }
+    else { if (Math.abs(b.x) > L + 4.6) { b.x = sgn(b.x) * (L + 4.6); b.vx = 0; } if (Math.abs(b.z) > WD + 3.5) { b.z = sgn(b.z) * (WD + 3.5); b.vz = 0; } } }
   if (b.st === 'roll' && b.want) { const w = b.want; if (Math.hypot(w.x - b.x, w.z - b.z) < .9 && b.y < .9) attach(w); }
   const mvx = b.x - ox, mvz = b.z - oz, d = Math.hypot(mvx, mvz) + Math.abs(b.y - oy) * .2; if (d > 1e-5) { tmpV.set(mvz, 0, -mvx).normalize(); b.m.rotateOnWorldAxis(tmpV, d / BR); }
   b.m.position.set(b.x, b.y, b.z);
@@ -401,22 +455,80 @@ async function strike(pl, x, y, z, o = {}) {
 }
 async function kickTo(pl, x, y, z, o) { const d = await strike(pl, x, y, z, o); await sleep(d); return d; }
 const lead = (pl, k = 5) => { const t = pl.pin || pl.home, dx = t.x - pl.x, dz = t.z - pl.z, d = Math.hypot(dx, dz); return d < k ? { x: t.x, z: t.z } : { x: pl.x + dx / d * k, z: pl.z + dz / d * k }; };
+// el balón le llega a «to»: si se queda corto o largo, va a buscarlo (nunca aparece de golpe en sus pies)
+async function receive(to, max = 2.4) {
+  if (!to) return; await until(() => ball.own === to || ball.st === 'gk', max); if (ball.own === to || ball.st === 'gk') return;
+  if (ball.st === 'held' && ball.own && ball.own !== to) return; // se la ha quedado otro
+  if (ball.st !== 'fly') ball.want = to;
+  await until(() => { if (ball.own === to) return true; const t = ball.st === 'fly' && ball.F ? ball.F.b : ball; pin(to, t.x, t.z, 1);
+    if (ball.st !== 'fly' && Math.hypot(to.x - ball.x, to.z - ball.z) < 1 && ball.y < 1) { attach(to); return true; } return false; }, 5);
+  if (ball.own !== to && Math.hypot(to.x - ball.x, to.z - ball.z) < 3) attach(to);
+}
+const reach = (pl, x, z) => Math.hypot(x - pl.x, z - pl.z) / (pl.spd * .95); // segundos que tarda en llegar
 async function pass(from, to, o = {}) {
   if (!from || !to || from === to) return;
-  const tg = o.at || lead(to, o.lead || 4); pin(to, tg.x, tg.z, 1);
+  let tg = o.at || lead(to, o.lead || 4); pin(to, tg.x, tg.z, 1);
+  // no la suelta hasta que el compañero puede llegar a tiempo (mientras, la conduce o la protege)
+  const ballT = () => Math.hypot(tg.x - from.x, tg.z - from.z) / 19 + .45;
+  if (ball.own === from && reach(to, tg.x, tg.z) > ballT() + .25) { const dz = sgn(tg.x - from.x) * D(from.p) > 0 ? 2.5 : .8; pin(from, from.x + D(from.p) * dz, from.z, .35);
+    await until(() => ball.own !== from || reach(to, tg.x, tg.z) <= ballT() + .25, 2.6); if (ball.own !== from) return; if (!o.at) { tg = lead(to, o.lead || 4); pin(to, tg.x, tg.z, 1); } }
   const d = Math.hypot(tg.x - from.x, tg.z - from.z), loft = o.loft || d > 34;
   await strike(from, tg.x, BR, tg.z, { k: loft ? .75 : clamp(d / 40, .3, .65), spd: loft ? 21 : o.spd || 19, peak: loft ? clamp(d * .15, 2, 10) : 0, ez: loft ? .2 : .5, want: to, kd: o.kd });
-  await until(() => ball.own === to, 2.2);
-  if (ball.own !== to) attach(to);
+  await receive(to, 2.2);
 }
-async function gain(p, i) { // el balón acaba en los pies del jugador i del equipo p (con un pase, un despeje del rival o recogiéndolo)
-  const to = i == null ? TM[p].c0 : P[p][i]; if (!to) return; if (ball.own === to && ball.st !== 'gk') return;
-  if (ball.st === 'gk' && ball.own) { const g = ball.own; if (g.p === p && g === to) { ball.st = 'held'; g.act = null; return; } g.act = null; ball.st = 'held'; await sleep(.25); await punt(g, to); return; }
-  if (ball.own && ball.own.p === p) { await pass(ball.own, to); return; }
-  if (ball.own) { const fr = ball.own, tx = to.x + rr(-2, 2), tz = to.z + rr(-2, 2); pin(to, tx, tz, 1); await kickTo(fr, tx, BR, tz, { k: .8, spd: 22, peak: 7, want: to }); await until(() => ball.own === to, 2); if (ball.own !== to) attach(to); return; }
-  pin(to, ball.x, ball.z, 1); ball.want = to; await until(() => ball.own === to || Math.hypot(to.x - ball.x, to.z - ball.z) < 1, 3.5); if (ball.own !== to) attach(to);
+// el equipo p le quita el balón al rival que lo lleva: entrada si hay alguien cerca, si no, pase interceptado
+async function regain(p) {
+  const h = ball.own; if (!h || h.p === p || ball.st !== 'held') return null;
+  const mine = P[p].filter(q => !q.gk), dh = q => Math.hypot(q.x - h.x, q.z - h.z), tk = mine.slice().sort((a, b) => dh(a) - dh(b))[0];
+  if (dh(tk) < 13) { pin(h, h.x + D(h.p) * 2.5, h.z + rr(-1.5, 1.5), .35);
+    await until(() => { pin(tk, h.x + D(h.p) * .9, h.z, 1); return ball.own !== h || dh(tk) < 1.5; }, 2.4);
+    if (ball.own === h && dh(tk) < 1.7) { tk.faceT = { x: ball.x, z: ball.z }; play(tk, 'tackle', .6); await sleep(.24); if (ball.own !== h) { tk.faceT = null; return tk; }
+      play(h, 'stumble', .7, { s: Math.random() < .5 ? -1 : 1 }); sfx('save'); ball.st = 'roll'; ball.own = null; ball.F = null; const dx = tk.x - ball.x, dz = tk.z - ball.z, n = Math.hypot(dx, dz) || 1;
+      ball.vx = dx / n * 1.5 + rr(-.6, .6); ball.vz = dz / n * 1.5 + rr(-.6, .6); ball.want = tk; tk.faceT = null; unpin(h); await receive(tk, 1.2); return tk; } }
+  return intercept(p);
 }
-async function punt(g, to) { const tx = to.x + rr(-2, 2), tz = to.z + rr(-2, 2); pin(to, tx, tz, 1); await kickTo(g, tx, BR, tz, { k: 1, spd: 24, peak: 11, want: to, kd: .6 }); await until(() => ball.own === to, 2.2); if (ball.own !== to) attach(to); }
+// el que lleva el balón intenta un pase y un jugador del equipo p se lo corta por el camino
+async function intercept(p, ic0) {
+  const h = ball.own; if (!h || h.p === p) return null;
+  const mates = P[h.p].filter(q => !q.gk && q !== h), foes = ic0 ? [ic0] : P[p].filter(q => !q.gk);
+  let best = null;
+  for (const m of mates) { const ax = m.x - h.x, az = m.z - h.z, l2 = ax * ax + az * az; if (l2 < 25 || l2 > 1600) continue;
+    for (const f of foes) { const u = clamp(((f.x - h.x) * ax + (f.z - h.z) * az) / l2, .3, .85), ix = h.x + ax * u, iz = h.z + az * u, run = Math.hypot(f.x - ix, f.z - iz), sc = run - Math.sqrt(l2) * u * .25;
+      if (!best || sc < best.sc) best = { sc, f, x: ix, z: iz }; } }
+  if (!best) { const f = foes.slice().sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0]; best = { f, x: lerp(h.x, f.x, .6), z: lerp(h.z, f.z, .6) }; }
+  const ic = best.f; pin(ic, best.x, best.z, 1);
+  await until(() => reach(ic, best.x, best.z) < Math.hypot(best.x - h.x, best.z - h.z) / 18 + .5, 1.6);
+  if (ball.own !== h) return null;
+  await strike(h, best.x, BR, best.z, { k: .45, spd: 18, ez: .5, want: ic }); unpin(h);
+  await receive(ic, 2.2); return ic;
+}
+// el balón acaba en el equipo p (en el jugador i si se pide): pase, entrada, pase cortado, saque del portero o recogiéndolo suelto. Nada de teletransportes
+async function gain(p, i) {
+  const to = i == null ? null : P[p][i]; if (to && ball.own === to && ball.st !== 'gk') return;
+  if (!to && ball.own && ball.own.p === p && ball.st === 'held') return;
+  for (let tries = 0; tries < 3 && on; tries++) {
+    if (ball.st === 'gk' && ball.own) { const g = ball.own; g.act = null; ball.st = 'held'; await sleep(.25);
+      if (g.p === p) { if (to && to !== g) await punt(g, to); else if (!to) await punt(g, pickOf(TM[p].md)); return; }
+      await clearance(g, p); continue; } // saque largo del portero rival: lo gana uno del equipo p
+    if (ball.own && ball.own.p === p) { if (to && ball.own !== to) await pass(ball.own, to); return; }
+    if (ball.own) { await regain(p); continue; }
+    // balón suelto: va a por él el más cercano del equipo p
+    const near = P[p].filter(q => !q.gk || Math.hypot(q.x - ball.x, q.z - ball.z) < 12).sort((a, b) => Math.hypot(a.x - ball.x, a.z - ball.z) - Math.hypot(b.x - ball.x, b.z - ball.z))[0];
+    if (ball.st === 'fly') await until(() => ball.st !== 'fly', 2);
+    await receive(near, .1); if (ball.own !== near && Math.hypot(near.x - ball.x, near.z - ball.z) < 3) attach(near);
+  }
+  if (!ball.own || ball.own.p !== p) { const n = to || TM[p].c0; pin(n, ball.x, ball.z, 1); await until(() => Math.hypot(n.x - ball.x, n.z - ball.z) < 1.2, 4); attach(n); }
+  if (to && ball.own !== to && ball.own.p === p) await pass(ball.own, to);
+}
+async function punt(g, to) { const tx = to.x + rr(-2, 2), tz = to.z + rr(-2, 2); pin(to, tx, tz, 1); await kickTo(g, tx, BR, tz, { k: 1, spd: 24, peak: 11, want: to, kd: .6 }); await receive(to, 1.5); }
+// saque largo del portero del equipo contrario a p: el balón cae en el centro del campo y lo gana uno del equipo p (de cabeza o al controlarlo)
+async function clearance(g, p) {
+  const q = g.p, lx = -D(q) * L + D(q) * rr(48, 62), lz = rr(-16, 16), win = P[p].filter(x => !x.gk).sort((a, b) => Math.hypot(a.x - lx, a.z - lz) - Math.hypot(b.x - lx, b.z - lz))[0];
+  const rival = P[q].filter(x => !x.gk).sort((a, b) => Math.hypot(a.x - lx, a.z - lz) - Math.hypot(b.x - lx, b.z - lz))[0];
+  pin(win, lx, lz, 1); if (rival) pin(rival, lx + D(q) * .8, lz + .6, 1);
+  await strike(g, lx, BR, lz, { k: 1, spd: 24, peak: 12, ez: .15, want: win, kd: .6 }); unpin(g);
+  await receive(win, 2.6); if (rival) unpin(rival);
+}
 
 /* ---------------- cámara ---------------- */
 const CAM = { pos: new V3(0, 40, 70), look: new V3(), tp: new V3(), tl: new V3(), pv: new V3(), lv: new V3(), fov: 30, tf: 30, mode: 'wide', snap: true, k: 2.2, who: null, gx: L };
@@ -468,6 +580,7 @@ function frame(fixed) { // fixed = segundos simulados (para depurar con la pesta
   // árbitro: cerca del balón, sin estorbar
   if (!refP.pin) { refP.home.x = clamp(ball.x - sgn(ball.x || 1) * 9, -L + 6, L - 6); refP.home.z = clamp(ball.z + (ball.z > 0 ? -10 : 10), -WD + 4, WD - 4); }
   updPlayer(refP, dt); separate(); updBall(dt);
+  if (WX) WX(dt);
   hype = Math.max(0, hype - dt * .22); crowdU.uT.value = T; crowdU.uH.value = hype; boards.offset.x = (T * .025) % 1;
   for (const n of NETS) if (n.a > .001) { n.a *= Math.exp(-dt * 2.6); netDeform(n, n.a, T); }
   record();
@@ -527,7 +640,7 @@ function rpCam(S, B, dt) { // cámaras de la repetición
   cam.position.copy(CAM.pos); cam.lookAt(CAM.look); if (Math.abs(cam.fov - CAM.fov) > .01) { cam.fov = CAM.fov; cam.updateProjectionMatrix(); }
 }
 function rpFrame(rdt) {
-  const S = RP.seg; crowdU.uT.value += rdt * .8; boards.offset.x = (boards.offset.x + rdt * .02) % 1;
+  const S = RP.seg; crowdU.uT.value += rdt * .8; if (WX) WX(rdt * (S ? S.r : 1)); boards.offset.x = (boards.offset.x + rdt * .02) % 1;
   if (S) {
     RP.t = Math.min(S.b, RP.t + rdt * S.r); const B = rpApply(RP.t); rpCam(S, B, rdt);
     for (const pl of all()) pl.root.visible = Math.hypot(pl.rx - cam.position.x, pl.rz - cam.position.z) > 2.6 || cam.position.y > 6;
@@ -565,7 +678,7 @@ async function replay(o = {}) {
 
 function loop(g) { if (!on || g !== gen) return; if (!cv.isConnected) { stop(); return; } requestAnimationFrame(() => loop(g)); try { frame(); } catch (e) { console.warn('FOOT3D', e); } }
 function clearScene() { if (!scene) return; scene.traverse(o => { if (o.geometry && !Object.values(G || {}).includes(o.geometry)) o.geometry.dispose(); if (o.material) { const m = o.material; if (m.map) m.map.dispose(); if (!MATS.has([...MATS.keys()].find(k => MATS.get(k) === m))) m.dispose(); } }); scene = null; }
-function stop() { on = false; if (ro) ro.disconnect(); if (RP) { const d = RP.done; RP = null; if (d) d(); } rpBadge('', false); WAITS.splice(0).forEach(w => w.r()); clearScene(); P[0] = []; P[1] = []; NETS.length = 0; ball = null; refP = null; focus = null; }
+function stop() { on = false; if (ro) ro.disconnect(); if (RP) { const d = RP.done; RP = null; if (d) d(); } rpBadge('', false); WAITS.splice(0).forEach(w => w.r()); clearScene(); P[0] = []; P[1] = []; NETS.length = 0; ball = null; refP = null; focus = null; WX = null; }
 
 /* ---------------- jugadas (las llama game.js) ---------------- */
 const gxOf = p => D(p) * L;
@@ -573,7 +686,8 @@ const kickoffPos = (pl, kicker) => { let u = Math.min(.47, pl.fu * .92 + (pl.ln 
 async function kickoff(p) {
   await cut(() => { unpinAll(); hype = Math.max(hype, .25);
     for (const q of [0, 1]) P[q].forEach(pl => { const w = kickoffPos(pl, q === p); place(pl, w.x, w.z, q ? -Math.PI / 2 : Math.PI / 2); unpin(pl); });
-    const k = TM[p].st, m = TM[p].pa; // saca el delantero centro y se la da a su compañero place(k, -D(p) * .35, .2, D(p) > 0 ? Math.PI / 2 : -Math.PI / 2); place(m, -D(p) * 1.2, -D(p) * 3.5); unpin(k);
+    const k = TM[p].st, m = TM[p].pa; // saca el delantero centro y se la da a su compañero
+    place(k, -D(p) * .35, .2, D(p) > 0 ? Math.PI / 2 : -Math.PI / 2); place(m, -D(p) * 1.2, -D(p) * 3.5); unpin(k); unpin(m);
     ball.x = 0; ball.z = 0; ball.y = BR; attach(k); place(refP, -6, 8); unpin(refP); setCam('wide'); });
   await sleep(.6); setCam('broad');
 }
@@ -585,7 +699,7 @@ async function walkout() {
 // posesión entre minutos: el equipo p mueve el balón por detrás y por el centro
 async function idle(sec, p) {
   if (!on) return; const t0 = T; if (p == null || p < 0) p = poss;
-  unpinAll(); setCam('broad'); if (ball.own && ball.own.p !== p || !ball.own || ball.st === 'gk') await gain(p, pickOf(TM[p].df.concat(TM[p].md)).i);
+  unpinAll(); setCam('broad'); if (ball.own && ball.own.p !== p || !ball.own || ball.st === 'gk') await gain(p);
   while (on && T - t0 < sec) {
     const h = ball.own; if (!h || h.p !== p) break;
     // a veces conduce unos metros antes de soltarla (si tiene espacio), como en un partido de verdad
@@ -611,10 +725,11 @@ async function chance(e) {
   const p = e.p, o = 1 - p, s = D(p), gx = gxOf(p), c = e.c >= 0 ? P[p][e.c] : null, dv = e.dv >= 0 ? P[o][e.dv] : null, gk = P[o][0], sh = e.sh >= 0 ? P[p][e.sh] : null;
   const toBall = async (pl, x, z, o2) => { if (ball.own === pl) return; if (!ball.own || ball.own.p !== p) await gain(p, pl.i); else await pass(ball.own, pl, Object.assign({ at: { x, z } }, o2 || {})); };
   const lostTo = async (d, how) => { // el defensor se queda el balón
+    if (ball.own && ball.own.p === p && Math.hypot(d.x - ball.x, d.z - ball.z) > 2.6) { await intercept(o, d); if (!ball.own || ball.own.p !== o) await gain(o); unpinAll(); setCam('broad'); return; } // lejos: le corta el pase
     if (how === 'slide') { d.faceT = { x: ball.x, z: ball.z }; const dx = ball.x - d.x, dz = ball.z - d.z, n = Math.hypot(dx, dz) || 1; play(d, 'slide', 1.1); d.mv = { vx: dx / n * 6.5, vz: dz / n * 6.5, t0: T, t1: T + .38 }; await sleep(.3);
       const own = ball.own; if (own && own !== d) play(own, 'stumble', .7, { s: Math.random() < .5 ? -1 : 1 }); const mate = pickOf(TM[o].md.concat(TM[o].cb).filter(q => q !== d));
-      ball.st = 'roll'; ball.own = null; ball.vx = -s * rr(4, 7) + rr(-2, 2); ball.vz = rr(-3, 3); ball.want = mate; sfx('save'); pin(mate, ball.x + ball.vx * .9, ball.z + ball.vz * .9, 1); await until(() => ball.own === mate, 2.2); if (ball.own !== mate) attach(mate); }
-    else { play(d, 'tackle', .6); await sleep(.24); const own = ball.own; if (own && own !== d) play(own, 'stumble', .7, { s: 1 }); sfx('save'); attach(d); await sleep(.4); }
+      ball.st = 'roll'; ball.own = null; ball.vx = -s * rr(4, 7) + rr(-2, 2); ball.vz = rr(-3, 3); ball.want = mate; sfx('save'); pin(mate, ball.x + ball.vx * .9, ball.z + ball.vz * .9, 1); await receive(mate, 2.2); }
+    else { d.faceT = { x: ball.x, z: ball.z }; play(d, 'tackle', .6); await sleep(.24); const own = ball.own; if (own && own !== d) play(own, 'stumble', .7, { s: 1 }); sfx('save'); ball.st = 'roll'; ball.own = null; ball.F = null; ball.vx = (d.x - ball.x) * 1.2; ball.vz = (d.z - ball.z) * 1.2; ball.want = d; d.faceT = null; await receive(d, 1); await sleep(.3); }
     unpinAll(); setCam('broad');
   };
   setCam('broad');
@@ -625,12 +740,13 @@ async function chance(e) {
   }
   if (e.k === 'run') { // pase al hueco y carrera
     const zc = clamp(c.z * .55, -13, 13), TP = { x: gx - s * 15, z: zc };
-    pin(c, gx - s * 23, zc + rr(-2, 2), .8); const pz = ball.own && ball.own.p === p ? ball.own : null; if (!pz) await gain(p, TM[p].c0.i);
-    await sleep(.45); const fr = ball.own;
+    pin(c, gx - s * 23, zc + rr(-2, 2), .8); const pz = ball.own && ball.own.p === p ? ball.own : null; if (!pz) await gain(p);
+    if (ball.own === c) { const m = TM[p].c0 !== c ? TM[p].c0 : TM[p].md.find(q => q !== c) || TM[p].st; await pass(c, m); pin(c, gx - s * 23, zc, 1); } // el que va a correr no puede ser el que la da
+    await until(() => Math.hypot(c.x - (gx - s * 23), c.z - zc) < 12, 3); const fr = ball.own;
     if (e.out === 'lost') { const IP = { x: lerp(TP.x, dv.x, .45), z: lerp(TP.z, dv.z, .45) }; pin(c, TP.x, TP.z, 1); pin(dv, IP.x, IP.z, 1); focus = c;
-      await strike(fr, IP.x, BR, IP.z, { k: .55, spd: 19, want: dv }); unpin(fr); await until(() => ball.own === dv, 2.4); if (ball.own !== dv) attach(dv); play(dv, 'tackle', .5); await sleep(.4); unpinAll(); return; }
+      await strike(fr, IP.x, BR, IP.z, { k: .55, spd: 19, want: dv }); unpin(fr); await receive(dv, 2.4); play(dv, 'tackle', .5); await sleep(.4); unpinAll(); return; }
     pin(c, TP.x, TP.z, 1); await sleep(.12); if (dv) pin(dv, TP.x - s * 1.5, TP.z + rr(-1, 1), 1);
-    await strike(fr, TP.x, BR, TP.z, { k: .6, spd: 19, want: c }); unpin(fr); await until(() => ball.own === c, 2.6); if (ball.own !== c) attach(c);
+    await strike(fr, TP.x, BR, TP.z, { k: .6, spd: 19, want: c }); unpin(fr); await receive(c, 2.6);
     const SP = { x: gx - s * rr(10.5, 12.5), z: zc * .45 }; pin(c, SP.x, SP.z, 1); pin(gk, gx - s * 5.5, lerp(0, SP.z, .5), 1);
     if (dv) pin(dv, SP.x - s * 1.6, SP.z + 1, 1); setCam('shot', { gx }); await until(() => Math.hypot(c.x - SP.x, c.z - SP.z) < 1.2, 2.4); return;
   }
@@ -654,11 +770,11 @@ async function chance(e) {
     pin(tgt, HP.x, HP.z, 1); pin(mk, HP.x + s * .6, HP.z + .5, 1);
     if (e.out === 'lost' && dv === gk) { pin(gk, HP.x + s * 1.5, HP.z, 1);
       await strike(c, HP.x + s * 1.5, 2.2, HP.z, { k: .8, peak: 3.2, spd: 20, want: gk, home: o2 => handPos(gk, o2) }); unpin(c);
-      await sleep(Math.max(0, ball.F ? ball.F.d - .5 : 0)); play(gk, 'claim', .9); await until(() => ball.st !== 'fly', 1.5); attach(gk, true); await sleep(.5); unpinAll(); return; }
+      await sleep(Math.max(0, ball.F ? ball.F.d - .5 : 0)); play(gk, 'claim', .9); await until(() => ball.st !== 'fly', 1.5); if (Math.hypot(gk.x - ball.x, gk.z - ball.z) < 2.5) attach(gk, true); else await receive(gk, 2); await sleep(.5); unpinAll(); return; }
     const d = await strike(c, HP.x, 1.9, HP.z, { k: .8, peak: 3.4, spd: 20, want: tgt }); unpin(c); CAM.cross = { t: T + d, to: e.out === 'lost' ? mk : tgt };
     if (e.out === 'lost') { await sleep(Math.max(0, d - .38)); play(mk, 'header', .8); await sleep(.36); const mate = TM[o].c0;
       ball.st = 'fly'; ball.F = { a: { x: ball.x, y: Math.max(1.6, ball.y), z: ball.z }, b: { x: ball.x - s * 22, y: BR, z: ball.z * .5 + rr(-8, 8) }, t0: T, d: 1.2, peak: 6 }; ball.want = mate; ball.end = null; sfx('kick');
-      pin(mate, ball.F.b.x, ball.F.b.z, 1); await until(() => ball.own === mate, 2.4); if (ball.own !== mate) attach(mate); unpinAll(); setCam('broad'); }
+      pin(mate, ball.F.b.x, ball.F.b.z, 1); await receive(mate, 2.4); unpinAll(); setCam('broad'); }
     return;
   }
   if (e.k === 'box') { // paredes en la frontal
@@ -666,7 +782,7 @@ async function chance(e) {
     const tgt = sh || TM[p].st, SP = { x: gx - s * rr(12, 15), z: clamp(zc + rr(-7, 7), -10, 10) }; pin(tgt, SP.x, SP.z, 1); if (dv) pin(dv, lerp(RP.x, SP.x, .6), lerp(RP.z, SP.z, .6) + 1.2, .8);
     await sleep(.5);
     if (e.out === 'lost') { const IP = { x: lerp(c.x, SP.x, .55), z: lerp(c.z, SP.z, .55) }; pin(dv, IP.x, IP.z, 1); await strike(c, IP.x, BR, IP.z, { k: .4, spd: 20, want: dv }); unpin(c);
-      await until(() => ball.own === dv, 2); if (ball.own !== dv) attach(dv); play(dv, 'tackle', .5); await sleep(.5); unpinAll(); setCam('broad'); return; }
+      await receive(dv, 2); play(dv, 'tackle', .5); await sleep(.5); unpinAll(); setCam('broad'); return; }
     await pass(c, tgt, { at: SP }); unpin(c); return;
   }
   if (e.k === 'long') { // disparo lejano
@@ -678,7 +794,7 @@ async function chance(e) {
 async function outcome(e) {
   const p = e.p, o = 1 - p, gx = e.gx != null ? e.gx : gxOf(p), s = sgn(gx), sh = P[p][e.sh], gk = P[o][0], out = e.out, pen = !!e.pen, k = e.k;
   setCam(pen ? 'pen' : 'shot', { gx });
-  if (ball.own !== sh && k !== 'cross') { if (ball.own && ball.own.p === p) await pass(ball.own, sh); else attach(sh); }
+  if (ball.own !== sh && k !== 'cross' && !pen) await gain(p, sh.i);
   const head = k === 'cross';
   // a dónde va
   const side = e.d - 1; let tz = side * (GW - .65) + (side ? rr(-.3, .3) : rr(-1.2, 1.2)), ty = head ? rr(.3, 1.4) : [rr(.2, .5), rr(.7, 1.3), rr(1.6, 2.15)][Math.random() * 3 | 0];
@@ -720,7 +836,7 @@ async function outcome(e) {
     sfx('save'); if (catchIt) { attach(gk, true); } else { ball.st = 'fly'; ball.F = { a: { x: ball.x, y: ball.y, z: ball.z }, b: { x: gx - s * rr(4, 9), y: BR, z: ball.z + sgn(tz || 1) * rr(5, 10) }, t0: T, d: .7, peak: 1.5 }; ball.want = null; } }
   else if (out === 'post') { sfx('post'); ball.st = 'fly'; ball.F = { a: { x: ball.x, y: ball.y, z: ball.z }, b: { x: gx - s * rr(6, 12), y: BR, z: ball.z * .6 + rr(-5, 5) }, t0: T, d: .8, peak: 1.2 }; }
   else if (bl) { sfx('save'); play(bl, 'block', .7); ball.st = 'fly'; ball.F = { a: { x: ball.x, y: ball.y, z: ball.z }, b: { x: ball.x - s * rr(4, 8), y: BR, z: ball.z + rr(-8, 8) }, t0: T, d: .6, peak: 1 }; }
-  else if (out === 'wide') { ball.st = 'fly'; ball.F = { a: { x: ball.x, y: ball.y, z: ball.z }, b: { x: gx + s * 7, y: BR, z: ball.z * 1.3 }, t0: T, d: .5, peak: .5 }; ball.want = null; }
+  else if (out === 'wide') { ball.st = 'fly'; ball.F = { a: { x: ball.x, y: ball.y, z: ball.z }, b: { x: gx + s * 4.3, y: BR, z: clamp(ball.z * 1.3, -WD - 3, WD + 3) }, t0: T, d: .5, peak: .5 }; ball.want = null; }
   await sleep(.6);
   if (gk.act && gk.act.k === 'dive') await sleep(.5);
 }
@@ -730,7 +846,7 @@ async function after(e) {
   if (ball.st === 'gk') { unpinAll(); await sleep(.6); return; }
   if (e.out === 'wide' || e.out === 'var') { await sleep(.3); await cut(() => { unpinAll(); place(gk, gx - s * 5.5, 0); ball.st = 'held'; ball.x = gx - s * 6; ball.z = 0; attach(gk); setCam('broad'); }); return; }
   const near = P[o].filter(q => !q.gk).sort((a, b) => Math.hypot(a.x - ball.x, a.z - ball.z) - Math.hypot(b.x - ball.x, b.z - ball.z))[0];
-  const B = ball.F ? ball.F.b : ball; ball.want = near; pin(near, B.x, B.z, 1); await until(() => ball.own === near, 2.5); if (ball.own !== near) attach(near); unpinAll(); setCam('broad');
+  const B = ball.F ? ball.F.b : ball; ball.want = near; pin(near, B.x, B.z, 1); await receive(near, 2.5); unpinAll(); setCam('broad');
 }
 async function celebrate(p, i) {
   const pl = P[p][i], s = D(p); if (!pl) return; unpinAll(); hype = 1; focus = pl;
@@ -777,7 +893,8 @@ const API = {
     stop(); if (!API.ok()) return false;
     try { if (!R) init(); } catch (e) { failed = true; console.warn('FOOT3D', e); return false; }
     host = el; opts = o || {}; scene = new THREE.Scene(); T = 0; hype = .3; poss = 0; focus = null; WAITS.length = 0;
-    const cols = [readCol('--p1', '#ff3344'), readCol('--p2', '#4aa3ff')], gc = gkCols(cols); KIT[0] = kitOf(0, cols, gc); KIT[1] = kitOf(1, cols, gc);
+    const cols = [readCol('--p1', '#ff3344'), readCol('--p2', '#4aa3ff')], gc = gkCols(cols);
+    const si = STADIUMS.findIndex(x => x.id === opts.stadium); STAD = si >= 0 ? STADIUMS[si] : STADIUMS[Math.random() * STADIUMS.length | 0]; KIT[0] = kitOf(0, cols, gc); KIT[1] = kitOf(1, cols, gc);
     try { buildStadium(cols); for (const p of [0, 1]) P[p] = (opts.teams[p] || []).slice(0, 11).map((info, i) => mkPlayer(p, i, info || {})); while (P[0].length < 11 || P[1].length < 11) throw new Error('teams'); refP = mkRef(); ball = mkBall(); TM[0] = teamIdx(P[0]); TM[1] = teamIdx(P[1]); recReset(); }
     catch (e) { console.warn('FOOT3D', e); stop(); return false; }
     host.prepend(cv); if (!tagEl) { tagEl = document.createElement('div'); tagEl.className = 'fm3-tag'; } host.appendChild(tagEl); tagEl.style.opacity = 0; tagEl._f = null;
@@ -794,6 +911,8 @@ const API = {
   // posición en pantalla (en %) de un punto del campo: para colocar los rótulos
   scr(x, y, z) { if (!cam || !W) return { x: 50, y: 40 }; prj.set(x, y, z).project(cam); return { x: clamp((prj.x + 1) / 2 * 100, 6, 94), y: clamp((1 - prj.y) / 2 * 100, 8, 92) }; },
   goalScr(p) { return API.scr(gxOf(p), GH + 1.2, 0); },
+  stadium() { return { id: STAD.id, name: STAD.name, tag: STAD.tag }; },
+  stadiums: STADIUMS.map(x => ({ id: x.id, name: x.name, tag: x.tag })),
   _dbg() { return { P, ball, CAM, T, scene, R, poss, TM, RB, RP }; },
   _speed(k) { SPEED = k; },
   _freeze(v) { FRZ = !!v; }, // congela la escena tal cual (depurar)

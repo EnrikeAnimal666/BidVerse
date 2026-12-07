@@ -394,7 +394,7 @@ const IMG_URLS={"Demetrious Johnson":"https://thumb.wikimedia.org/wikipedia/comm
 "Nuno Mendes":"https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Nuno_Mendes_Croatia_v_Portugal_2_July_2026-135_%28cropped%29.jpg/330px-Nuno_Mendes_Croatia_v_Portugal_2_July_2026-135_%28cropped%29.jpg",
 "Gavi":"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Gavi_Argentina_v_Spain_19_July_2026-013.jpg/330px-Gavi_Argentina_v_Spain_19_July_2026-013.jpg",
 "Aleksandar Pavlović":"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Aleksandar_Pavlovic_Ecuador_v_Germany_25_June_2026-036.jpg/330px-Aleksandar_Pavlovic_Ecuador_v_Germany_25_June_2026-036.jpg",
-"Ederson":"https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Ederson_Brazil_V_Morocco_13_June_2026-14_%28cropped%29.jpg/330px-Ederson_Brazil_V_Morocco_13_June_2026-14_%28cropped%29.jpg",
+"Ederson":"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Team_Brazil_at_2026_FIFA_World_Cup_by_YantsImages_%28%C3%89derson_Silva%29_%28cropped%29.jpg/330px-Team_Brazil_at_2026_FIFA_World_Cup_by_YantsImages_%28%C3%89derson_Silva%29_%28cropped%29.jpg",
 "Koke":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Koke_2019.jpg/330px-Koke_2019.jpg",
 "Mateus Fernandes":"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Mateus_Fernandes_%28Ag%C3%AAncia_Lusa%29_cropped.png/330px-Mateus_Fernandes_%28Ag%C3%AAncia_Lusa%29_cropped.png",
 "Curtis Jones":"https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Curtis_Jones_in_2022.jpg/330px-Curtis_Jones_in_2022.jpg",
