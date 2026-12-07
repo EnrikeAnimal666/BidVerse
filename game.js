@@ -1588,7 +1588,7 @@ ${[0,1].map(p=>XI[p].map((c,i)=>tok(p,i)).join('')).join('')}
     const gp=p=>{try{return F3.goalScr(p)}catch(er){return {x:p?12:88,y:30}}};
     const replay3=async(txt,tag)=>{if(!F3.replay)return;say(txt);await w3(()=>F3.replay({label:tag||fmT('replay')}))}; // la jugada otra vez, desde otro ángulo y a cámara lenta
     for(const e of ev){
-      if(e.t==='lineups'){say(fmT('lineups'));await w3(()=>F3.walkout())}
+      if(e.t==='lineups'){let sd=null;try{sd=F3.stadium&&F3.stadium()}catch(er){}if(sd)tmp(`<div class="fm-ov"><b>🏟️ ${sd.name}</b><span>${sd.tag}</span></div>`,2600);say(fmT('lineups')+(sd?` · <b>${sd.name}</b>`:''));await w3(()=>F3.walkout())}
       else if(e.t==='ko'){half=e.h;$('fmhalf').textContent=fmT(half===1?'half1':'half2');clock=half===1?0:45;setClk(clock);const kp=half===1?0:1;
         await w3(()=>F3.kickoff(kp));tmp(`<div class="fm-ov"><b>${fmT(half===1?'kick':'kick2')}</b></div>`,1400);say(fmT(half===1?'kick':'kick2'));sfx('whistle');await z(600);await w3(()=>F3.idle(.9,kp))}
       else if(e.t==='att'){

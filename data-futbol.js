@@ -183,5 +183,7 @@ const FUT_ST={
 };
 // tono del fondo de la tarjeta: leyendas en dorado; el resto según la posición
 const FUT_H={GK:48,DEF:212,MID:150,FWD:2};
-const FUT=FU.map(([n,e,cls,ovr,role,club,yr])=>({n,e,cls,ovr,fs:(FUT_ST[n]||"").split(" ").map(Number),pw:ovr*10,role,club,yr:yr||0,leg:!!yr,a:club,f:"",q:n,img:"",kind:"futbol",h:yr?42:FUT_H[cls]}));
+// título exacto de Wikipedia cuando el nombre lleva a otro jugador (p. ej. "Ederson" → el portero del City)
+const FUT_Q={"Ederson":"Éderson (footballer, born 1999)"};
+const FUT=FU.map(([n,e,cls,ovr,role,club,yr])=>({n,e,cls,ovr,fs:(FUT_ST[n]||"").split(" ").map(Number),pw:ovr*10,role,club,yr:yr||0,leg:!!yr,a:club,f:"",q:FUT_Q[n]||n,img:"",kind:"futbol",h:yr?42:FUT_H[cls]}));
 if(typeof POOLS!=='undefined')POOLS.futbol=FUT;
