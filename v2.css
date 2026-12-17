@@ -1,0 +1,262 @@
+/* =====================================================================================================
+   BIDVERSE 2.0 · lo nuevo de la subasta (game.js → «SUBASTA 2.0»), del combate (game.js → run) y de la portada (v2.js).
+   La misma imprenta que el resto: tinta, papel, sello rojo y tramas de puntos. Nada de brillos difusos: el «oro» es pan de oro
+   impreso (planos con trama y un reflejo de bordes duros) y la tensión, líneas de acción de manga.
+   ===================================================================================================== */
+:root{--v2-ink:#0b0a10;--v2-pap:#f3ecdc;--v2-red:#c8202a;--v2-au:#e9b123;--v2-au2:#ffd45c;--v2-au3:#9c6a0a;
+  --v2-seal:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP","MS Mincho",serif}
+#lot{position:relative}
+
+/* ---------- LOTE DORADO: marco de diploma (filete de tinta, banda de oro, filete) y el color de quien gana por dentro ---------- */
+#lot.gold{box-shadow:0 20px 44px -24px rgba(0,0,0,.5),0 0 0 3px var(--lc),0 0 0 5px var(--v2-ink),0 0 0 10px var(--v2-au),0 0 0 12px var(--v2-ink)}
+#lot.mys{box-shadow:0 20px 44px -24px rgba(0,0,0,.5),0 0 0 3px var(--lc),0 0 0 5px var(--v2-ink),0 0 0 7px var(--v2-pap),0 0 0 9px var(--v2-ink)}
+/* reflejo del pan de oro: tres franjas de bordes duros que cruzan la foto de vez en cuando */
+.v2-foil{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.v2-foil::before{content:"";position:absolute;top:-25%;bottom:-25%;left:0;width:42%;transform:translateX(-130%) skewX(-18deg);
+  background:linear-gradient(90deg,transparent 0 14%,rgba(255,222,128,.32) 14% 30%,rgba(255,243,206,.5) 30% 38%,rgba(255,222,128,.32) 38% 52%,transparent 52% 64%,rgba(255,222,128,.22) 64% 70%,transparent 70%);
+  animation:v2foil 4.6s .35s cubic-bezier(.5,0,.3,1) infinite}
+@keyframes v2foil{0%{transform:translateX(-130%) skewX(-18deg)}28%,100%{transform:translateX(360%) skewX(-18deg)}}
+
+/* banda del lote especial: pegatina torcida arriba a la izquierda, con su sello */
+.v2-rib{position:absolute;left:10px;top:10px;z-index:2;display:flex;align-items:center;gap:9px;max-width:min(82%,340px);padding:5px 13px 5px 5px;pointer-events:none;
+  color:var(--v2-ink);border:2px solid var(--v2-ink);border-radius:4px;box-shadow:4px 4px 0 var(--v2-ink);transform:rotate(-2.5deg);transform-origin:0 0}
+.v2-rib.gold{background:radial-gradient(circle,rgba(156,106,10,.4) 1px,transparent 1.4px) 0 0/6px 6px,linear-gradient(100deg,var(--v2-au) 0 44%,var(--v2-au2) 44% 50%,var(--v2-au) 50% 56%,var(--v2-au2) 56% 58%,var(--v2-au) 58%)}
+.v2-rib.mys{color:var(--v2-pap);border-color:var(--v2-pap);box-shadow:4px 4px 0 var(--v2-red);background:radial-gradient(circle,rgba(243,236,220,.15) 1px,transparent 1.4px) 0 0/6px 6px,var(--v2-ink)}
+.v2-rib>span{display:grid;gap:2px;min-width:0}
+.v2-rib b{font:900 1.05rem/1 var(--disp);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.v2-rib small{font:800 .66rem/1.2 var(--serif);letter-spacing:.01em;opacity:.92}
+.v2-kan{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:5px;font:900 1.25rem/1 var(--v2-seal);font-style:normal;color:var(--v2-pap);background:var(--v2-red);
+  box-shadow:inset 0 0 0 2px var(--v2-red),inset 0 0 0 3.5px rgba(243,236,220,.9);transform:rotate(-5deg)}
+#lot.v2in .v2-rib{animation:v2ribIn .5s cubic-bezier(.2,1.5,.4,1) both}
+#lot.v2in .v2-kan{animation:v2kanIn .32s .38s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes v2ribIn{from{opacity:0;transform:scale(2.1) rotate(-12deg)}}
+@keyframes v2kanIn{from{opacity:0;transform:scale(2.6) rotate(16deg)}}
+
+/* ---------- LOTE MISTERIOSO: carta de tinta con trama del color de su banda, líneas de concentración y un «?» a pincel ---------- */
+.v2-mys{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;color:var(--v2-pap);
+  background:radial-gradient(circle,color-mix(in srgb,var(--bc) 36%,transparent) 1.3px,transparent 1.7px) 0 0/10px 10px,var(--v2-ink)}
+.v2-mys.b0,.v2-bandl.b0{--bc:#9aa3ad;--bi:0}.v2-mys.b1,.v2-bandl.b1{--bc:#4cc38a;--bi:1}.v2-mys.b2,.v2-bandl.b2{--bc:#f2c84b;--bi:2}
+.v2-mys.b3,.v2-bandl.b3{--bc:#ff8a3d;--bi:3}.v2-mys.b4,.v2-bandl.b4{--bc:#c27bff;--bi:4}
+.v2-mys::before{content:"";position:absolute;inset:-25%;background:repeating-conic-gradient(from 0deg,rgba(243,236,220,.2) 0 1.1deg,transparent 1.1deg 7deg);
+  -webkit-mask:radial-gradient(closest-side,transparent 36%,#000 80%);mask:radial-gradient(closest-side,transparent 36%,#000 80%);animation:v2rays 6s steps(12) infinite}
+@keyframes v2rays{to{transform:rotate(30deg)}}
+.v2-mys-k{position:absolute;right:-.04em;bottom:-.2em;font:900 clamp(9rem,30vw,15rem)/1 var(--v2-seal);font-style:normal;color:var(--bc);opacity:.17;transform:rotate(-8deg);pointer-events:none}
+.v2-qm{position:relative;width:clamp(110px,38%,190px);height:auto;overflow:visible;filter:drop-shadow(7px 7px 0 var(--bc));animation:v2qm 2.6s ease-in-out infinite}
+@keyframes v2qm{50%{transform:translateY(-7px) rotate(3deg)}}
+#lot.v2in .v2-mys{animation:v2mysIn .55s cubic-bezier(.2,1.2,.3,1) both}
+@keyframes v2mysIn{from{transform:perspective(900px) rotateY(70deg) scale(.9);opacity:0}}
+.nm .v2-qn{display:block;color:var(--ink)}
+/* lo único que se sabe de su fuerza: un medidor de 5 tramos, su nombre y el margen de poder */
+.nm small.v2-bandl{color:var(--mut)}
+.nm small.v2-bandl b{color:var(--bc);font-weight:900;text-transform:uppercase;letter-spacing:.06em}
+.nm small.v2-bandl::before{content:"";display:inline-block;width:52px;height:9px;margin-right:9px;vertical-align:-1px;
+  background:linear-gradient(90deg,var(--bc) calc((var(--bi) + 1) * 20%),rgba(255,255,255,.16) 0);
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 9px,transparent 9px 10.75px);mask:repeating-linear-gradient(90deg,#000 0 9px,transparent 9px 10.75px)}
+/* al adjudicarse: la foto entra de canto, con un fogonazo de papel, y encima del nombre «Era…» */
+#lot.rev .pic{animation:v2rev .55s cubic-bezier(.2,.9,.25,1)}
+@keyframes v2rev{0%{transform:perspective(1000px) rotateY(-86deg) scale(.95)}100%{transform:none}}
+.v2-flip{position:absolute;inset:0;z-index:1;pointer-events:none;background:var(--v2-pap);animation:v2fl .6s ease-out forwards}
+@keyframes v2fl{to{opacity:0}}
+.nm small.v2-was{margin:0 0 6px;font:800 .66rem/1 var(--mono);letter-spacing:.3em;text-transform:uppercase;color:#ff6a5c}
+
+/* ---------- GUERRA DE PUJAS ---------- */
+/* líneas de acción (blancas) y trama roja en los bordes de la foto; más fuertes cuanto más dura la guerra (--war 1…6) */
+.v2-warfx{position:absolute;inset:-30%;z-index:1;pointer-events:none;opacity:0;transition:opacity .35s;
+  background:repeating-conic-gradient(from 0deg,rgba(243,236,220,.6) 0 .9deg,transparent .9deg 6deg),radial-gradient(circle,rgba(200,32,42,.85) 1.6px,transparent 2px) 0 0/8px 8px;
+  -webkit-mask:radial-gradient(closest-side,transparent 47%,#000 92%);mask:radial-gradient(closest-side,transparent 47%,#000 92%)}
+#lot.war .v2-warfx{opacity:calc(.2 + var(--war,1) * .1);animation:v2rays 1.2s steps(6) infinite}
+#lot.war>.hd{background:var(--v2-red);color:var(--v2-pap)}
+body.v2war #game .clock .bar i{background:var(--v2-red)}
+#game .mid.v2shk{animation:v2shk .32s linear}
+@keyframes v2shk{20%{transform:translate(-5px,2px) rotate(-.4deg)}40%{transform:translate(5px,-2px) rotate(.3deg)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,-1px)}}
+/* bandas que caen sobre la foto: «¡Guerra de pujas!» (roja, cruza de lado a lado) y «¡Al límite!» (papel, golpe de sello) */
+.v2-slam{position:absolute;left:-8%;right:-8%;top:50%;z-index:4;display:grid;justify-items:center;gap:3px;padding:12px 10% 13px;pointer-events:none;
+  text-align:center;border-block:4px solid var(--v2-ink);transform:translateY(-50%) rotate(-6deg)}
+.v2-slam b{font:900 clamp(1.9rem,6vw,3.1rem)/.95 var(--disp);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.v2-slam small{font:800 .74rem/1.2 var(--mono);letter-spacing:.3em;text-transform:uppercase}
+.v2-slam.war{color:var(--v2-pap);background:radial-gradient(circle,rgba(0,0,0,.26) 1.2px,transparent 1.6px) 0 0/7px 7px,var(--v2-red);animation:v2slam 1.7s cubic-bezier(.2,1,.3,1) both}
+.v2-slam.war b{-webkit-text-stroke:2px var(--v2-ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--v2-ink)}
+@keyframes v2slam{0%{transform:translateY(-50%) rotate(-6deg) translateX(-110%)}16%{transform:translateY(-50%) rotate(-6deg) translateX(0)}84%{transform:translateY(-50%) rotate(-6deg) translateX(2%)}100%{transform:translateY(-50%) rotate(-6deg) translateX(110%)}}
+.v2-slam.snipe{left:8%;right:8%;top:24%;padding:8px 14px 9px;color:var(--v2-red);background:var(--v2-pap);border:4px solid var(--v2-ink);box-shadow:6px 6px 0 var(--v2-red);
+  transform:translateY(-50%) rotate(4deg);animation:v2snipe 1.7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes v2snipe{0%{opacity:0;transform:translateY(-50%) rotate(4deg) scale(2.4)}14%{opacity:1;transform:translateY(-50%) rotate(4deg) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-50%) rotate(4deg) scale(.96)}}
+
+/* ---------- CUENTA ATRÁS: 3, 2, 1 a pincel sobre la foto (el 1 en rojo; en guerra, todos) ---------- */
+.v2-cd{position:absolute;inset:0;z-index:3;display:none;place-items:center;pointer-events:none;
+  font:900 clamp(7rem,24vw,11.5rem)/1 var(--disp);color:var(--v2-pap);-webkit-text-stroke:6px var(--v2-ink);paint-order:stroke fill;text-shadow:9px 9px 0 var(--v2-ink)}
+.v2-cd.n1,.v2-cd.n2,.v2-cd.n3{display:grid}
+.v2-cd.n1,.v2-cd.war{color:var(--v2-red)}
+.v2-cd.n1.war{color:var(--v2-pap);text-shadow:9px 9px 0 var(--v2-red)}
+.v2-cd.go{animation:v2cd 1s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes v2cd{0%{opacity:0;transform:scale(1.9) rotate(-10deg)}16%{opacity:1;transform:scale(1) rotate(-5deg)}72%{opacity:.92;transform:scale(.97) rotate(-5deg)}100%{opacity:0;transform:scale(.9) rotate(-5deg)}}
+
+/* ---------- REEMBOLSO DORADO: monedas que saltan del dinero de quien gana y la cantidad que vuelve ---------- */
+#game .pp-m{position:relative}
+.v2-cb{position:absolute;right:100%;top:62%;z-index:5;width:0;height:0;pointer-events:none} /* a la izquierda del dinero: no tapa la cifra */
+.v2-cb i{position:absolute;right:-4px;top:-8px;width:16px;height:16px;border-radius:50%;background:var(--v2-au);box-shadow:inset 0 0 0 2px var(--v2-ink),inset 0 0 0 4px var(--v2-au2);
+  animation:v2coin 1.2s cubic-bezier(.25,.8,.35,1) both}
+.v2-cb i:nth-child(1){--x:-48px;--y:-58px}
+.v2-cb i:nth-child(2){--x:-20px;--y:-76px;animation-delay:.06s}
+.v2-cb i:nth-child(3){--x:8px;--y:-62px;animation-delay:.12s}
+.v2-cb i:nth-child(4){--x:-70px;--y:-34px;animation-delay:.18s}
+.v2-cb i:nth-child(5){--x:20px;--y:-38px;animation-delay:.24s}
+@keyframes v2coin{0%{opacity:0;transform:translate(0,0) scale(.3)}18%{opacity:1}55%{transform:translate(var(--x),var(--y)) scale(1) rotateY(180deg)}100%{opacity:0;transform:translate(calc(var(--x) * .3),8px) scale(.5) rotateY(360deg)}}
+.v2-cb b{position:absolute;right:10px;top:-18px;white-space:nowrap;font:900 1.5rem/1 var(--disp);color:var(--v2-au2);-webkit-text-stroke:1.5px var(--v2-ink);paint-order:stroke fill;text-shadow:3px 3px 0 var(--v2-ink);
+  animation:v2cbn 2.1s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes v2cbn{0%{opacity:0;transform:translateY(12px) scale(.7)}14%{opacity:1;transform:translateY(-16px) scale(1.12)}26%{transform:translateY(-16px) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-36px)}}
+
+/* ---------- EN EL EQUIPO: la carta dorada lleva su filete y su sello 金; la misteriosa, un «?» ---------- */
+#game .pp-s.v2g .pp-sa{outline:2px solid var(--v2-au);outline-offset:-2px}
+#game .pp-sa .v2-tb{position:absolute;right:5px;top:5px;z-index:1;display:grid;place-items:center;width:20px;height:20px;border-radius:4px;text-decoration:none;
+  font:900 .8rem/1 var(--v2-seal);color:var(--v2-ink);background:var(--v2-au);box-shadow:inset 0 0 0 1.5px var(--v2-ink),2px 2px 0 var(--v2-ink)}
+#game .pp-s.v2m .pp-sa .v2-tb{font-family:var(--disp);color:var(--v2-pap);background:var(--v2-ink);box-shadow:inset 0 0 0 1.5px var(--v2-pap),2px 2px 0 var(--v2-red)}
+#game .pp.rv .pp-sa .v2-tb{right:2px;top:2px;width:14px;height:14px;font-size:.56rem;box-shadow:inset 0 0 0 1px var(--v2-ink)}
+
+@media(max-width:560px){
+  .v2-rib{left:8px;top:8px;max-width:58%;padding:4px 10px 4px 4px;gap:7px}
+  .v2-rib small{display:none}
+  .v2-kan{width:28px;height:28px;font-size:1.05rem}
+  .v2-cd{font-size:7.5rem;-webkit-text-stroke-width:5px;text-shadow:7px 7px 0 var(--v2-ink)}
+  .v2-slam b{font-size:1.75rem}
+  #lot.gold{box-shadow:0 20px 44px -24px rgba(0,0,0,.5),0 0 0 3px var(--lc),0 0 0 4px var(--v2-ink),0 0 0 8px var(--v2-au),0 0 0 9.5px var(--v2-ink)}
+}
+@media(prefers-reduced-motion:reduce){
+  .v2-foil::before,.v2-mys::before,.v2-qm,#lot.war .v2-warfx,#lot.rev .pic,#game .mid.v2shk,.v2-slam,.v2-slam.war,.v2-slam.snipe,.v2-cd.go,.v2-cb b,
+  #lot.v2in .v2-rib,#lot.v2in .v2-kan,#lot.v2in .v2-mys{animation:none}
+  .v2-cb i{display:none}
+  .v2-flip{animation-duration:.25s}
+}
+
+/* =====================================================================================================
+   COMBATE 2.0 (game.js → run)
+   · DUELO FINAL: cuando a los dos equipos les queda su último luchador, la tarjeta del duelo cambia el rombo «VS» por un estandarte
+     rojo 最終決戦 («la batalla final»), la etiqueta pasa a «Duelo final» y, mientras dura, los bordes del escenario laten en rojo.
+   · 決着 («se acabó»): el K.O. que decide el combate. Fotograma de papel, cámara lenta, líneas de concentración, banda de tinta
+     que entra desde el lado del ganador (con su color) y el 決着 a pincel junto a una etiqueta roja «K.O.».
+   ===================================================================================================== */
+.ab-vs.fd{animation-duration:calc(2.3s*var(--k))}
+.ab-vs.fd .h0 .vs-art,.ab-vs.fd .h1 .vs-art,.ab-vs.fd .vs-go{animation-duration:calc(2.3s*var(--k))}
+.ab-vs.fd .vs-x{display:none}
+.ab-vs.fd .vs-go{border-top-color:var(--v2-red);border-bottom-color:var(--v2-red)}
+.ab-vs .vs-fd{position:absolute;left:50%;top:50%;z-index:4;display:block;padding:.5em .34em .55em;writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.1em;
+  font:900 clamp(1.25rem,3.4vw,2.4rem)/1 var(--v2-seal);font-style:normal;color:var(--v2-pap);background:var(--v2-red);
+  box-shadow:inset 0 0 0 3px var(--v2-red),inset 0 0 0 5px rgba(243,236,220,.92),7px 7px 0 rgba(11,10,16,.6);transform:translate(-50%,-50%);
+  animation:v2fdBan calc(.4s*var(--k)) calc(.32s*var(--k)) cubic-bezier(.2,1.3,.4,1) both}
+@keyframes v2fdBan{from{opacity:0;transform:translate(-50%,-50%) scale(2.2) rotate(-8deg)}}
+.ab-vs.fd .vs-n{top:calc(var(--hudB,0px) + 6%);background:var(--v2-red);color:var(--v2-pap)}
+.ab-stage.v2fd .ab-vig::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(200,32,42,.72) 1.6px,transparent 2.1px) 0 0/9px 9px;
+  -webkit-mask:radial-gradient(ellipse at 50% 52%,transparent 50%,#000 97%);mask:radial-gradient(ellipse at 50% 52%,transparent 50%,#000 97%);animation:v2beat calc(1.1s*var(--k)) ease-out infinite}
+@keyframes v2beat{0%,100%{opacity:.5}12%{opacity:1}26%{opacity:.68}38%{opacity:.92}}
+
+.v2-kc{position:absolute;inset:0;z-index:9;overflow:hidden;pointer-events:none;animation:v2kcOut calc(2.4s*var(--k)) both}
+.v2-kc .kc-fl{position:absolute;inset:0;z-index:4;background:var(--v2-pap);animation:v2kcFl calc(.45s*var(--k)) ease-out both}
+@keyframes v2kcFl{to{opacity:0}}
+.v2-kc .kc-ln{position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg,rgba(11,10,16,.6) 0 1deg,transparent 1deg 6deg);
+  -webkit-mask:radial-gradient(closest-side,transparent 30%,#000 76%);mask:radial-gradient(closest-side,transparent 30%,#000 76%);animation:v2kcLn calc(2.4s*var(--k)) linear both}
+@keyframes v2kcLn{0%{opacity:0;transform:scale(1.3)}10%{opacity:1;transform:scale(1)}100%{opacity:1;transform:scale(1.07) rotate(4deg)}}
+.v2-kc .kc-bd{position:absolute;left:-10%;right:-10%;top:50%;height:clamp(110px,34%,240px);border-block:7px solid var(--c);transform:translateY(-50%) rotate(-7deg);
+  background:radial-gradient(circle,rgba(243,236,220,.09) 1.2px,transparent 1.6px) 0 0/7px 7px,var(--v2-ink);animation:v2kcBd calc(.26s*var(--k)) calc(.1s*var(--k)) cubic-bezier(.2,.9,.2,1) both}
+.v2-kc.k1 .kc-bd{animation-name:v2kcBdR}
+@keyframes v2kcBd{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes v2kcBdR{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+.v2-kc .kc-row{position:absolute;left:50%;top:50%;z-index:2;display:flex;align-items:center;gap:clamp(10px,2.4vw,30px);transform:translate(-50%,-50%) rotate(-7deg)}
+.v2-kc .kc-k{font:900 clamp(3.6rem,14vw,9.5rem)/1 var(--v2-seal);letter-spacing:.04em;color:var(--v2-pap);white-space:nowrap;
+  -webkit-text-stroke:3px var(--v2-ink);paint-order:stroke fill;text-shadow:7px 7px 0 var(--v2-red);animation:v2kcK calc(.3s*var(--k)) calc(.28s*var(--k)) steps(3,end) both}
+@keyframes v2kcK{from{opacity:0;transform:scale(1.9)}}
+.v2-kc .kc-t{display:grid;justify-items:start;gap:5px;animation:v2kcT calc(.24s*var(--k)) calc(.6s*var(--k)) cubic-bezier(.3,1.6,.5,1) both}
+.v2-kc .kc-t small{padding:4px 9px 3px;font:900 clamp(.55rem,1.3vw,.78rem)/1 var(--mono);letter-spacing:.3em;text-transform:uppercase;white-space:nowrap;color:var(--v2-ink);background:var(--v2-pap)}
+.v2-kc .kc-t b{padding:.08em .24em 0;font:900 clamp(2.3rem,7.4vw,5.4rem)/1 var(--disp);letter-spacing:.04em;color:var(--v2-pap);background:var(--v2-red);border:4px solid var(--v2-ink);box-shadow:5px 5px 0 var(--v2-ink)}
+@keyframes v2kcT{from{opacity:0;transform:scale(2.3) rotate(8deg)}}
+@keyframes v2kcOut{0%,84%{opacity:1}100%{opacity:0}}
+@media(max-width:560px){.v2-kc .kc-row{flex-direction:column;gap:6px}.v2-kc .kc-t{justify-items:center}}
+@media(prefers-reduced-motion:reduce){.v2-kc *,.ab-stage.v2fd .ab-vig::after{animation:none!important}.v2-kc .kc-fl{display:none}}
+
+/* =====================================================================================================
+   PORTADA 2.0 (v2.js): sello «2.0» junto al logo, tira de novedades bajo el titular y la página de novedades: papel, viñetas con
+   filete de tinta y, en cada una, la pieza real del juego. Arriba, el cartel de un luchador destacado sobre líneas de concentración.
+   ===================================================================================================== */
+.v2i{display:block;width:18px;height:18px;flex:none}
+.brand .bl{display:flex;align-items:center;gap:10px}
+.v2-seal{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:7px;cursor:pointer;
+  font:900 1rem/1 var(--disp);letter-spacing:.02em;color:var(--v2-pap);background:var(--v2-red);
+  box-shadow:inset 0 0 0 2.5px var(--v2-red),inset 0 0 0 4.5px rgba(243,236,220,.9),3px 3px 0 rgba(0,0,0,.45);transform:rotate(-9deg);transition:transform .25s var(--ui-spring)}
+.v2-seal:hover,.v2-seal:focus-visible{transform:rotate(0deg) scale(1.08)}
+.v2-seal:focus-visible{outline:2px solid var(--v2-pap);outline-offset:3px}
+body.ingame .v2-seal,body.inlobby .v2-seal{display:none}
+
+.v2-strip{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 16px;max-width:100%;margin:2px 0 0;padding:7px 8px 7px 8px;border:0;border-radius:999px;cursor:pointer;
+  color:var(--ui-tx);background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--ui-line2);font:800 .82rem/1.1 var(--serif);
+  animation:uiRise .8s .18s var(--ui-ease) both;transition:background .2s,box-shadow .2s}
+.v2-strip:hover{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.v2-strip:focus-visible{outline:2px solid var(--ui-tx);outline-offset:3px}
+.v2-st-l{padding:5px 10px 4px;border-radius:999px;font:900 .62rem/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--v2-pap);background:var(--v2-red)}
+.v2-st-it{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.v2-st-it.g .v2i{color:var(--v2-au2)}.v2-st-it.m .v2i{color:#c27bff}.v2-st-it.w .v2i{color:#ff6a5c}.v2-st-it.f .v2i{color:var(--v2-pap)}
+.v2-st-go{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#0a0a0b;background:var(--ui-tx);transition:transform .25s var(--ui-spring)}
+.v2-st-go .v2i{width:15px;height:15px}
+.v2-strip:hover .v2-st-go{transform:translateX(3px)}
+@media(max-width:560px){.v2-st-it b{display:none}.v2-strip{gap:12px;padding-left:8px}.v2-seal{width:38px;height:38px;font-size:.88rem}}
+
+.modal .mbox.v2n-box{width:min(880px,100%);max-height:90vh;padding:18px 18px 20px}
+.v2n .mh h3{display:flex;align-items:center;gap:12px}
+.v2n-sl{display:grid;place-items:center;width:38px;height:38px;border-radius:6px;font:900 .9rem/1 var(--disp);font-style:normal;color:var(--v2-pap);background:var(--v2-red);
+  box-shadow:inset 0 0 0 2px var(--v2-red),inset 0 0 0 4px rgba(243,236,220,.9);transform:rotate(-8deg)}
+.v2n-pg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;padding:9px;border-radius:4px;background:var(--v2-pap);color:var(--v2-ink)}
+.v2n-p{position:relative;display:flex;flex-direction:column;gap:7px;min-width:0;padding:12px;border:3px solid var(--v2-ink);background:#fbf7ee}
+.v2n-p h4{display:flex;align-items:center;gap:7px;margin:0;font:900 1.2rem/1 var(--disp);letter-spacing:.04em;text-transform:uppercase}
+.v2n-p p{margin:0;font:700 .84rem/1.45 var(--serif);color:#2b2833}
+.v2n-pg>.v2n-p:nth-child(2){transform:rotate(-.4deg)}.v2n-pg>.v2n-p:nth-child(5){transform:rotate(.4deg)}
+/* viñeta grande: el titular a la izquierda y el cartel a la derecha */
+.v2n-hero{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:0;min-height:260px;padding:0;overflow:hidden;color:var(--v2-pap);
+  background:radial-gradient(circle,rgba(243,236,220,.1) 1.2px,transparent 1.6px) 0 0/8px 8px,var(--v2-ink)}
+.v2n-ht{position:relative;z-index:1;display:grid;align-content:center;justify-items:start;gap:14px;padding:22px 20px 22px 24px}
+.v2n-big{font:900 clamp(2.6rem,7vw,4.6rem)/.86 var(--disp);letter-spacing:-.005em;text-transform:uppercase}
+.v2n-big span{color:var(--v2-red);text-shadow:4px 4px 0 var(--v2-pap)}
+.v2n-ht p{max-width:34ch;font:700 .95rem/1.45 var(--serif);color:rgba(243,236,220,.82)}
+.v2n-play{display:inline-flex;align-items:center;gap:8px;padding:10px 14px 10px 18px;border:0;border-radius:999px;cursor:pointer;font:900 .92rem/1 var(--serif);
+  color:var(--v2-ink);background:var(--v2-pap);box-shadow:4px 4px 0 var(--v2-red);transition:transform .2s var(--ui-spring),box-shadow .2s}
+.v2n-play:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--v2-red)}
+.v2n-feat{position:relative;display:block;min-height:260px;padding:0;border:0;border-left:3px solid var(--v2-pap);cursor:pointer;overflow:hidden;color:var(--v2-pap);text-align:left;background:hsl(var(--h,30) 62% 44%)}
+.v2n-feat::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(0,0,0,.3) 1.3px,transparent 1.8px) 0 0/8px 8px}
+.v2n-rays{position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg,rgba(243,236,220,.34) 0 1.2deg,transparent 1.2deg 8deg);
+  -webkit-mask:radial-gradient(closest-side,transparent 24%,#000 80%);mask:radial-gradient(closest-side,transparent 24%,#000 80%);animation:v2rays 8s steps(16) infinite}
+.v2n-art{position:absolute;left:50%;bottom:0;height:112%;width:auto;max-width:none;transform:translateX(-50%);filter:drop-shadow(8px 6px 0 rgba(11,10,16,.55));animation:v2art .7s var(--ui-ease) both}
+@keyframes v2art{from{opacity:0;transform:translateX(-40%)}}
+.v2n-feat.noart .v2n-art{display:none}
+.v2n-fi{position:absolute;left:0;right:0;bottom:0;z-index:1;display:grid;justify-items:start;gap:5px;padding:34px 14px 12px;background:linear-gradient(transparent,rgba(11,10,16,.9) 48%)}
+.v2n-fi small{padding:3px 8px 2px;font:900 .6rem/1.2 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--v2-ink);background:var(--v2-pap)}
+.v2n-fi b{max-width:100%;font:900 clamp(1.5rem,3.6vw,2.2rem)/.9 var(--disp);text-transform:uppercase;overflow-wrap:anywhere}
+.v2n-fi em{font:800 .72rem/1.2 var(--mono);font-style:normal;letter-spacing:.06em;color:rgba(243,236,220,.86)}
+.v2n-fi em strong{color:#ffd23f}
+.v2n-fi u{max-width:100%;padding:2px 7px 2px 6px;text-decoration:none;font:800 .7rem/1.25 var(--mono);background:rgba(11,10,16,.82);border-left:3px solid var(--sc)}
+.v2n-sc{position:absolute;top:10px;right:10px;z-index:1;display:inline-flex;flex-direction:row-reverse;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;
+  font:800 .66rem/1 var(--serif);color:var(--v2-ink);background:var(--v2-pap);opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s}
+.v2n-sc .v2i{width:13px;height:13px}
+.v2n-feat:hover .v2n-sc,.v2n-feat:focus-visible .v2n-sc{opacity:1;transform:none}
+.v2n-feat:focus-visible{outline:3px solid var(--v2-pap);outline-offset:-6px}
+/* las cuatro viñetas de lo nuevo, cada una con su pieza de verdad */
+.v2n-pg>.p-gold,.v2n-pg>.p-mys,.v2n-pg>.p-war,.v2n-pg>.p-fd{grid-column:span 3}
+.v2n-pg>.p-cpu{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 14px}
+.v2n-demo{position:relative;height:118px;margin:-12px -12px 4px;overflow:hidden;border-bottom:3px solid var(--v2-ink)}
+.p-gold .v2n-demo{background:radial-gradient(circle,rgba(156,106,10,.32) 1.3px,transparent 1.7px) 0 0/8px 8px,hsl(38 78% 58%);box-shadow:inset 0 0 0 5px var(--v2-au),inset 0 0 0 7px var(--v2-ink)}
+.v2n-demo .v2-rib{left:16px;top:50%;transform:translateY(-50%) rotate(-2.5deg);transform-origin:50% 50%}
+.p-mys .v2-qm{width:54px}
+.p-mys .v2-mys-k{font-size:7.5rem}
+.p-war .v2n-demo{background:radial-gradient(circle,rgba(0,0,0,.35) 1.3px,transparent 1.8px) 0 0/8px 8px,#5b3a40}
+.p-war .v2-warfx{opacity:.75;animation:v2rays 1.2s steps(6) infinite}
+.p-war .v2-slam{top:60%;left:-6%;right:-6%;padding:7px 8% 8px;animation:none}
+.p-war .v2-slam b{font-size:1.55rem}
+.p-war .v2-slam small{font-size:.58rem}
+.p-war .v2n-demo .v2-cd{inset:9px 16px auto auto;display:block;font-size:3.6rem;-webkit-text-stroke-width:4px;text-shadow:4px 4px 0 var(--v2-ink);transform:rotate(-6deg);animation:none}
+.p-fd .v2n-demo{display:flex;align-items:center;justify-content:center;gap:22px;background:radial-gradient(circle,rgba(200,32,42,.55) 1.4px,transparent 1.9px) 0 0/8px 8px,var(--v2-ink)}
+.v2n-fdb{display:block;padding:.45em .3em .5em;writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.08em;font:900 1rem/1 var(--v2-seal);font-style:normal;color:var(--v2-pap);background:var(--v2-red);
+  box-shadow:inset 0 0 0 2px var(--v2-red),inset 0 0 0 3.5px rgba(243,236,220,.92),4px 4px 0 rgba(0,0,0,.5);transform:rotate(-4deg)}
+.v2n-kc{font:900 2.8rem/1 var(--v2-seal);color:var(--v2-pap);-webkit-text-stroke:2px var(--v2-ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--v2-red);transform:rotate(-7deg)}
+@media(max-width:700px){
+  .v2n-pg{grid-template-columns:minmax(0,1fr)}
+  .v2n-pg>.v2n-p{grid-column:1/-1!important}
+  .v2n-hero{grid-template-columns:minmax(0,1fr)}
+  .v2n-ht{padding:20px 18px}
+  .v2n-feat{min-height:230px;border-left:0;border-top:3px solid var(--v2-pap)}
+}
+@media(prefers-reduced-motion:reduce){.v2n-rays,.v2n-art,.p-war .v2-warfx,.v2-strip{animation:none}}

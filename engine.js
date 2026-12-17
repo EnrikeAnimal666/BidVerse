@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '2026-12-03c';
+  const VERSION = '2026-12-17-v2';
   const CFG = { anime: { start: 20 }, ufc: { start: 40 }, futbol: { start: 100 } }, MAXC = 3, SECS = 10;
   // Fútbol: se subasta por posiciones (porteros, defensas, medios, delanteros), igual que la UFC por categorías.
   // Antes de pujar cada jugador elige su formación (FORMS) y eso fija cuántos necesita de cada posición: con un 5-3-2 puja por 5 defensas,
@@ -124,6 +124,20 @@
     return deck;
   }
 
+  /* ---------- LOTES ESPECIALES (anime · BidVerse 2.0) ----------
+     Desde el 2.º lote cualquiera puede salir especial (nunca dos seguidos), con el mismo rng que el resto (el servidor decide):
+       · gold  LOTE DORADO (~1 de cada 7 lotes; casi una por partida): quien se lo lleva pagando recupera la mitad de lo que ha pagado (hacia abajo: $1 → nada).
+               Se puja más fuerte por él: es la chispa de las guerras de pujas
+       · mys   LOTE MISTERIOSO (~1 de cada 9 lotes): nadie sabe quién es hasta que se adjudica (o se descarta). Solo se ve su serie y su
+               nivel de poder (hintOf: banda 0 <400 · 1 400-599 · 2 600-799 · 3 800-899 · 4 900+). Online el servidor ni siquiera manda
+               el nombre mientras se puja (rooms.js · snap); en local la página lo sabe pero lo tapa
+     Las cartas compradas llevan gold / mys (solo para pintarlas) y los eventos de cierre (sold, discard, noBids) llevan sp. */
+  const SP_GOLD = .2, SP_MYS = .15, SP_BANDS = [400, 600, 800, 900];
+  const bandOf = c => { const v = vpw(c); let b = 0; while (b < SP_BANDS.length && v >= SP_BANDS[b]) b++; return b; };
+  const hintOf = c => c ? { a: c.a, b: bandOf(c) } : null;
+  const spRoll = g => { if (g.cat !== 'anime' || g.idx < 1 || g.sp) return ''; const r = g.rng(); return r < SP_GOLD ? 'gold' : r < SP_GOLD + SP_MYS ? 'mys' : ''; };
+  const spTag = g => g.sp ? { [g.sp]: true } : null, spEv = g => g.sp ? { sp: g.sp } : null; // marca de la carta · del evento
+
   /* ---------- estado ---------- */
   function create({ cat, pool, divs = [], rng = Math.random, forms }) {
     if (!CFG[cat]) throw new Error('categoría desconocida: ' + cat);
@@ -132,7 +146,7 @@
       ? divs.flatMap(d => shuffle(rng, pool.filter(x => x.cls === d.k)))
       : animeDeck(rng, pool);
     const g = {
-      cat, rng, divs, deck, idx: -1, dv: '', cur: null, bid: 0, leader: -1, left: SECS, free: -1, fp: false,
+      cat, rng, divs, deck, idx: -1, dv: '', cur: null, sp: '', bid: 0, leader: -1, left: SECS, free: -1, fp: false,
       passed: [false, false], skips: [2, 2], locked: false,
       phase: 'idle', // idle → bidding → (forced) → closing → … → fight
       P: [{ m: CFG[cat].start, c: [] }, { m: CFG[cat].start, c: [] }],
@@ -167,10 +181,10 @@
       if (g.idx < g.deck.length) { g.dv = g.deck[g.idx].cls; g.skips = [2, 2]; }
     }
     if (g.idx >= g.deck.length || (g.cat === 'anime' && !can(g, 0) && !can(g, 1))) {
-      g.locked = true; g.phase = 'fight';
+      g.locked = true; g.phase = 'fight'; g.sp = '';
       return { ev: [{ t: 'finish' }], wait: null };
     }
-    g.cur = g.deck[g.idx]; g.bid = 0; g.leader = -1; g.left = SECS; g.free = -1; g.fp = false;
+    g.cur = g.deck[g.idx]; g.bid = 0; g.leader = -1; g.left = SECS; g.free = -1; g.fp = false; g.sp = spRoll(g);
     const e = [can(g, 0), can(g, 1)], b = [e[0] && g.P[0].m >= 1, e[1] && g.P[1].m >= 1], dead = e[0] && e[1] && !b[0] && !b[1];
     if (e[0] && e[1]) { if (b[0] !== b[1]) g.free = b[0] ? 0 : 1; } else g.free = e[0] ? 0 : 1; // lote gratis para quien aún puede coger
     g.passed = [false, false]; if (g.free >= 0) g.passed[1 - g.free] = true;
@@ -224,16 +238,16 @@
     if (afk && g.leader < 0 && g.free >= 0) { g.leader = g.free; g.bid = 0; }
     const ev = [];
     if (g.leader >= 0) {
-      const p = g.leader;
-      g.P[p].m -= g.bid; g.P[p].c.push({ ...g.cur, paid: g.bid, free: g.free === p });
-      ev.push({ t: 'sold', p, price: g.bid, free: g.free === p });
+      const p = g.leader, cb = g.sp === 'gold' ? Math.floor(g.bid / 2) : 0; // lote dorado: le devuelven la mitad de lo pagado
+      g.P[p].m -= g.bid - cb; g.P[p].c.push({ ...g.cur, paid: g.bid, free: g.free === p, ...spTag(g) });
+      ev.push({ t: 'sold', p, price: g.bid, free: g.free === p, ...spEv(g), ...(cb ? { cb } : null) });
     } else if (afk) return giveRandom(g, false); // se acabó el tiempo sin pujas: SOLO este lote se reparte solo (equilibrado)
     else if (g.free >= 0 && !g.fp) { // pasa quien lo tenía gratis porque el rival no podía pujar
       const o = 1 - g.free;
-      if (can(g, o)) { g.P[o].c.push({ ...g.cur, paid: 0, free: true }); ev.push({ t: 'sold', p: o, price: 0, free: true, gift: true }); } // el rival sin dinero pero con hueco se lo queda gratis (no cuesta saltos)
-      else { g.skips[g.free] = Math.max(0, g.skips[g.free] - 1); ev.push({ t: 'discard' }); } // sin hueco en el rival: se descarta y cuesta un salto
+      if (can(g, o)) { g.P[o].c.push({ ...g.cur, paid: 0, free: true, ...spTag(g) }); ev.push({ t: 'sold', p: o, price: 0, free: true, gift: true, ...spEv(g) }); } // el rival sin dinero pero con hueco se lo queda gratis (no cuesta saltos)
+      else { g.skips[g.free] = Math.max(0, g.skips[g.free] - 1); ev.push({ t: 'discard', ...spEv(g) }); } // sin hueco en el rival: se descarta y cuesta un salto
     }
-    else { ev.push({ t: 'noBids' }); g.skips = g.skips.map(s => Math.max(0, s - 1)); } // pasan los dos
+    else { ev.push({ t: 'noBids', ...spEv(g) }); g.skips = g.skips.map(s => Math.max(0, s - 1)); } // pasan los dos
     return { ev, wait: { ms: 2600, act: 'next' } };
   }
 
@@ -251,15 +265,15 @@
   function giveRandom(g, broke) {
     g.locked = true; g.phase = 'closing';
     const o = [0, 1].filter(p => can(g, p));
-    if (!o.length) return { ev: [{ t: 'discard' }], wait: { ms: 2600, act: 'next' } };
+    if (!o.length) return { ev: [{ t: 'discard', ...spEv(g) }], wait: { ms: 2600, act: 'next' } };
     let p = o[0];
     if (o.length > 1) {
       const k = cash(g), d = vpw(g.cur) - avgOf(g, g.cur), gap = edge(g, 0, k) - edge(g, 1, k), a = Math.abs(gap + d), b = Math.abs(gap - d); // a: diferencia si va al 0 · b: si va al 1
       p = Math.abs(a - b) < 1e-6 ? (g.rng() < .5 ? 0 : 1) : a < b ? 0 : 1;
     }
     g.leader = p; g.bid = 0;
-    g.P[p].c.push({ ...g.cur, paid: 0, rand: true });
-    return { ev: [{ t: 'sold', p, price: 0, free: false, rand: true, broke: !!broke }], wait: { ms: 2800, act: 'next' } };
+    g.P[p].c.push({ ...g.cur, paid: 0, rand: true, ...spTag(g) });
+    return { ev: [{ t: 'sold', p, price: 0, free: false, rand: true, broke: !!broke, ...spEv(g) }], wait: { ms: 2800, act: 'next' } };
   }
 
   /* ---------- ESTADÍSTICAS (anime) ----------
@@ -1327,5 +1341,5 @@
     return { kind: 'anime', script: resolveAnime(g) };
   }
 
-  return { VERSION, CFG, MAXC, SECS, AN, TR, TROUPE, ROTO_PW, vpw, order, FT, FUT_DIVS, FORMS, FORM0, form, formNeeds, isForm, setForm, futLine, futXI, fst, shotQ, resolveFutbol, resolve, create, need, can, out, gives, next, tick, place, skip, close, duel, stats, hpMax, decide, resolveAnime, resolveUfc, mulberry32, XA, mkDuel, battle, bStep, bAuto, bMs };
+  return { VERSION, CFG, MAXC, SECS, AN, TR, TROUPE, ROTO_PW, vpw, order, SP_BANDS, bandOf, hintOf, FT, FUT_DIVS, FORMS, FORM0, form, formNeeds, isForm, setForm, futLine, futXI, fst, shotQ, resolveFutbol, resolve, create, need, can, out, gives, next, tick, place, skip, close, duel, stats, hpMax, decide, resolveAnime, resolveUfc, mulberry32, XA, mkDuel, battle, bStep, bAuto, bMs };
 });

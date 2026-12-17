@@ -16,10 +16,12 @@ const cleanName = s => {
   const n = s.normalize('NFC').trim().replace(/\s+/g, ' ');
   return NAME_RE.test(n) ? n : null;
 };
+// Lote misterioso (BidVerse 2.0): mientras se puja no se manda quién es, solo su serie y su banda de poder (hint); al cerrarse, el nombre.
+const hidden = g => g.sp === 'mys' && (g.phase === 'bidding' || g.phase === 'forced');
 const snap = g => ({
-  cat: g.cat, dv: g.dv, phase: g.phase, cur: g.cur ? g.cur.n : null, bid: g.bid, leader: g.leader, left: g.left, free: g.free, fp: !!g.fp,
-  passed: [...g.passed], skips: [...g.skips], locked: g.locked,
-  P: g.P.map(p => ({ m: p.m, c: p.c.map(c => ({ n: c.n, paid: c.paid, free: !!c.free })) })),
+  cat: g.cat, dv: g.dv, phase: g.phase, cur: g.cur && !hidden(g) ? g.cur.n : null, bid: g.bid, leader: g.leader, left: g.left, free: g.free, fp: !!g.fp,
+  passed: [...g.passed], skips: [...g.skips], locked: g.locked, sp: g.sp || '', ...(hidden(g) ? { hint: BE.hintOf(g.cur) } : {}),
+  P: g.P.map(p => ({ m: p.m, c: p.c.map(c => ({ n: c.n, paid: c.paid, free: !!c.free, ...(c.gold ? { gold: true } : {}), ...(c.mys ? { mys: true } : {}) })) })),
   ...(g.form ? { form: [...g.form] } : {}), // fútbol: la formación de cada uno (fija cuántos jugadores de cada posición puede fichar)
 });
 
