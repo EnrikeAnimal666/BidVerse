@@ -285,7 +285,13 @@ function panel(p){const n=p+1,r=roleOf(p),mo=cat==='futbol';
 /* 3D (three.js + f3d/): pesa bastante y solo hace falta en el combate de anime o en el partido. Ya no se descarga al abrir la web:
    se pide cuando la página ya está cargada y en reposo, o en cuanto empieza una partida (la subasta da tiempo de sobra a que llegue).
    Si aún no ha llegado cuando empieza el combate, se juega en 2D como siempre. */
-const load3d=(()=>{const on={};return k=>{try{if(on[k]||!document.head)return;on[k]=1;const s=document.createElement('script');s.type='module';s.src=k==='foot'?'f3d/foot.js':'f3d/main.js';document.head.appendChild(s)}catch(e){}}})();
+let F3D_ERR=0; // el módulo 3D no ha podido cargar (sin red, three.js bloqueado, navegador sin import maps…): no se le espera más
+const load3d=(()=>{const on={};return k=>{try{if(on[k]||!document.head)return;on[k]=1;const s=document.createElement('script');s.type='module';s.src=k==='foot'?'f3d/foot.js':'f3d/main.js';if(k!=='foot')s.onerror=()=>{F3D_ERR=1;console.warn('F3D: no se ha podido cargar el 3D')};document.head.appendChild(s)}catch(e){}}})();
+// espera (como mucho ms) a que llegue el 3D del combate de anime: con red lenta antes se empezaba en 2D aunque faltara un segundo
+const want3d=ms=>new Promise(res=>{try{if(window.F3D||F3D_ERR||!document.head||typeof setInterval!=='function')return res();load3d('main');const t0=Date.now(),iv=setInterval(()=>{if(window.F3D||F3D_ERR||Date.now()-t0>ms){clearInterval(iv);res()}},100)}catch(e){res()}});
+// la arena pintada (bg/arena-*.webp) de un combate: fija según los luchadores, así los dos jugadores online ven la misma (igual que f3d/main.js)
+const ARENAS_K=['temple','city','canyon'],arenaOf=team=>{const nm=[...(team[0]||[]),...(team[1]||[])].join('|');let h=0;for(let i=0;i<nm.length;i++)h=(h*31+nm.charCodeAt(i))>>>0;return ARENAS_K[h%ARENAS_K.length]};
+const arenaUrl=k=>{try{const u=assetUrl('bg','arena-'+k+'.webp');if(u)return u}catch(e){}return 'bg/arena-'+k+'.webp'};
 if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('load',()=>setTimeout(()=>load3d('main'),2500));
 function start(c,keepCpu){
   if(c!=='ufc')load3d(c==='futbol'?'foot':'main');
@@ -947,7 +953,7 @@ const abF=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o[k]??m);
 const mvOf=(c,v)=>{const l=c?(lang==='es'?c.mvEs:c.mv)||c.mv||[]:[];return l.length?l[(v||0)%l.length]:abT('special')};
 const mvEn=(c,v)=>{const l=c&&c.mv||[];return l.length?l[(v||0)%l.length]:''}; // nombre en inglés: VFX elige la animación de la técnica por él
 let ABS=1; // las peleas siempre a velocidad normal
-function abArena(){ // placas y luchadores: la clase a0/a1 es el LADO (sideOf: tú siempre a la izquierda); los id, el jugador
+function abArena(ar){ // ar = arena pintada (también de fondo en 2D) · placas y luchadores: la clase a0/a1 es el LADO (sideOf: tú siempre a la izquierda); los id, el jugador
   const plate=p=>`<div class="ab-pl a${sideOf(p)}" style="--c:var(--p${p+1});--on:var(--on${p+1})">
 <div class="ab-face" id="abfc${p}"></div>
 <div class="ab-pm"><div class="ab-who"><span>${t('player',p+1)}</span><b id="abn${p}">—</b></div><div class="ab-trn" id="abtr${p}"></div>
@@ -958,12 +964,11 @@ function abArena(){ // placas y luchadores: la clase a0/a1 es el LADO (sideOf: t
   const emb=Array.from({length:18},(_,i)=>`<s style="left:${rnd(2,98)}%;--s:${rnd(3,7)}px;--d:${rnd(6,13)}s;--dl:-${rnd(0,13)}s;--x:${rnd(-70,70)}px;--ec:var(--p${i%2+1})"></s>`).join('');
   const fighter=p=>`<div class="ab-f a${sideOf(p)}" id="abf${p}" style="--c:var(--p${p+1})"><i class="ab-aura"></i><div class="ab-card" id="abc${p}"></div><i class="ab-shd"></i></div>`;
   const L=flipV()?1:0; // el jugador que va a la izquierda
-  return `<div class="ab${L?' fl':''}" id="ab"><div class="ab-top">${plate(L)}<div class="ab-c"><small>${abT('duel')}</small><b id="abdn">1</b></div>${plate(1-L)}</div>
+  return `<div class="ab${L?' fl':''}${ar?' ar':''}" id="ab"${ar?` style="--arena:url('${arenaUrl(ar)}')"`:''}><div class="ab-top">${plate(L)}<div class="ab-c"><small>${abT('duel')}</small><b id="abdn">1</b></div>${plate(1-L)}</div>
 <div class="ab-stage" id="abst"><div class="ab-world" id="abw"><div class="ab-sky"></div><div class="ab-neb"></div><div class="ab-alt"></div><div class="ab-floor"></div><div class="ab-emb">${emb}</div><canvas class="ab-bk" aria-hidden="true"></canvas>${fighter(0)}${fighter(1)}</div>
 <div class="ab-spl"></div><div class="ab-vig"></div><canvas class="ab-cv" aria-hidden="true"></canvas><div class="ab-fx" id="abfx"></div></div>
 <div class="ab-com" id="abcom" aria-live="polite"></div>
 <div class="ab-bot"><div class="ab-dlg" id="abdl"></div></div>
-<div class="ab-cmd" id="abcmd" aria-live="polite"></div>
 <div class="ab-log" id="ablog"></div>
 <svg class="ab-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="abInk" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter></svg></div>`; // abInk: borde de sello de tinta (Leído, 勝)
 }
@@ -1413,7 +1418,7 @@ const safe3=o=>new Proxy(o,{get:(t,k)=>typeof t[k]!=='function'?t[k]:(...a)=>{tr
 /* ---------- COMBATE TÁCTICO (anime): los eventos llegan poco a poco ----------
    Local (CPU, dos jugadores, admin): el motor corre aquí (BidEngine.battle / bStep). Online: el servidor resuelve cada intercambio y manda
    los eventos ('bt'); aquí se animan y se manda la jugada ('act'). Un guion completo (servidor antiguo) se reproduce tal cual. */
-let CMD=null,BT=null; // CMD: teclas de la barra de órdenes abierta · BT: el combate táctico online en curso
+let CMD=null,BT=null; // CMD: ya no se usa (era la barra de órdenes del combate por turnos) · BT: el combate online en curso
 document.addEventListener('keydown',e=>{if(!CMD||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;if(CMD(e)&&e.preventDefault)e.preventDefault()});
 // cola de eventos: next() espera hasta que haya uno (fin = no van a llegar más: guion completo) · quiet = cuántos se colocan sin animar (reconexión)
 const mkSrc=(ev,fin)=>{const s={q:(ev||[]).slice(),w:null,quiet:0,
@@ -1432,23 +1437,29 @@ function netBt(m){ // online: eventos del combate táctico ('start' = empieza, o
   BT.src.push(ev)}
 function netBtGo(m){if(!BT||BT.tk!==bt)return;BT.goX=m.x;BT.goMs=Math.max(0,+m.ms||0);BT.goT++;if(BT.ping)BT.ping()} // empieza (o vuelve a empezar, si alguien se ha reconectado) la cuenta atrás para elegir
 function netBtAct(m){if(!BT||BT.tk!==bt)return;if(BT.actX!==m.x){BT.actX=m.x;BT.acted=[false,false]}BT.acted[m.p===1?1:0]=true;if(BT.ping)BT.ping()} // alguien ya ha elegido
-async function run(tk,script,on){ // script = guion completo · on = combate online (BT) · ninguno = combate táctico local
-  const LB=!script&&!on?BidEngine.battle(G):null,SRC=on?on.src:mkSrc(script?script.ev:LB.ev,!!script);
+async function run(tk,script,on){ // script = guion completo · on = combate online (BT, el servidor manda el guion entero) · ninguno = local
+  // COMBATE AUTOMÁTICO: nadie pulsa nada. En local se resuelve aquí entero (BidEngine.autoBattle: la IA elige por los dos en cada intercambio)
+  const SRC=on?on.src:mkSrc((script||BidEngine.autoBattle(G)).ev,true);
   const z=async ms=>{await sleep(ms/ABS);if(tk!==bt)throw 0};
   $('gbg').classList.add('fight'); // se acabó la subasta: los martillos se apartan
   const T0=SRC.q[0]&&SRC.q[0].teams; // orden real de cada equipo (el motor lo manda; si no, el de la compra)
   const team=[0,1].map(p=>T0?T0[p]:(P[p]&&P[p].c||[]).map(c=>c.n)),ko=[[],[]],act=[-1,-1],cur=[null,null];let hpN=[1,1],HM=[1000,1000],lastDown='',lastL=null,dno=0;
   // 3D (f3d/main.js) si el navegador puede; si no, las tarjetas y el lienzo 2D de siempre.
   // Arranca bajo la cortinilla: así nunca asoma el escenario 2D ni el último fotograma del combate anterior.
-  let D3=false;
-  const E=await arenaIn(async ms=>{await sleep(ms);if(tk!==bt)throw 0},abArena(),()=>{
-    if(!(window.F3D&&F3D.ok()))return;const ab=$('ab');ab.classList.add('d3');
+  // Si el 3D aún se está descargando (red lenta), se le espera un poco antes de levantar el telón; si no llega, 2D.
+  // La arena pintada sale también en 2D (fondo del escenario) y es la misma en los dos modos y para los dos jugadores.
+  let D3=false,F3=null;const AR=arenaOf(team);await want3d(5000);if(tk!==bt)throw 0;
+  // el 3D ha fallado a mitad (el móvil se queda sin memoria de vídeo o el lienzo sale negro): se sigue en 2D, sin cortar el combate
+  const to2d=()=>{if(!D3||tk!==bt)return;D3=false;try{const ab=$('ab'),cv=ab.querySelector('.ab-3d');if(cv)cv.remove();ab.classList.remove('d3');document.body.classList.remove('fs3d');VFX.start($('abst'));[0,1].forEach(p=>{const f=$('abf'+p);if(f&&cur[p])re(f,'in')})}catch(e){console.warn(e)}};
+  const E=await arenaIn(async ms=>{await sleep(ms);if(tk!==bt)throw 0},abArena(AR),()=>{
+    if(!(window.F3D&&F3D.ok())){document.body.classList.remove('fs3d');return}const ab=$('ab');ab.classList.add('d3'); // sin 3D: fuera el modo pantalla completa que pudiera quedar de una pelea anterior
     document.body.classList.add('fs3d'); // la pelea en 3D ocupa toda la ventana (ui.css); antes de F3D.start para que mida ya el tamaño final
-    try{D3=!!F3D.start($('abst'),{charOf:n=>C(n),artOf,flip:flipV(),names:[...team[0],...team[1]],arche:VFX.arche,elOf:p=>{const k=cur[p]&&ELN[cur[p].n];return k?{c:ELC[k][0],c2:ELC[k][1]}:null}})}catch(e){console.warn('F3D',e)}
+    try{D3=!!F3D.start($('abst'),{charOf:n=>C(n),artOf,flip:flipV(),names:[...team[0],...team[1]],arena:AR,onFail:()=>setTimeout(to2d,0),arche:VFX.arche,elOf:p=>{const k=cur[p]&&ELN[cur[p].n];return k?{c:ELC[k][0],c2:ELC[k][1]}:null}})}catch(e){console.warn('F3D',e)}
     if(!D3){ab.classList.remove('d3');document.body.classList.remove('fs3d')}},team);
   const AB=$('ab'),ST=$('abst'),FX=$('abfx'),WD=$('abw');
   ABS=1;AB.style.setProperty('--k',1);
-  const F3=D3?safe3(F3D):null,V=D3?F3:VFX; // si una llamada del 3D falla, el combate sigue
+  if(D3)F3=safe3(F3D); // si una llamada del 3D falla, el combate sigue
+  const V=new Proxy({},{get:(_,k)=>{const o=D3?F3:VFX,f=o&&o[k];return typeof f==='function'?f.bind(o):f}}); // 3D o 2D: lo que toque AHORA (to2d)
   if(!D3)VFX.start(ST);
   const roster=p=>$('abt'+p).innerHTML=team[p].map((n,k)=>{const c=C(n);return c?`<i class="ab-th${k===act[p]?' on':''}${ko[p][k]?' ko':''}" data-n="${n}" style="--h:${c.h}">${spr(c)}</i>`:''}).join('');
   roster(0);roster(1);
@@ -1712,61 +1723,9 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
     }
     upd();
   };
-  /* ---- BARRA DE ÓRDENES (combate táctico): en cada intercambio los dos eligen a la vez y en secreto ----
-     Golpe / Guardia / Técnica (piedra, papel o tijera), Definitivo y la habilidad ★ cuando están listos. Solo se ven TUS botones: del rival,
-     una etiqueta pequeña que dice si ya ha elegido (nunca qué). En local el jugador 2 siempre lo lleva la CPU (también en el modo admin).
-     Teclado: 1-5, o A S D Q W (también J K L U I). AUTO = la CPU elige por ti. Si se acaba el tiempo, elige la CPU (online, el servidor). */
-  const HUM=on?[net.me===0,net.me===1]:LB?[true,false]:[false,false],SOLO=HUM[0]!==HUM[1],ME=HUM[1]&&!HUM[0]?1:0,XMS=BidEngine.XA.MS,AUTO=[false,false];
-  const KEY=[{KeyA:'S',KeyS:'G',KeyD:'T',KeyQ:'U',KeyW:'A'},{KeyJ:'S',KeyK:'G',KeyL:'T',KeyU:'U',KeyI:'A'}],KEYL=[['A','S','D','Q','W'],['J','K','L','U','I']];
-  const DIG={Digit1:'S',Digit2:'G',Digit3:'T',Digit4:'U',Digit5:'A',Numpad1:'S',Numpad2:'G',Numpad3:'T',Numpad4:'U',Numpad5:'A'};
-  const akN=k=>k==='legend'?'wrath':k,akC=k=>SIGC[k==='wrath'?'legend':k]||'#ffd23f'; // el ★ de Broly es su Ira
-  const LEG=['S','T','G','S'].map(k=>`<i class="k${k}">${ICO[k]}</i>`).join('<b>›</b>'); // Golpe › Técnica › Guardia › Golpe
-  const CB=$('abcmd');let cs=null,tapT=0; // cs = la elección en curso: { x, can, pick, auto, left, go, iv, res } · tapT = cuándo se pulsó la última jugada (si las cartas salen justo detrás, no suenan otra vez)
-  const cmRival=p=>{const c=cs.can[p]||{},pk=cs.pick[p];
-    return `<div class="cm-rv a${sideOf(p)}${c.s?' st':pk!=null?' ok':''}" style="--c:var(--p${p+1})"><i class="cm-dot">${c.s?ICO.N:pk!=null?ICO.ok:''}</i><span><small>${abT('cmRv')}</small><b>${cur[p]?dnh(cur[p]):''}</b></span><em>${c.s?abT('cmN'):pk!=null?abT('cmRivalOk'):LB?abT('cmCpu'):abT('cmRival')}</em></div>`};
-  const cmSide=p=>{const s=cs,c=s.can[p]||{},pk=s.pick[p];
-    if(!HUM[p])return cmRival(p);
-    const hd=`<div class="cm-h">${SOLO?`<em class="cm-you">${abT('cmYou')}</em>`:`<small>${t('player',p+1)}</small>`}<b>${cur[p]?dnh(cur[p]):''}</b><button class="cm-auto${AUTO[p]?' on':''}" data-auto="${p}" title="${abT('cmAutoH')}">${ICO.auto}${abT('cmAuto')}</button></div>`;
-    const box=(cls,body)=>`<div class="cm-s a${sideOf(p)} me${cls}" style="--c:var(--p${p+1});--on:var(--on${p+1})">${hd}${body}</div>`;
-    if(c.s)return box(' st',`<p class="cm-st"><i class="kN">${ICO.N}</i>${abT('cmStun')}</p>`);
-    if(pk!=null)return box(' ok',`<p class="cm-st ok"><i>${ICO.ok}</i>${abT('cmOk')}${s.auto[p]?' · '+abT('cmAuto'):''}${on&&s.pick[1-p]==null?`<small>${abT('cmWait')}</small>`:''}</p>`);
-    const kl=SOLO?['1','2','3','4','5']:KEYL[p],ak=akN(c.a||c.k);
-    const b=(k,i,ok,lbl,hint,st='')=>`<button class="cm-b k${k}" data-p="${p}" data-k="${k}"${ok?'':' disabled'} title="${hint}"${st}><i>${ICO[k]}</i><b>${lbl}</b><small>${hint}</small><kbd>${kl[i]}</kbd></button>`;
-    return box('',`<div class="cm-bs">${b('S',0,1,abT('cmS'),abT('cmSh'))}${b('G',1,1,abT('cmG'),abT('cmGh'))}${b('T',2,c.t,abT('cmT'),abT('cmTh'))}${b('U',3,c.u,abT('cmU'),c.u?mvOf(cur[p],0):abT('cmUh'))}${ak?b('A',4,c.a,trT(ak,0),c.a?abT('cmAok'):c.x?abT('cmAx'):abT('cmAno'),` style="--sc:${akC(ak)}"`):''}</div>`)};
-  const cmPaint=()=>{if(!cs)return;
-    const mid=`<div class="cm-m"><small class="cm-hd">${abT(SOLO?'cmPick':'cmPick2')}</small><b class="cm-t" id="abcmt"></b><i class="cm-tb"><u id="abcmb"></u></i><small class="cm-lg" title="${abT('cmLg')}">${LEG}</small>${SOLO?cmRival(1-ME):''}</div>`;
-    CB.innerHTML=SOLO?`<div class="cm-row solo m${sideOf(ME)}">${cmSide(ME)}${mid}</div>`:`<div class="cm-row">${cmSide(0)}${mid}${cmSide(1)}</div>`;cmTime()};
-  const cmTime=()=>{if(!cs)return;const n=$('abcmt'),b=$('abcmb');if(n)n.textContent=cs.go?Math.ceil(cs.left/1000):'';if(b)b.style.width=(cs.go?cs.left/XMS*100:100)+'%';CB.classList.toggle('low',cs.go&&cs.left<=3000)};
-  const cmClose=()=>{if(cs)clearInterval(cs.iv);cs=null;CMD=null;CB.innerHTML='';CB.classList.remove('low');AB.classList.remove('chs')};
-  const cmDone=()=>{const s=cs;if(!s||!s.res||s.pick[0]==null||s.pick[1]==null)return;const r=s.res;s.res=null;cmClose();r(s.pick.slice())}; // local: ya han elegido los dos
-  const cmPick=(p,k)=>{const s=cs;if(!s||!HUM[p]||s.pick[p]!=null)return false;const c=s.can[p]||{};
-    if(c.s||!(k==='S'||k==='G'||k==='T'&&c.t||k==='U'&&c.u||k==='A'&&c.a))return false;
-    s.pick[p]=k;SND.tap();tapT=Date.now();if(on)net.send({t:'act',x:s.x,k});cmPaint();cmDone();return true};
-  const cmAuto=p=>{AUTO[p]=!AUTO[p];const s=cs;if(s&&AUTO[p]&&s.pick[p]==null&&!(s.can[p]||{}).s){s.auto[p]=1;s.pick[p]=LB?BidEngine.bAuto(LB,p,2):'auto';if(on)net.send({t:'act',x:s.x,k:'auto'})}cmPaint();cmDone()};
-  const cmSync=()=>{const s=cs;if(!s||!on)return;if(on.goX===s.x&&s.goT!==on.goT){s.goT=on.goT;s.go=true;s.left=on.goMs}if(on.actX===s.x)on.acted.forEach((v,p)=>{if(v&&s.pick[p]==null)s.pick[p]='?'});cmPaint()}; // online: lo que dice el servidor
-  if(on)on.ping=cmSync;
-  const cmOpen=e=>{cmClose();
-    const s=cs={x:e.x,can:e.can||[{},{}],pick:[null,null],auto:[0,0],left:XMS,go:!on,goT:0,iv:0,res:null};
-    for(const p of [0,1]){const c=s.can[p]||{};
-      if(c.s)s.pick[p]='N';                                                    // aturdido: este intercambio no hace nada
-      else if(!HUM[p]){if(LB)s.pick[p]=BidEngine.bAuto(LB,p,CPU?CPU.lvl:2)}  // la CPU (online, el rival elige en su pantalla)
-      else if(AUTO[p]){s.auto[p]=1;s.pick[p]=LB?BidEngine.bAuto(LB,p,2):'auto'}}
-    if(on&&s.pick[net.me]!=null)net.send({t:'act',x:s.x,k:s.pick[net.me]});
-    CMD=ev=>{const c=ev.code;if(SOLO){const k=DIG[c]||KEY[0][c]||KEY[1][c];return k?cmPick(ME,k):false}for(const p of [0,1])if(KEY[p][c])return cmPick(p,KEY[p][c]);return false};
-    CB.onclick=ev=>{const tg=ev.target;if(!tg||!tg.closest)return;const au=tg.closest('[data-auto]');if(au){cmAuto(+au.dataset.auto);return}const bn=tg.closest('[data-k]');if(bn&&!bn.disabled)cmPick(+bn.dataset.p,bn.dataset.k)};
-    AB.classList.add('chs');re(CB,'in');cmSync();cmPaint();if(!D3&&CB.scrollIntoView)CB.scrollIntoView({block:'nearest',behavior:'smooth'});
-    s.iv=setInterval(()=>{if(tk!==bt||cs!==s){clearInterval(s.iv);if(cs===s){cs=null;CMD=null}return}
-      if(!s.go)return;s.left=Math.max(0,s.left-250);cmTime();
-      if(LB&&s.left<=0){for(const p of [0,1])if(s.pick[p]==null){s.pick[p]=BidEngine.bAuto(LB,p,2);s.auto[p]=1}cmDone()}},250); // se acabó el tiempo: elige la CPU por quien falte
-    return s};
-  const pickLocal=e=>new Promise(res=>{const s=cmOpen(e);s.res=res;if(s.pick[0]!=null&&s.pick[1]!=null)setTimeout(cmDone,s.can.some(c=>c&&c.s)?900:350)}); // nadie tiene que pulsar nada
-  // la jugada de cada uno, boca arriba; sello rojo «¡Leído!» sobre quien gana el piedra, papel o tijera
-  const reveal=async e=>{
-    const c=e.c||[],r=e.r==null?-1:e.r,ak=e.ak||['',''];
-    const card=p=>{const k=c[p]||'S',a=ak[p];return `<div class="rv-c a${sideOf(p)} k${a?'A':k}${r===p?' win':''}${a?' sg':''}" style="--c:var(--p${p+1});--on:var(--on${p+1})${a?';--sc:'+akC(a):''}"><i>${a?ICO.A:ICO[k]||ICO.S}</i><b>${a?trT(a,0):abT('cm'+k)}</b>${r===p?`<em>${abT('hardRead')}</em>`:''}</div>`};
-    tmp(`<div class="ab-rv">${card(flipV()?1:0)}<b class="rv-x">${t('vs')}</b>${card(flipV()?0:1)}</div>`,1500);if(Date.now()-tapT>700)SND.tap(); // el mismo toque suave que el botón (y nada si acabas de pulsar)
-    if(r>=0){say(abF(abT('readL'),{a:dnh(cur[r]),d:dnh(cur[1-r])}));sfx('read',0,.28)}
-    await z(r>=0?1100:850)};
+  /* ---- COMBATE AUTOMÁTICO: ya no hay barra de órdenes. La IA elige por los dos en cada intercambio (engine.js autoBattle) y aquí solo se
+     anima lo que pasa, seguido, como un capítulo. Si uno le ha leído la jugada al otro, el comentarista lo dice (y suena el «¡leído!»). */
+  const readL=async e=>{const r=e.r==null?-1:e.r;if(r<0||!cur[r]||!cur[1-r])return;say(abF(abT('readL'),{a:dnh(cur[r]),d:dnh(cur[1-r])}));sfx('read',0,.28);await z(380)};
   const playHits=async hs=>{ // los golpes de un duelo o de un intercambio, cada uno con su animación
     for(const h of hs){
         const a=h.a,d=1-a,An=dnh(cur[a]),Dn=dnh(cur[d]),prev=[...hpN],v=h.v||0;
@@ -1837,7 +1796,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
   // reconexión: lo que ya ha pasado se coloca sin animarlo (vida, ki, quién ha caído…)
   const lastH=hs=>{const h=hs&&hs[hs.length-1];if(h&&h.hp){hpN=[h.hp[0],h.hp[1]];setB(0,h.hp[0],h.en&&h.en[0],true);setB(1,h.hp[1],h.en&&h.en[1],true)}};
   const sendSet=e=>{const c=C(e.n),p=e.p,f=$('abf'+p),card=$('abc'+p);act[p]=e.k;cur[p]=c;hpN[p]=e.f==null?1:e.f;HM[p]=e.hm||BidEngine.hpMax(e.st||BidEngine.stats(c));
-    $('abn'+p).innerHTML=dnh(c);$('abtr'+p).innerHTML=trBadge(c);card.dataset.n=c.n;card.style.setProperty('--h',c.h);card.innerHTML=spr(c);
+    $('abn'+p).innerHTML=dnh(c);$('abtr'+p).innerHTML=trBadge(c);card.dataset.n=c.n;card.style.setProperty('--h',c.h);const au=artUrl(c);card.classList.toggle('art',!!au);card.innerHTML=au?artTag(c,p,'ab-art'):spr(c); // en 2D, de cuerpo entero (en 3D lo pinta F3D)
     const fc=$('abfc'+p);fc.className='ab-face';fc.dataset.n=c.n;fc.style.setProperty('--h',c.h);fc.innerHTML=spr(c);
     f.className='ab-f a'+sideOf(p);f.style.setProperty('--lv','');re(f,'in');V.enter(p);setB(p,hpN[p],e.e==null?1:e.e,true);$('abs'+p).innerHTML=stT(c,e.st);roster(p);return c};
   const clearCard=p=>{$('abc'+p).innerHTML='';delete $('abc'+p).dataset.n};
@@ -1853,7 +1812,7 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
   for(;;){
     const e=await SRC.next();if(tk!==bt)throw 0;if(!e)break;
     if(SRC.quiet>0){SRC.quiet--;quiet(e);continue}
-    if(e.t==='start'){sfx('start');await say(t('fightStart'),900);if(e.tac)com(abT('cmLg'))} // empieza el 3 contra 3 (una vez por combate): su sonido
+    if(e.t==='start'){sfx('start');await say(t('fightStart'),900)} // empieza el 3 contra 3 (una vez por combate): su sonido
     else if(e.t==='send'){
       const c=sendSet(e),p=e.p;
       if(team[p].length>1&&e.k===team[p].length-1)com(abF(comT('last'),{a:dnh(c),p:t('player',p+1)}));
@@ -1869,10 +1828,9 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       combo={a:-1,n:0};behind=[0,0];
       await say(`<b>${dnh(A)}</b> ${t('vs')} <b>${dnh(B)}</b>`,fd?2150:1650);
       await playHits(e.hits||[]);
-    }else if(e.t==='hits'){cmClose();await reveal(e);await playHits(e.hits||[])} // un intercambio: las dos jugadas, boca arriba, y lo que pasa
-    else if(e.t==='need'){ // toca elegir
-      if(LB){const acts=await pickLocal(e);SRC.push(BidEngine.bStep(LB,acts))}
-      else if(on&&!SRC.q.length){net.send({t:'seen',x:e.x});cmOpen(e)} // online: si ya hay más eventos, el servidor ha seguido sin esperar a este cliente
+    }else if(e.t==='hits'){await readL(e);await playHits(e.hits||[])} // un intercambio (lo ha elegido la IA por los dos): lo que pasa, seguido
+    else if(e.t==='need'){ // servidor antiguo: pedía elegir. Ahora elige la IA solo (AUTO) y el combate sigue sin pulsar nada
+      if(on&&!SRC.q.length){net.send({t:'seen',x:e.x});net.send({t:'act',x:e.x,k:'auto'})}
     }else if(e.t==='down'){
       ko[e.p][e.k]=true;lastL=C(e.n);lastDown=dn(lastL);
       const nx=SRC.q[0],kc=alive(e.p)===0&&alive(1-e.p)>0&&!(nx&&(nx.t==='down'||nx.t==='dko')); // el que decide el combate (no en un doble K.O.)
@@ -1890,7 +1848,6 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
       standLog(e);
       await say(t('stands',dnh(W),hpF(e.hp!=null?e.hp:Math.ceil(e.pct/100*HM[e.p]))+'/'+hpF(e.hm||HM[e.p])),1300);
     }else if(e.t==='end'){
-      cmClose();
       await say(e.w<0?t('tie'):t('wins',e.w+1),200);
       // victoria: pantalla del ganador (winCard) antes de los resultados
       tmp(winCard(e),2700);sfx(e.w<0?'draw':'win');await z(2100);

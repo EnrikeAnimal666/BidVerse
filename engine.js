@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '2026-12-17-v2';
+  const VERSION = '2026-12-17-auto';
   const CFG = { anime: { start: 20 }, ufc: { start: 40 }, futbol: { start: 100 } }, MAXC = 3, SECS = 10;
   // Fútbol: se subasta por posiciones (porteros, defensas, medios, delanteros), igual que la UFC por categorías.
   // Antes de pujar cada jugador elige su formación (FORMS) y eso fija cuántos necesita de cada posición: con un 5-3-2 puja por 5 defensas,
@@ -1102,6 +1102,15 @@
     return bFlow(B, ev);
   }
   const bAuto = (B, p, lvl) => B.D && B.need ? B.D.auto(p, lvl) : 'S'; // lo que elegiría la CPU por el jugador p
+  /* COMBATE AUTOMÁTICO (el que se juega ahora): el mismo motor que el táctico (guardias, paradas, técnicas, definitivos, ★…), pero en cada
+     intercambio la IA elige por los DOS (bAuto, nivel normal), así que nadie tiene que pulsar nada: el combate se ve de principio a fin,
+     como un capítulo. Devuelve el guion completo (sin los 'need'). Con la misma semilla sale siempre igual: online lo calcula el servidor. */
+  function autoBattle(g, lvl = 2) {
+    const B = battle(g), ev = B.ev.filter(e => e.t !== 'need');
+    if (ev[0]) delete ev[0].tac;
+    for (let i = 0; B.need && i < 5000; i++) ev.push(...bStep(B, [bAuto(B, 0, lvl), bAuto(B, 1, lvl)]).filter(e => e.t !== 'need'));
+    return { ev, winner: B.w == null ? -1 : B.w };
+  }
   // Cuánto tarda (más o menos) en animarse una lista de eventos: el servidor lo usa de margen si un cliente no avisa de que ha terminado
   const hitMs = h => h.k === 'clash' ? 4200 : h.ul ? 5600 : h.k === 'sp' || h.k === 'spc' ? (h.u ? 3200 : 2600) : h.k === 'tr' ? 1600 : h.cb ? 2000 : 1000;
   const bMs = ev => (ev || []).reduce((s, e) => s + (e.t === 'send' ? 2600 : e.t === 'down' ? 1800 : e.t === 'stands' || e.t === 'dko' ? 1600 : e.t === 'end' ? 2500
@@ -1341,5 +1350,5 @@
     return { kind: 'anime', script: resolveAnime(g) };
   }
 
-  return { VERSION, CFG, MAXC, SECS, AN, TR, TROUPE, ROTO_PW, vpw, order, SP_BANDS, bandOf, hintOf, FT, FUT_DIVS, FORMS, FORM0, form, formNeeds, isForm, setForm, futLine, futXI, fst, shotQ, resolveFutbol, resolve, create, need, can, out, gives, next, tick, place, skip, close, duel, stats, hpMax, decide, resolveAnime, resolveUfc, mulberry32, XA, mkDuel, battle, bStep, bAuto, bMs };
+  return { VERSION, CFG, MAXC, SECS, AN, TR, TROUPE, ROTO_PW, vpw, order, SP_BANDS, bandOf, hintOf, FT, FUT_DIVS, FORMS, FORM0, form, formNeeds, isForm, setForm, futLine, futXI, fst, shotQ, resolveFutbol, resolve, create, need, can, out, gives, next, tick, place, skip, close, duel, stats, hpMax, decide, resolveAnime, resolveUfc, mulberry32, XA, mkDuel, battle, bStep, bAuto, autoBattle, bMs };
 });
