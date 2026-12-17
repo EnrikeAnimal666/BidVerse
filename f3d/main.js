@@ -335,28 +335,55 @@ function camUpdate(dt) {
   const fov = CAM.fov - CAM.kick; if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
 }
 
+/* ---------------- tubería de pintado y comprobación de que se ve ----------------
+   PIPE 0 = HDR (coma flotante, antialias ×4) + bloom · 1 = 8 bits sin bloom · 2 = directo, sin composer. Algunos móviles no pueden pintar en
+   coma flotante y con la tubería 0 el lienzo quedaba NEGRO sin ningún error (los otros veían solo las barras y los textos, sin luchadores ni
+   fondo). Ahora, cuando ya se ve la arena pintada, se leen unos píxeles del lienzo: si está todo negro se baja un escalón y se vuelve a
+   mirar; si ni el directo se ve, fail() y game.js sigue el combate en 2D (con el mismo fondo pintado y los dibujos de cuerpo entero). */
+let PIPE = 0, NF = 0, PROBE_F = 0;
+function mkPipe(m) {
+  if (composer) { try { composer.dispose(); } catch (e) { /* nada */ } } composer = null; bloom = null; PIPE = m;
+  if (m < 2) {
+    const ms = m === 0 ? Math.min(4, (R.capabilities && R.capabilities.maxSamples) || 0) : 0;
+    composer = new EffectComposer(R, new THREE.WebGLRenderTarget(4, 4, { type: m === 0 ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: ms }));
+    composer.addPass(new RenderPass(scene, cam));
+    if (m === 0) { bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .62, .42, 1.05); composer.addPass(bloom); }
+    composer.addPass(new OutputPass());
+    if (W && H) { composer.setPixelRatio(PR); composer.setSize(W, H); }
+  }
+  NF = 0; PROBE_F = 20; // se vuelve a comprobar a los pocos fotogramas
+}
+const draw = () => { if (composer) composer.render(); else { R.setRenderTarget(null); R.render(scene, cam); } };
+function fail(why) { if (failed) return; failed = true; on = false; console.warn('F3D: sin 3D (' + why + '), el combate sigue en 2D'); try { if (opts && opts.onFail) opts.onFail(why); } catch (e) { /* nada */ } }
+function probe() { // justo después de pintar (mismo fotograma, el búfer aún vale): ¿hay algo más que negro?
+  if (!hasT || SU.hasK.value < .9) { PROBE_F = NF + 15; return; } // aún no ha llegado el dibujo de la arena: luego
+  let mx = 255; try { const gl = R.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(4); mx = 0;
+    for (let i = 1; i < 5; i++) for (let j = 1; j < 5; j++) { gl.readPixels(Math.floor(w * i / 5), Math.floor(h * j / 5), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); mx = Math.max(mx, px[0], px[1], px[2]); } } catch (e) { mx = 255; }
+  if (mx >= 14) { PROBE_F = 0; return; } // se ve: no se vuelve a mirar
+  if (PIPE < 2) { console.warn('F3D: lienzo negro con la tubería ' + PIPE + ', se prueba la ' + (PIPE + 1)); mkPipe(PIPE + 1); } else fail('black');
+}
+
 /* ---------------- bucle ---------------- */
 function init() {
   cv = document.createElement('canvas'); cv.className = 'ab-3d'; cv.setAttribute('aria-hidden', 'true');
   R = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', alpha: false });
   R.setClearColor(0x05030c, 1); R.toneMapping = THREE.NoToneMapping;
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); failed = true; on = false; });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('lost'); }); // el móvil se queda sin memoria de vídeo: el combate sigue en 2D
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(30, 2, .1, 220);
   PR = Math.min(window.devicePixelRatio || 1, 1.75); R.setPixelRatio(PR);
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
-  composer = new EffectComposer(R, rt); composer.addPass(new RenderPass(scene, cam));
-  bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .62, .42, 1.05); composer.addPass(bloom); composer.addPass(new OutputPass());
+  let fl = false; try { const gl = R.getContext(); fl = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); } catch (e) { /* sin extensiones */ }
+  mkPipe(fl ? 0 : 1); // sin búfer de coma flotante (muchos móviles) se pinta en 8 bits y sin bloom: antes el lienzo salía NEGRO sin dar error
   fx = new FX(scene); buildEnv();
   ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => resize()) : null;
 }
 function resize() {
   if (!stage || !R) return; const w = Math.max(2, stage.clientWidth), h = Math.max(2, stage.clientHeight);
   if (w === W && h === H) return; const jump = !W || W < 50 || H < 50; W = w; H = h; if (jump) CAM.snap = 1; // tamaño de verdad por primera vez: la cámara se coloca sin viaje
-  R.setSize(w, h, false); composer.setPixelRatio(PR); composer.setSize(w, h); OL_U.asp.value = w / h; BT = BB = 0; band(true);
+  R.setSize(w, h, false); if (composer) { composer.setPixelRatio(PR); composer.setSize(w, h); } OL_U.asp.value = w / h; BT = BB = 0; band(true);
   cv.style.width = '100%'; cv.style.height = '100%';
 }
 function quality(dt) { // si el dispositivo no llega a 45 fps, baja la resolución y las partículas
-  if (dt > .024) { lagT += dt; okT = 0; if (lagT > 1.2 && PR > .7) { PR = Math.max(.7, PR * .82); R.setPixelRatio(PR); composer.setPixelRatio(PR); composer.setSize(W, H); fx.q1 = Math.max(.4, fx.q1 * .85); lagT = 0; } }
+  if (dt > .024) { lagT += dt; okT = 0; if (lagT > 1.2 && PR > .7) { PR = Math.max(.7, PR * .82); R.setPixelRatio(PR); if (composer) { composer.setPixelRatio(PR); composer.setSize(W, H); } fx.q1 = Math.max(.4, fx.q1 * .85); lagT = 0; } }
   else { lagT = Math.max(0, lagT - dt * .5); okT += dt; }
 }
 function loop(g) {
@@ -367,7 +394,7 @@ function loop(g) {
 }
 function frame(fixed) { // un fotograma (fixed = segundos simulados, para depurar con la pestaña oculta)
   try {
-    const t = now(), rdt = fixed != null ? fixed : Math.min(.05, (t - last) / 1000); last = t; if (PAUSE && fixed == null) { composer.render(); return; } T += rdt; if (fixed == null) quality(rdt);
+    const t = now(), rdt = fixed != null ? fixed : Math.min(.05, (t - last) / 1000); last = t; if (PAUSE && fixed == null) { draw(); return; } T += rdt; if (fixed == null) quality(rdt);
     if (stage.offsetParent === null) return;
     if ((sizeT -= rdt) <= 0) { sizeT = .5; if (stage.clientWidth !== W || stage.clientHeight !== H) resize(); else band(); } // por si el ResizeObserver no avisa (pestaña en segundo plano); y el HUD puede crecer
     let wdt = rdt; if (HS > 0) { HS -= rdt; wdt = 0; }
@@ -385,7 +412,7 @@ function frame(fixed) { // un fotograma (fixed = segundos simulados, para depura
     const rk = ARENA ? .2 * SU.hasK.value * (1 - ENV.ak) : 0; // borde de luz de la arena en los luchadores (los integra en el dibujo)
     for (const s of FT) if (s && s.F.sync) s.F.sync(s, cam, { dir: dir(s.p) * (s.turn || 1), pc: pcol(s.p), tint: TINT, rim: RIM, rk }); // turn = -1: mira hacia el otro lado (combos que le pegan por detrás)
     fx.glowP.m.material.uniforms.scale.value = fx.smokeP.m.material.uniforms.scale.value = BH * PR / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))); // el fov abarca la franja libre (BH), no todo el alto
-    composer.render();
+    draw(); NF++; if (NF === PROBE_F) probe();
   } catch (e) { console.warn('F3D', e); }
 }
 function stop() { on = false; if (ro) ro.disconnect(); LATER.length = 0; for (const p of [0, 1]) removeFighter(p); if (fx) fx.clear(); PEND.forEach(r => r()); PEND.clear(); }
@@ -515,7 +542,7 @@ const API = {
     const A = AMB.def; ambK = 'def'; ENV.top.set(A.top); ENV.hor.set(A.hor); ENV.glow.set(A.glow); ENV.base.set(A.base); ENV.moon.set(A.moon); ENV.dzc.set(0, 0, 0); ENV.dz = 0; ENV.ak = 0; SU.ak.value = 0; floorM.uniforms.dz.value = 0; floorM.uniforms.clk.value = 0; ULTC = null; TINT.set(1, 1, 1);
     if (hasT) { const D = DEF; ENV.top.set(D.top); ENV.hor.set(D.hor); ENV.glow.set(D.glow); ENV.base.set(D.base); TINT.set(ARENA.tint); } // ya descargada: empieza con sus colores, sin fundido
     if (opts.artOf && opts.names) opts.names.forEach(n => loadArt(n, opts.artOf(n))); // los dibujos se cargan antes de que entren
-    on = true; last = now(); const g = ++gen; frame(0); requestAnimationFrame(() => loop(g)); return true; // frame(0): borra ya el último fotograma del combate anterior
+    NF = 0; PROBE_F = 20; on = true; last = now(); const g = ++gen; frame(0); requestAnimationFrame(() => loop(g)); return true; // frame(0): borra ya el último fotograma del combate anterior
   },
   stop,
   screen(p, f = .42) { const s = FT[p]; if (!cam || !W) return { x: 0, y: 0 }; const Hh = s ? s.F.H : 2.2, Rr = s ? s.A.R : { x: homeX(p), y: 0, z: 0 };

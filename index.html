@@ -23,11 +23,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Big+Shoulders+Display:wght@800;900&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Big+Shoulders+Display:wght@800;900&display=swap"></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Big+Shoulders+Display:wght@800;900&family=Inter:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800;900&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Big+Shoulders+Display:wght@800;900&family=Inter:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800;900&display=swap"></noscript>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="site.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <!-- el 3D (f3d/main.js y f3d/foot.js) lo carga game.js cuando hace falta: load3d -->
 </head><body>
@@ -38,25 +39,58 @@
 <div class="brand">
 <div class="bl"><h1 class="brandimg notranslate" translate="no"><a class="home" href="./" onclick="return goHome(event)" title="BidVerse"><img class="logoimg" alt="BidVerse" translate="no"></a></h1></div>
 <div class="hub">
-<p class="acct" id="acct"></p>
-<button class="cta p" id="hLogin" onclick="loginBtn()"></button>
-<button class="cta s" onclick="openRank()" data-m="rank">Ranking</button>
-<button class="cta s" onclick="openScale()" data-i="scaleBtn">Consultar escala de poder</button>
+<button type="button" class="bv-play" onclick="bvPlay()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z" fill="currentColor" stroke="none"/></svg><span data-sx="play">Play</span></button>
+<nav class="bv-nav" aria-label="BidVerse">
+<button type="button" class="bv-ni on" onclick="bvHome()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1h4v-6h3v6h4a1 1 0 0 0 1-1V9"/></svg><span data-sx="home">Home</span></button>
+<button type="button" class="bv-ni" onclick="openRank()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16.5 6h3v1.5A3.5 3.5 0 0 1 16 11"/><path d="M12 14v3.5M8.5 20.5h7M9.5 17.5h5v3h-5z"/></svg><span data-sx="rank">Ranking</span></button>
+<button type="button" class="bv-ni" onclick="openScale()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6z"/></svg><span data-sx="scale">Power scale</span></button>
+<button type="button" class="bv-ni" onclick="window.v2News&amp;&amp;v2News()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5z"/><path d="M18.5 15.5c.3 1.6 1 2.3 2.5 2.5-1.5.2-2.2.9-2.5 2.5-.3-1.6-1-2.3-2.5-2.5 1.5-.2 2.2-.9 2.5-2.5z"/></svg><span data-sx="news">What’s new</span><em class="bv-tag">2.0</em></button>
+<button type="button" class="bv-ni" onclick="openCredits()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/></svg><span data-x="credits">Credits</span></button>
+</nav>
+<div class="bv-me"><p class="acct" id="acct"></p><button class="cta p" id="hLogin" onclick="loginBtn()"></button></div>
 </div>
 </div>
 
 <div id="menu">
-<header class="hero">
+<header class="hero bv-hero">
+<div class="bv-hi">
+<p class="bv-kick"><i class="bv-dot" aria-hidden="true"></i><span data-sx="kick">Season 2.0 · Online 1v1 · Auto battles</span></p>
 <h2 class="hero-h"><span class="hw" style="--i:0"><span data-ui="w1">Bid.</span><span class="hw-g" aria-hidden="true" data-ui="w1">Bid.</span></span> <span class="hw" style="--i:1"><span data-ui="w2">Build.</span><span class="hw-g" aria-hidden="true" data-ui="w2">Build.</span></span> <span class="hw" style="--i:2"><span data-ui="w3">Fight.</span><span class="hw-g" aria-hidden="true" data-ui="w3">Fight.</span></span></h2>
 <p class="hero-s" data-ui="heroS">Outbid your rival for legends, build your team and watch them battle.</p>
+<div class="bv-cta">
+<button type="button" class="bv-btn bv-pri" onclick="bvPlay()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z" fill="currentColor" stroke="none"/></svg><span data-sx="playNow">Play now</span></button>
+<button type="button" class="bv-btn bv-gl" onclick="bvQuick()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6z"/></svg><span data-sx="quick">Quick match</span></button>
+</div>
+<div class="joinbar"><span data-m="have"></span><input id="hCode" maxlength="5" autocapitalize="characters" spellcheck="false" data-mph="codePh"><button class="cta" id="hJoin" data-m="join"></button></div>
+<dl class="bv-stats"><div><dt data-sx="stChars">Characters</dt><dd id="bvN1">—</dd></div><div><dt data-sx="stUni">Universes</dt><dd>3</dd></div><div><dt data-sx="stRank">Ranked players</dt><dd id="bvN3">—</dd></div></dl>
+</div>
+<button type="button" class="bv-feat" id="bvFeat" onclick="openScale()"></button>
 </header>
+
+<section class="bv-sec bv-modes" aria-labelledby="bvModesT">
+<div class="bv-sh"><h3 id="bvModesT" data-sx="modes">Game modes</h3><p data-sx="modesS">Three universes, one auction house. Pick one and play.</p></div>
 <ul class="modes">
 <li><button class="mode m-anime" onclick="playSheet('anime')"><div class="fx fx-anime"><i></i><b></b></div><span class="tt" data-i="cat1">anime</span><span class="ds" data-i="cat1d"></span><span class="ft"><em class="cn" id="ch-anime"></em><strong data-m="play"></strong></span></button></li>
 <li><button class="mode m-ufc" onclick="playSheet('ufc')"><div class="fx fx-ufc"><i></i><b></b></div><span class="tt" data-i="cat2">ufc</span><span class="ds" data-i="cat2d"></span><span class="ft"><em class="cn" id="ch-ufc"></em><strong data-m="play"></strong></span></button></li>
 <li><button class="mode m-foot" onclick="playSheet('futbol')"><div class="fx fx-foot"><i></i><b></b></div><span class="tt" data-i="cat3">Fútbol</span><span class="ds" data-i="cat3d"></span><span class="ft"><em class="cn" id="ch-foot"></em><strong data-m="play"></strong></span></button></li>
 </ul>
-<div class="joinbar"><span data-m="have"></span><input id="hCode" maxlength="5" autocapitalize="characters" spellcheck="false" data-mph="codePh"><button class="cta" id="hJoin" data-m="join"></button></div>
-<footer class="foot"><button type="button" class="lnk" onclick="openCredits()" data-x="credits">Credits</button><span class="foot-sep">·</span><button type="button" class="lnk" id="pwaBtn" onclick="pwaInstall()" data-x="install" hidden>Install app</button></footer>
+</section>
+
+<div class="bv-duo">
+<section class="bv-sec bv-how" aria-labelledby="bvHowT">
+<div class="bv-sh"><h3 id="bvHowT" data-sx="how">How it works</h3></div>
+<ol class="bv-steps">
+<li><i class="bv-si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.5 4.5 6 6M11 7l6 6M9.5 8.5l6 6-2 2-6-6zM12.5 5.5l2-2 6 6-2 2"/><path d="m9 13-5.5 5.5a1.4 1.4 0 0 0 2 2L11 15"/><path d="M13 20.5h7.5"/></svg></i><span><b data-sx="s1">Bid</b><small data-sx="s1d"></small></span></li>
+<li><i class="bv-si"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6.5" width="10" height="14" rx="1.5" transform="rotate(-8 8.5 13.5)"/><rect x="10.5" y="3.5" width="10" height="14" rx="1.5" transform="rotate(8 15.5 10.5)"/></svg></i><span><b data-sx="s2">Build</b><small data-sx="s2d"></small></span></li>
+<li><i class="bv-si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5h3.5L18 14M20 3.5h-3.5L6 14"/><path d="m14 17.5 4-4M16 16l4 4M10 17.5l-4-4M8 16l-4 4"/></svg></i><span><b data-sx="s3">Fight</b><small data-sx="s3d"></small></span></li>
+</ol>
+</section>
+<section class="bv-sec bv-top" aria-labelledby="bvTopT">
+<div class="bv-sh"><h3 id="bvTopT" data-sx="top">Top players</h3><button type="button" class="bv-link" onclick="openRank()"><span data-sx="all">See all</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+<ol class="bv-rk" id="bvRk"><li class="sk"></li><li class="sk"></li><li class="sk"></li><li class="sk"></li><li class="sk"></li></ol>
+</section>
+</div>
+<footer class="foot"><button type="button" class="lnk" onclick="openCredits()" data-x="credits">Credits</button><span class="foot-sep">·</span><button type="button" class="lnk" id="pwaBtn" onclick="pwaInstall()" data-x="install" hidden>Install app</button><span class="foot-sep">·</span><span class="bv-copy">BidVerse</span></footer>
 </div>
 
 <div class="game" id="game">
@@ -83,6 +117,13 @@
 <div class="end" id="end"></div>
 </div>
 </div>
+<nav class="bv-tabbar" aria-label="BidVerse">
+<button type="button" class="on" onclick="bvHome()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1h4v-6h3v6h4a1 1 0 0 0 1-1V9"/></svg><span data-sx="home">Home</span></button>
+<button type="button" onclick="openRank()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16.5 6h3v1.5A3.5 3.5 0 0 1 16 11"/><path d="M12 14v3.5M8.5 20.5h7M9.5 17.5h5v3h-5z"/></svg><span data-sx="rank">Ranking</span></button>
+<button type="button" class="bv-tplay" onclick="bvPlay()"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z" fill="currentColor" stroke="none"/></svg></i><span data-sx="play">Play</span></button>
+<button type="button" onclick="openScale()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6z"/></svg><span data-sx="power">Power</span></button>
+<button type="button" onclick="loginBtn()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg><span data-sx="me">Profile</span></button>
+</nav>
 <div class="modal" id="scale" onclick="if(event.target===this)closeScale()"><div class="mbox"><div class="mh"><h3 data-i="scaleTitle">Escala de poder</h3><button onclick="closeScale()">✕</button></div><div class="tabs"><button data-k="anime" data-i="tabAnime" onclick="scaleTab('anime')">Anime</button><button data-k="ufc" data-i="tabUfc" onclick="scaleTab('ufc')">UFC</button><button data-k="futbol" data-i="tabFut" onclick="scaleTab('futbol')">Fútbol</button></div><p class="mnote" id="scn">Escala de 0 a 1000 basada en lo que cada personaje demuestra en el canon (manga/anime), no en opiniones de fans: sobre todo su capacidad de destrucción, ajustada por velocidad, resistencia, habilidades y técnica. Cada 250 puntos equivalen a 10 veces más poder. Las fotos se descargan de MyAnimeList la primera vez (pueden tardar unos minutos).</p><div id="scl"></div></div></div>
 <div class="modal" id="login" onclick="if(event.target===this)closeLogin()"><div class="mbox ol prof"><div class="mh"><h3 id="lgTitle"></h3><button type="button" onclick="closeLogin()">✕</button></div>
 <form id="lgForm" onsubmit="event.preventDefault();doLogin()">
@@ -124,4 +165,5 @@
 <script src="admin.js"></script>
 <script src="ui.js"></script>
 <script src="v2.js"></script>
+<script src="site.js"></script>
 </body></html>

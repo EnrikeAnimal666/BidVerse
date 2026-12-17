@@ -97,10 +97,16 @@ class Room {
      elección ('btGo', XA.MS para elegir); 3) en cuanto han elegido los dos ('act') —o se acaba el tiempo: por quien falte elige la CPU— resuelve
      el intercambio y vuelta a empezar. Si alguien se desconecta, el combate espera (y si no vuelve, abandono, como en la subasta).
      Al acabar se guarda la partida y los últimos eventos van con los puntos. blog = todo lo que ha pasado (para quien se reconecta). */
+  /* AHORA EL COMBATE ES AUTOMÁTICO: nadie elige. engine.js autoBattle resuelve el combate entero (la IA elige por los dos en cada
+     intercambio, con el mismo motor táctico) y se manda el guion completo en un solo 'bt'; los dos clientes lo ven de principio a fin.
+     Lo de abajo (btSend, btGo, btSeen, btAct, btStep y la fase 'battle') queda para el combate por turnos, que ya no se usa. */
   startBattle() {
-    const B = BE.battle(this.g);
-    Object.assign(this, { phase: 'battle', B, bx: null, blog: [], fight: null, pausedMs: 0 });
-    this.btSend(B.ev);
+    const S = BE.autoBattle(this.g), g = this.g;
+    Object.assign(this, { phase: 'fight', B: null, bx: null, blog: S.ev, fight: null, pausedMs: 0 });
+    Promise.resolve(this.score(S.winner, 'fight')).then(pts => {
+      if (this.g !== g || !this.hub.rooms.has(this.code)) return; // la sala ya no existe
+      this.fight = { t: 'bt', ev: S.ev, sync: 1, pts }; this.all({ t: 'bt', ev: S.ev, pts });
+    });
   }
   btSend(ev) {
     const B = this.B; this.blog.push(...ev);

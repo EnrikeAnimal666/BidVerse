@@ -10,7 +10,8 @@ const ws = require('./ws.js'), { Hub } = require('./rooms.js'), DB = require('./
 const ROOT = path.resolve(__dirname, '..');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 // Solo se sirve esto: nada de server/, tests/, .git, node_modules…
-const FILES = new Set(['index.html', 'styles.css', 'ui.css', 'ui.js', 'game.js', 'engine.js', 'online.js', 'cpu.js', 'extras.js', 'admin.js', 'sw.js', 'manifest.webmanifest', 'data-anime.js', 'data-ufc.js', 'data-futbol.js', 'data-imgs.js']);
+// OJO: cada archivo nuevo de la raíz tiene que estar aquí o el servidor responde 404 (v2.css y v2.js estuvieron fuera y la portada 2.0 no salía en la web)
+const FILES = new Set(['index.html', 'styles.css', 'ui.css', 'ui.js', 'v2.css', 'v2.js', 'site.css', 'site.js', 'game.js', 'engine.js', 'online.js', 'cpu.js', 'extras.js', 'admin.js', 'sw.js', 'manifest.webmanifest', 'data-anime.js', 'data-ufc.js', 'data-futbol.js', 'data-imgs.js']);
 const DIRS = new Set(['lang', 'pics', 'bg', 'f3d', 'luchadores', 'anime-sounds']); // f3d = combate de anime en 3D (módulos del navegador) · luchadores = dibujos de cuerpo entero · anime-sounds = sonidos del anime (subasta y combate)
 
 /* ÍNDICE DE IMÁGENES (/assets.json): qué hay en pics/, luchadores/, bg/ y anime-sounds/ (sonidos), con una huella corta del contenido de cada archivo.
