@@ -1,13 +1,17 @@
 /* BidVerse · CPU: rival automático para jugar solo (siempre es el jugador 2).
    Decide igual que una persona con la escala de poder delante: cuánto vale el lote (lo bueno que es dentro de su categoría),
    cuánto dinero le queda y cuántos huecos le faltan. Puja, sube, se retira, pasa o se lleva los lotes gratis.
-   Niveles: 1 fácil (despistado y tacaño) · 2 normal · 3 difícil (afina más y reacciona antes). No ve nada que no vea el jugador. */
+   Niveles: 1 fácil (despistado y tacaño) · 2 normal · 3 difícil (afina más y reacciona antes). No ve nada que no vea el jugador:
+   del lote misterioso solo sabe la serie y la banda de poder; en el dorado sube más porque recupera la mitad. */
 (function () {
   const ME = 1, OP = 0;
   const LV = { 1: { noise: .35, mult: .72, delay: [1100, 2700], open: .25 }, 2: { noise: .16, mult: 1, delay: [700, 1900], open: .4 }, 3: { noise: .06, mult: 1.12, delay: [450, 1300], open: .55 } };
   let tm = 0, sig = '';
   const lv = () => LV[(CPU && CPU.lvl) || 2] || LV[2];
   const str = c => c.kind === 'futbol' ? c.ovr : c.kind === 'anime' ? BidEngine.vpw(c) : c.pw; // anime: Light Yagami vale como un fuerte (Death Note)
+  // BidVerse 2.0 · lo que ve del lote: del misterioso solo la serie y la banda de poder, como el jugador (se valora por el medio de la banda)
+  const BAND_PW = [300, 500, 700, 850, 950];
+  const seen = g => { const c = g.cur; if (!c || g.sp !== 'mys') return c; const h = BidEngine.hintOf(c); return { kind: 'anime', n: '?', a: h.a, pw: BAND_PW[h.b] }; };
   const poolOf = c => c.kind === 'anime' ? POOLS.anime : (c.kind === 'ufc' ? UFC : FUTP).filter(x => x.cls === c.cls);
   const SORT = new Map();
   function pct(c) { // 0 = el peor de su categoría · 1 = el mejor
@@ -29,6 +33,7 @@
     let v = share * (.3 + 2.1 * Math.pow(q, 2.2)) * L.mult;
     if (c.kind === 'anime' && c.pw >= BidEngine.ROTO_PW) v = m;      // los rotos lo valen todo
     if (s.all === 1) v = Math.max(v, m * (.3 + .7 * q));             // último hueco: puede gastarlo casi todo en uno bueno
+    if (G.sp === 'gold') v *= 1.6;                                    // lote dorado: le devuelven la mitad, así que sube más
     v *= 1 + (Math.random() * 2 - 1) * L.noise;
     return Math.max(0, Math.min(m - Math.max(0, s.all - 1), Math.round(v))); // deja $1 por cada hueco que aún le quede
   }
@@ -43,7 +48,7 @@
     tm = 0; const g = G;
     if (!CPU || net || !g || g.phase !== 'bidding' || g.locked || g.passed[ME] || g.leader === ME || !g.cur) return;
     if (!BidEngine.can(g, ME)) return;
-    const c = g.cur, v = value(c), q = pct(c), L = lv(), mq = minQ() * (CPU.lvl === 1 ? .6 : 1);
+    const c = seen(g), v = value(c), q = pct(c), L = lv(), mq = minQ() * (CPU.lvl === 1 ? .6 : 1) * (g.sp === 'gold' ? .7 : 1);
     if (g.free === ME) { // se lo puede llevar gratis
       const keep = q >= mq * .95 || (g.skips[ME] <= 0 && !BidEngine.gives(g, ME));
       apply(keep ? BidEngine.place(g, ME, 1) : BidEngine.skip(g, ME)); return;

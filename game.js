@@ -126,12 +126,12 @@ const SND=(()=>{
     chain:[['freesound-chains-48217',1.05]],sig:[['hability_presentation',1.3]],read:[['hard_counter',.9]],clash:[['hability_hit',.6]],
     select:[['_sound-soft-app-button-tap-sound-',.75]],rock:[['-small-rock-break-',.2]],skip:[['skip_sound',.6]],start:[['fight_start',1.3]],
     tick:[['freesound-clock-tick-tik-tak-76043',1.6]],gavel:[['intrepidmedia-gavel-of-justice-124029',1]],bell:[['opening-bell-421471',1.25]],
-    crowd:[['dragon-studio-crowd-cheer-and-applause-406644',.34]],goal:[['dragon-studio-crowd-cheer-406646',.37]],whistle:[['freesound-referee-whistle-6320',.46]],kick:[['freesound-soccer-ball-kick-37625',1.4]]};
-  const CUT={bid:1,hit:1,crit:1,fin:1,rush:1,whiff:1,guard:1,parry:1,awake:1,ko:1,slash:1,heart:1,chain:1,sig:1,read:1,clash:1,tick:1,gavel:1,bell:1,kick:1,select:1,start:1}; // suenan desde el golpe (sin el silencio del principio)
-  const DUR={rock:2,awake:2.2,quake:2.4,write:2.3,chain:1.6,tick:.42,crowd:3.2,whistle:1.5,charge:1.3,nuke:4,boom:3,gavel:1.6}; // las largas se cortan aquí con un fundido
+    crowd:[['dragon-studio-crowd-cheer-and-applause-406644',.34]],taiko:[['freesound-taiko-43348',1.15]],flip:[['freesound-flip-card-91468',4]],goal:[['dragon-studio-crowd-cheer-406646',.37]],whistle:[['freesound-referee-whistle-6320',.46]],kick:[['freesound-soccer-ball-kick-37625',1.4]]};
+  const CUT={taiko:1,flip:1,bid:1,hit:1,crit:1,fin:1,rush:1,whiff:1,guard:1,parry:1,awake:1,ko:1,slash:1,heart:1,chain:1,sig:1,read:1,clash:1,tick:1,gavel:1,bell:1,kick:1,select:1,start:1}; // suenan desde el golpe (sin el silencio del principio)
+  const DUR={taiko:1.3,flip:.7,rock:2,awake:2.2,quake:2.4,write:2.3,chain:1.6,tick:.42,crowd:3.2,whistle:1.5,charge:1.3,nuke:4,boom:3,gavel:1.6}; // las largas se cortan aquí con un fundido
   const ANI={bid:1,sold:1,curtain:1,land:1,ult:1,beam:1,rush:1,win:1,sig:1,awake:1,clash:1}; // de estilo anime: en la UFC y el fútbol suena la sintetizada
   const OFS={quake:1.3}; // desde qué segundo del archivo suena (la que no empieza por el golpe)
-  const SV={hit:.07,crit:.04,fin:0,rush:.02,beam:.03,land:0,curtain:0,win:0,ult:0, // fx() con muestra · cuánto puede cambiar el tono
+  const SV={taiko:.03,flip:.05,hit:.07,crit:.04,fin:0,rush:.02,beam:.03,land:0,curtain:0,win:0,ult:0, // fx() con muestra · cuánto puede cambiar el tono
     whiff:.08,guard:.05,parry:.04,charge:0,awake:0,boom:.05,nuke:0,ko:.03,slash:.06,quake:0,heart:0,write:0,chain:.04,sig:0,read:.03,clash:.03,bell:0,crowd:0,goal:0,whistle:0,kick:.08,select:.04,rock:.05,start:0};
   const UI={select:1}; // los botones suenan ya en el menú: esta muestra no espera a que empiece una partida
   const RAW={},BUF={};let want=false;
@@ -156,6 +156,26 @@ const SND=(()=>{
     setVol(v){vol=Math.max(0,Math.min(1,+v||0));try{localStorage.setItem('bvvol',String(vol))}catch(e){} // volumen general (deslizador del dock, ui.js)
       if(ctx&&out&&out.gain)out.gain.setTargetAtTime(.85*vol,ctx.currentTime,.03);return vol},
     pre(){fetchSmp()}, // empieza una partida: que vayan llegando las muestras
+    /* BidVerse 2.0 · sonidos nuevos, siempre por capas (muestra grabada + algo sintetizado con su sala) y con contenido en medios y agudos
+       para que se oigan en los altavoces de un portátil (el taiko grabado lleva la mitad de su energía por encima de 150 Hz). */
+    gold(){play(()=>{if(!smp('taiko',{v:.55,rate:1.12,wet:.2}))taiko(0,.5);                                                          // aparece un lote dorado: taiko y monedas que brillan
+      [1568,2093,2637,3136].forEach((f,i)=>metal(.05+i*.06,f,.55,.045,{wet:.5}));nz(.05,{ty:'highpass',f:6500,d:.35,v:.1,wet:.4})})},
+    refund(p){play(()=>{const pn=p==null?0:sideOf(p)?.3:-.3;for(let i=0;i<9;i++)metal(i*.055+R(0,.02),R(2400,3600),.2,.035,{wet:.3,pan:pn}); // reembolso: cascada de monedas
+      nz(0,{ty:'highpass',f:5000,d:.5,v:.06,pan:pn});DL=.02;smp('select',{v:.8,rate:1.3,pan:pn})})},
+    mys(){play(()=>{if(!smp('whiff',{v:.8,rate:.8,wet:.3}))swish(0,2600,500,.4,.28);                                                // lote misterioso: la luz se apaga y suena una campana grave
+      metal(.12,220,1.6,.07,{wet:.6});metal(.14,330,1.4,.04,{wet:.6});nz(.1,{f:900,q:.8,a:.3,d:.6,v:.08,wet:.5})})},
+    reveal(){play(()=>{if(!smp('flip',{wet:.1}))nz(0,{f:3000,q:2,d:.05,v:.4});DL=.05;if(!smp('taiko',{v:.85,wet:.25}))taiko(0,.8);DL=0;crash(.06,.16,1.1)})}, // ¡se descubre!
+    war(){play(()=>{[0,.17].forEach((t,i)=>{DL=t;if(!smp('taiko',{v:.9+i*.12,rate:1+i*.06,wet:.25}))taiko(0,.8)});DL=0;            // empieza la guerra de pujas: dos taikos, metales y la sala
+      brass(.22,[146.8,220,293.7],.7,.03);crash(.2,.12,1);DL=.2;smp('crowd',{v:.5})})},
+    warBid(lv,p){play(()=>{const pn=p==null?0:sideOf(p)?.3:-.3;if(!smp('taiko',{v:.6+Math.min(.4,lv*.06),rate:1+Math.min(.36,lv*.06),pan:pn,wet:.2}))taiko(0,.6,pn); // cada puja de la guerra: un taiko más agudo
+      nz(0,{ty:'highpass',f:3000,d:.05,v:.12+Math.min(.12,lv*.02),pan:pn})})},
+    snipe(p){play(()=>{const pn=p==null?0:sideOf(p)?.3:-.3;if(!smp('slash',{v:.9,pan:pn}))nz(0,{ty:'highpass',f:6500,f2:1600,fd:.1,d:.1,v:.32,pan:pn}); // ¡al límite!: espadazo y metal
+      metal(.02,R(1180,1240),.6,.06,{wet:.4,pan:pn});DL=.03;if(!smp('taiko',{v:.7,rate:1.2,pan:pn}))taiko(0,.6,pn)})},
+    heart(){play(()=>{if(!smp('heart',{v:.9}))thump(0,70,42,.13,.5)})}, // latido (va debajo del tictac, que es el que se oye en un portátil)
+    finalDuel(){play(()=>{[0,.34,.58,.76,.9,1,1.08,1.14].forEach((t,i)=>{DL=t;if(!smp('taiko',{v:.55+i*.06,rate:.94+i*.025,wet:.3}))taiko(0,.5+i*.05)}); // redoble de taikos que se acelera
+      DL=0;brass(1.2,[110,164.8,220,277.2],1.3,.034);crash(1.2,.2,1.6);metal(1.22,180,2.6,.1,{wet:.7})})},
+    finish(){play(()=>{metal(0,180,3,.13,{wet:.75});metal(.01,268,2.4,.06,{wet:.7});if(!smp('boom',{v:.6,wet:.4}))nz(0,{ty:'lowpass',f:2400,f2:110,fd:.9,d:.95,v:.6,wet:.45}); // ¡FIN!: gong, estallido y platillo
+      crash(.02,.2,1.8);DL=.55;if(!smp('taiko',{v:1,rate:.9,wet:.35}))taiko(0,.9)})},
     bid(p,amt){play(()=>{const pn=sideOf(p)?.25:-.25;if(smp('bid',{pan:pn,rate:1+Math.min(amt||0,40)/220,wet:.04}))return; // más agudo cuanto más alta la puja
       const f=(p?1180:980)*(1+Math.min(amt||0,40)/160);nz(0,{f,q:9,d:.07,v:.55,pan:pn});os(0,{ty:'triangle',f:f/2,d:.06,v:.12,pan:pn})})}, // bloque de madera
     sold(){play(()=>{if(smp('sold',{wet:.08})||smp('gavel',{wet:.08}))return;gavel(0,.55);gavel(.15,.55);gavel(.42,.9);metal(.48,1568,1,.05,{wet:.5})})},             // vendido: martillazos
@@ -196,6 +216,7 @@ const SND=(()=>{
       case 'win':[0,.14,.24].forEach((t,i)=>taiko(t,.45+i*.1));taiko(.38,.95);crash(.38,.22,1.6);brass(.38,[220,277.2,329.6,440],.8,.03);brass(.92,[293.7,370,440,587.3],1.5,.034);break; // victoria
       case 'draw':taiko(0,.7);metal(.05,98,2.2,.09,{wet:.6});brass(.1,[196,233.1,293.7],1.4,.026);break;
       case 'whistle':[0,.13,.26].forEach(t=>whistle(t,.09));whistle(.4,.5);break;                                                            // fútbol
+      case 'taiko':taiko(0,.8,p);break;case 'flip':nz(0,{f:3000,q:2,d:.05,v:.35,pan:p});break;
       case 'kick':thump(0,130,55,.1,.5);nz(0,{f:900,q:.8,d:.04,v:.22});break;
       case 'save':nz(0,{f:1100,q:.7,d:.09,v:.45});thump(0,160,80,.08,.3);break;
       case 'post':metal(0,R(600,640),.9,.12,{wet:.35});thump(0,140,70,.08,.35);break;
@@ -204,7 +225,7 @@ const SND=(()=>{
 function toggleSnd(){SND.toggle();if(SND.on&&SND.vol<.05)SND.setVol(.7);if(window.UI)UI.paintSnd()} // el icono y el deslizador los pinta ui.js
 // toque suave en cualquier botón (menú, ventanas, dock, orden de combate…). Los que ya tienen su sonido no lo repiten: Pujar, Saltar y las jugadas del combate.
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[role="button"]');if(b&&!b.disabled&&!b.matches('.pp-bid,.pp-go,.pp-skip,.cm-b'))SND.tap()},true);
-const tickSnd=()=>{if(left<=3&&left>0)SND.tick()};
+const tickSnd=()=>{if(left<=3&&left>0){SND.tick();if(AW.on)SND.heart()}}; // en plena guerra de pujas, además, un latido
 function popBid(e,prev){ // efecto visual de la última puja: número que salta, destello del color de quien puja y "+$N" flotando
   const b=$('bid');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
   const L=$('lot');L.classList.remove('flash');void L.offsetWidth;L.classList.add('flash');
@@ -212,6 +233,7 @@ function popBid(e,prev){ // efecto visual de la última puja: número que salta,
   if(pr&&d>0){const f=document.createElement('span');f.className='fl';f.textContent='+'+money(d);pr.appendChild(f);setTimeout(()=>f.remove(),950)}
 }
 function lotText(){$('fr').textContent=cur.kind==='ufc'||cur.kind==='futbol'?u('div_'+cur.cls):an(cur.a);
+  if(cur.mys){$('nm').innerHTML=`<span class="v2-qn">${v2T('mysQ')}</span>${mysBand(cur)}`;return} // lote misterioso: ni nombre ni habilidad, solo su banda de poder
   if(cur.kind==='futbol'){$('nm').innerHTML=dnh(cur)+`<small>${cur.e} ${roleT(cur.role)} · ${cur.club}${cur.leg?` ${cur.yr} · <em class="lg">${u('legend')}</em>`:''}</small>`;return}
   $('nm').innerHTML=dnh(cur)+(cur.kind==='anime'&&cur.tr?`<small class="trl">${UNQ.has(cur.tr)?'★':'✦'} <b>${trT(cur.tr,0)}</b> · ${trT(cur.tr,1)}</small>`:'')+(cur.kind==='ufc'?`<small>${cur.e} ${cur.nick?'“'+cur.nick+'” · ':''}${u('sty_'+cur.sty)}</small>`:'')}
 function menuInfo(){if($('ch-foot'))$('ch-foot').textContent=u('nPlayers',FUTP.length)+' · '+BidEngine.FORMS.length+(lang==='es'?' formaciones':' formations');$('ch-anime').textContent=u('nChars',POOLS.anime.length);$('ch-ufc').textContent=u('nFighters',UFC.length)+' · '+u('nDivs',UFC_DIVS.length)}
@@ -304,8 +326,8 @@ const unk=l=>{const m=l.some(n=>n&&!byN.has(n));if(m)mismatch();return m}; // no
    un personaje desconocido y salía el aviso de «versión distinta» a mitad de combate online. */
 const evNames=x=>{const ns=[];JSON.stringify(x,(k,v)=>{if(k==='can')return;if((k==='n'||k==='a'||k==='b')&&typeof v==='string')ns.push(v);return v});return ns};
 function netState(s,ev){if(unk([s.cur,...s.P.flatMap(p=>p.c.map(c=>c.n))]))return; // estado completo del servidor + eventos que lo han provocado
-  G={cat:s.cat,divs:s.cat==='futbol'?FDIVS:[],dv:s.dv,phase:s.phase,cur:s.cur?byN.get(s.cur):null,bid:s.bid,leader:s.leader,left:s.left,free:s.free,fp:!!s.fp,passed:s.passed,skips:s.skips,locked:s.locked,
-     P:s.P.map(p=>({m:p.m,c:p.c.map(c=>({...byN.get(c.n),paid:c.paid,free:c.free}))}))};
+  G={cat:s.cat,divs:s.cat==='futbol'?FDIVS:[],dv:s.dv,phase:s.phase,cur:s.cur?byN.get(s.cur):null,sp:s.sp||'',hint:s.hint||null,bid:s.bid,leader:s.leader,left:s.left,free:s.free,fp:!!s.fp,passed:s.passed,skips:s.skips,locked:s.locked,
+     P:s.P.map(p=>({m:p.m,c:p.c.map(c=>({...byN.get(c.n),paid:c.paid,free:c.free,gold:!!c.gold,mys:!!c.mys}))}))};
   netForms(G,s.form);if(s.phase!=='idle')closeForm(); // la subasta ya ha empezado: fuera la pantalla de formación
   mirror();
   for(const e of ev)onEv(e);
@@ -316,7 +338,7 @@ const out=p=>BidEngine.out(G,p);
 function hint(){$('info').textContent=free<0?t((net||CPU)&&typeof matchMedia==='function'&&matchMedia('(max-width:860px)').matches?'hintBaseM':'hintBase'):fp?t('hintPass',2-free,free+1):gives(free)?t('hintGift',2-free,free+1):t('hintFree',2-free,free+1,skips[free])}
 const gives=p=>BidEngine.gives(G,p); // pasar ahora le regala el lote al rival sin gastar saltos
 /* ---------- PUENTE CON EL MOTOR: cada acción devuelve {ev, wait}; aquí se pintan los eventos y se programan las esperas ---------- */
-function mirror(){cur=G.cur;bid=G.bid;leader=G.leader;left=G.left;locked=G.locked;free=G.free;fp=!!G.fp;P=G.P;skips=G.skips;passed=G.passed}
+function mirror(){cur=mysLive()?mysCard(G.cur?BidEngine.hintOf(G.cur):G.hint):G.cur;bid=G.bid;leader=G.leader;left=G.left;locked=G.locked;free=G.free;fp=!!G.fp;P=G.P;skips=G.skips;passed=G.passed}
 function apply(res){
   mirror();const tk=bt;
   for(const e of res.ev)onEv(e);
@@ -326,21 +348,22 @@ function apply(res){
 }
 function onEv(e){switch(e.t){
   case 'lot':
-    askReset();wantImg([cur],true);
+    askReset();if(!cur.mys)wantImg([cur],true); // el misterioso no tiene foto que buscar: es una carta tapada
     preDeck(); // local y contra la CPU: las fotos de los 3 lotes siguientes, ya descargadas (salen al instante)
-    $('pic').innerHTML=(cur.img?lotImg(cur):`<div class="e">${cur.e}</div>`)+(cur.kind==='futbol'?`<div class="fovr${cur.leg?' leg':''}"><b>${cur.ovr}</b><span>${roleT(cur.role)}</span>${fstHtml(cur)}</div>`:'')+'<div class="stamp" id="stamp"><span id="st"></span></div>';
+    $('pic').innerHTML=(cur.mys?mysPic(cur):cur.img?lotImg(cur):`<div class="e">${cur.e}</div>`)+v2Rib()+(cur.kind==='futbol'?`<div class="fovr${cur.leg?' leg':''}"><b>${cur.ovr}</b><span>${roleT(cur.role)}</span>${fstHtml(cur)}</div>`:'')+'<div class="stamp" id="stamp"><span id="st"></span></div>';
     $('pic').style.setProperty('--h',cur.h);
     $('lot').classList.toggle('ufc',cur.kind==='ufc'||cur.kind==='futbol');
-    lastBid=0;lotText();hint();render();timer();break;
+    lastBid=0;lotText();hint();render();timer();v2Lot();break;
   case 'forced':render();break;
   case 'tick':timer();tickSnd();break;
-  case 'bid':
-    timer();$('i'+e.p).value='';SND.bid(e.p,e.amount);gavel(e.p);
+  case 'bid':{
+    const was=AW.shown;timer();$('i'+e.p).value='';SND.bid(e.p,e.amount);gavel(e.p); // was: los segundos que quedaban antes de la puja («¡Al límite!»)
     if(!e.closing){const prev=lastBid;render();popBid(e,prev)}
-    lastBid=e.amount;break;
+    lastBid=e.amount;v2Bid(e,was);break}
   case 'err':err(e.p,t(e.code,e.arg));break;
   case 'pass':SND.skip(e.p);timer();render();hint();break; // Saltar (tú o el rival)
   case 'sold':{
+    if(e.sp==='mys')v2Reveal(); // lote misterioso: la carta se da la vuelta antes del sello
     SND.sold();render();gavel(e.p,true);const w=e.p,m=$('m'+w),sd=$('P'+(w+1)).firstElementChild;
     stamp(e.rand?t('stampRand',w+1,dnh(cur),e.broke):t('stampSold',w+1,dnh(cur),e.free?t('free'):t('forPrice',e.price)),'win w'+(w+1),sideOf(w));
     if(e.rand)$('bid').textContent=t('random');
@@ -348,9 +371,10 @@ function onEv(e){switch(e.t){
     {const sl=$('s'+w).children[cat==='ufc'?UFC_DIVS.findIndex(d=>d.k===cur.cls):cat==='futbol'?futSlot(w,cur):P[w].c.length-1];if(sl&&!flyTo(sl,cur,900))sl.classList.add('new')}
     preArt(cur,false,cat==='anime'); // ya es de un equipo: su dibujo de cuerpo entero, descargado y listo para el combate
     $('info').textContent=e.rand?t('randInfo',w+1,dn(cur),e.broke):e.gift?t('giftInfo',w+1,dn(cur)):e.free?t('infoFree',w+1,dn(cur),skips[w]<=0):e.maxed?t('maxedInfo',w,dn(cur),e.price,P[w].m):t('infoSold',w+1,dn(cur),e.price,P[w].m);
+    if(e.cb){v2Refund(w,e.cb);$('info').textContent+=' · '+v2T('goldCb')+' +'+money(e.cb)} // lote dorado: le devuelven la mitad
     setTimeout(()=>{m.classList.remove('pop');sd.classList.remove('won')},1600);break}
-  case 'discard':SND.skip();stamp(t('discard'));$('info').textContent='';render();break; // también vienen de pulsar Saltar
-  case 'noBids':SND.skip();stamp(t('noBidsStamp'));$('info').textContent='';render();break;
+  case 'discard':if(e.sp==='mys')v2Reveal();SND.skip();stamp(t('discard'));$('info').textContent=e.sp==='mys'?v2T('noOne',dn(cur)):'';render();break; // también vienen de pulsar Saltar
+  case 'noBids':if(e.sp==='mys')v2Reveal();SND.skip();stamp(t('noBidsStamp'));$('info').textContent=e.sp==='mys'?v2T('noOne',dn(cur)):'';render();break;
   case 'deal':
     stamp(t(e.broke?'brokeStamp':'afkStamp'),'win w0');
     $('info').textContent=t((e.broke?'brokeInfo':'afkInfo')+(cat==='ufc'?'U':''));
@@ -374,13 +398,13 @@ function goHome(ev){
   else toMenu();
   scrollTo(0,0);return false;
 }
-function timer(){$('bar').style.width=Math.max(left,0)/SECS*100+'%';$('barw').classList.toggle('low',left<=3);$('tm').textContent='0:'+pad2(Math.max(left,0))}
+function timer(){$('bar').style.width=Math.max(left,0)/SECS*100+'%';$('barw').classList.toggle('low',left<=3);$('tm').textContent='0:'+pad2(Math.max(left,0));v2Cd();AW.shown=left}
 function futSlot(p,c){return Math.max(0,BidEngine.futLine(P[p].c,(G.form||[])[p]).findIndex(o=>o.c&&o.c.n===c.n))} // el hueco de la formación donde ha encajado
 const POS_S={es:{GK:'POR',DEF:'DEF',MID:'MED',FWD:'DEL'},en:{GK:'GK',DEF:'DEF',MID:'MID',FWD:'FWD'}};
 /* equipo de cada panel: cartas con la foto llenando la carta (ui.css · .pp-sa img), lo que pagó en una esquina y debajo su
    nombre (fútbol: posición y media · UFC: división · anime: su serie). Los huecos libres dicen qué falta. */
 const pips=n=>[0,1].map(i=>`<i class="${i<n?'on':''}"></i>`).join('');
-const tCard=(c,meta,k='')=>`<div class="pp-s full${k}" style="--h:${c.h}"><i class="pp-sa">${imgOf(c.n)?`<img src="${imgOf(c.n)}" alt="${c.n}" decoding="async">`:`<span class="e">${c.e}</span>`}<em>${c.paid?money(c.paid):c.free?t('free'):ppT('rand')}</em></i><b>${dnh(c)}</b><small>${meta}</small></div>`;
+const tCard=(c,meta,k='')=>`<div class="pp-s full${k}${c.gold?' v2g':''}${c.mys?' v2m':''}" style="--h:${c.h}"><i class="pp-sa">${imgOf(c.n)?`<img src="${imgOf(c.n)}" alt="${c.n}" decoding="async">`:`<span class="e">${c.e}</span>`}<em>${c.paid?money(c.paid):c.free?t('free'):ppT('rand')}</em>${c.gold?'<u class="v2-tb" aria-hidden="true">金</u>':c.mys?'<u class="v2-tb" aria-hidden="true">?</u>':''}</i><b>${dnh(c)}</b><small>${meta}</small></div>`;
 const tHole=(lbl,k='',inner='')=>`<div class="pp-s${k}"><i class="pp-sa">${inner}</i><small>${lbl}</small></div>`;
 function teamHtml(p){
   if(cat==='futbol'){const fb=$('fb'+p);if(fb)fb.textContent=(G.form||[])[p]||''; // fútbol: los 11 huecos de su formación, cada carta donde mejor encaja (igual que en el partido)
@@ -395,6 +419,7 @@ function ppStatus(p,r){const ld=leader===p,o=out(p);
   const s=free===p&&!locked?ppT('stFree'):ld?ppT('stLead'):leader>=0&&!locked&&!passed[p]?ppT('stOut',money(bid)):passed[p]&&!(leader>=0)?ppT(o?(P[p].m<1?'stBroke':'stDone'):'stPass'):'';
   return s?`<span class="pp-sx">${s}</span>`:''}
 function render(){
+  v2Cd(); // la cuenta atrás se va en cuanto el lote se cierra
   $('bid').textContent=leader<0?'—':bid?money(bid):t('free');
   $('who').textContent=leader<0?t(free>=0?'freeLot':'noBids'):t('player',leader+1);
   $('who').className='who'+(leader>=0?' w'+(leader+1):'');
@@ -460,6 +485,73 @@ function flyTo(slot,c,delay){const sa=slot&&(slot.querySelector('.pp-sa')||slot)
 const skipLocked=p=>skips[p]<=0&&!gives(p);
 function skip(p){if(net){if(p===net.me)net.send({t:'skip'});return}apply(BidEngine.skip(G,p))}
 function again(){if(window.admAgain&&admAgain())return;if(net){net.send({t:'rematch'});const b=document.querySelector('.res button');if(b){b.disabled=true;b.textContent=u('olAgainWait')}}else start(cat,!!CPU)}
+
+/* ---------- SUBASTA 2.0: lotes especiales, guerra de pujas, cuenta atrás y «¡Al límite!» ----------
+   Todo esto es pintura: las reglas (y el reembolso del lote dorado) las pone el motor, igual en local, contra la CPU y online.
+   · LOTE DORADO (engine.js · gold): marco de pan de oro con su sello 金 y la regla en una banda; al venderse, el reembolso salta en
+     monedas hasta el dinero de quien lo gana. En el equipo, la carta lleva su sello.
+   · LOTE MISTERIOSO (mys): en lugar de la foto, una carta de tinta con un «?» a pincel, la serie y el nivel de poder (la banda de
+     BidEngine.hintOf). Al adjudicarse o descartarse, la carta se da la vuelta y aparece quién era. Online el nombre ni siquiera llega antes.
+   · GUERRA DE PUJAS: a la 3.ª vez que el lote cambia de manos cae la banda roja «¡Guerra de pujas!»; desde ahí el lote se tiñe de rojo
+     (más cuanto más dura: --war), cada puja es un golpe de taiko más agudo, el tablero da un respingo y en los últimos segundos late
+     un corazón debajo del tictac. Sale en las tres categorías.
+   · CUENTA ATRÁS: 3, 2, 1 a pincel sobre la foto. Una puja con 2 segundos o menos en el reloj: «¡Al límite!». */
+const V2_T={en:{gold:'Golden lot',goldD:'Win it and get half your bid back',goldCb:'Golden refund',mys:'Mystery lot',mysD:'nobody knows who it is until it’s sold',mysQ:'Who is it?',
+  pw:'Power',band:['Weak','Mid','Strong','Elite','Broken'],war:'Bidding war!',warS:'Nobody backs down',snipe:'Buzzer beater!',was:'It was…',noOne:'Nobody took it. It was {0}.',
+  fd:'Final duel',fdHud:'Final',fdCom:'Final duel! {a} against {b}: whoever falls loses it all.',kcS:'Fight decided'},
+ es:{gold:'Lote dorado',goldD:'Quien lo gane recupera la mitad de lo que pague',goldCb:'Reembolso dorado',mys:'Lote misterioso',mysD:'nadie sabe quién es hasta que se adjudica',mysQ:'¿Quién será?',
+  pw:'Poder',band:['Débil','Medio','Fuerte','Élite','Roto'],war:'¡Guerra de pujas!',warS:'Nadie se rinde',snipe:'¡Al límite!',was:'Era…',noOne:'Nadie se lo llevó. Era {0}.',
+  fd:'Duelo final',fdHud:'Final',fdCom:'¡Duelo final! {a} contra {b}: quien caiga lo pierde todo.',kcS:'Combate decidido'}};
+const v2T=(k,...a)=>{const d=V2_T[lang]||V2_T.en,v=d[k]??V2_T.en[k]??k;return typeof v==='string'?v.replace(/\{(\d+)\}/g,(m,i)=>a[i]??m):v};
+const BAND_R=['< 400','400–599','600–799','800–899','900+'];
+// el lote misterioso, tapado: lo que se sabe de él (serie y banda de poder) y nada más. done/loc: que nadie busque su foto
+const mysCard=h=>({n:'?',a:(h&&h.a)||'',kind:'anime',h:268,e:'?',b:h&&h.b!=null?h.b:2,mys:1,done:true,loc:1});
+const mysLive=()=>!!G&&G.sp==='mys'&&(G.phase==='bidding'||G.phase==='forced');
+// «?» a pincel: un trazo grueso con el borde comido por la tinta (la misma turbulencia que el sello de «adjudicado») y su punto
+const MYS_Q='<svg class="v2-qm" viewBox="0 0 100 150" aria-hidden="true" focusable="false"><defs><filter id="v2Ink" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></defs>'+
+  '<g filter="url(#v2Ink)"><path d="M24 46C22 20 46 10 60 13C80 17 84 40 72 54C62 65 50 68 50 88V96" fill="none" stroke="currentColor" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="128" r="11" fill="currentColor"/></g></svg>';
+const mysPic=c=>`<div class="v2-mys b${c.b}"><i class="v2-mys-k" aria-hidden="true">謎</i>${MYS_Q}</div>`;
+const mysBand=c=>`<small class="trl v2-bandl b${c.b}">${v2T('pw')} · <b>${v2T('band')[c.b]||''}</b> · ${BAND_R[c.b]||''}</small>`; // lo único que se sabe de su fuerza
+// lo que va encima de la foto: las líneas de tensión de la guerra de pujas (ocultas hasta que empieza) y, si el lote es especial,
+// su banda (dorado: con el brillo de pan de oro que la cruza; misterioso: con su sello 謎)
+const v2Rib=()=>'<i class="v2-warfx" aria-hidden="true"></i>'+(G&&G.sp==='gold'?`<i class="v2-foil" aria-hidden="true"></i><div class="v2-rib gold"><i class="v2-kan" aria-hidden="true">金</i><span><b>${v2T('gold')}</b><small>${v2T('goldD')}</small></span></div>`:
+  G&&G.sp==='mys'&&cur&&cur.mys?`<div class="v2-rib mys"><i class="v2-kan" aria-hidden="true">謎</i><span><b>${v2T('mys')}</b><small>${v2T('mysD')}</small></span></div>`:'');
+const re2=(el,c)=>{if(!el||!el.classList)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
+const AW={n:0,last:-1,on:0,shown:SECS}; // guerra de pujas del lote actual: cambios de mano, último en pujar, ¿en guerra?, segundos que se veían
+function v2Lot(){ // sale un lote: se olvida la guerra del anterior y se presenta el nuevo (dorado y misterioso, con su sonido)
+  AW.n=0;AW.last=-1;AW.on=0;const L=$('lot'),sp=(G&&G.sp)||'';
+  L.classList.remove('war','gold','mys','rev');L.style.setProperty('--war','0');document.body.classList.remove('v2war');
+  if(sp==='gold'||sp==='mys')L.classList.add(sp);
+  re2(L,'v2in');v2Cd();
+  if(sp==='gold')SND.gold();else if(sp==='mys'){SND.mys();if(G.cur&&!G.cur.img)wantImg([G.cur])} // su foto se busca igual, sin enseñarla (local; online llega al cerrarse)
+}
+function v2Slam(k,title,sub){ // banda que cae sobre la foto del lote (guerra de pujas, al límite) y se va sola
+  const L=$('pic');if(!L||!L.insertAdjacentHTML)return;if(L.querySelectorAll)L.querySelectorAll('.v2-slam.'+k).forEach(x=>x.remove());
+  L.insertAdjacentHTML('beforeend',`<div class="v2-slam ${k}" aria-hidden="true"><b>${title}</b>${sub?`<small>${sub}</small>`:''}</div>`);
+  const el=L.lastElementChild;setTimeout(()=>{if(el&&el.remove&&el.classList&&el.classList.contains('v2-slam'))el.remove()},1700)}
+function v2Bid(e,was){ // una puja: ¿cambia de manos? (guerra) · ¿con el reloj casi a cero? (al límite)
+  if(AW.last>=0&&e.p!==AW.last)AW.n++;AW.last=e.p;
+  if(AW.n>=3&&!e.closing){const L=$('lot'),first=!AW.on,lv=Math.min(6,AW.n-2);AW.on=1;
+    L.classList.add('war');L.style.setProperty('--war',String(lv));document.body.classList.add('v2war');
+    if(first){v2Slam('war',v2T('war'),v2T('warS'));SND.war()}else SND.warBid(lv,e.p);
+    if(!RMQ())re2(document.querySelector('#game .mid'),'v2shk')} // .mid y no .board: el tablero lleva dentro la barra fija del móvil
+  if(was>0&&was<=2){v2Slam('snipe',v2T('snipe'));SND.snipe(e.p)}
+}
+function v2Cd(){ // cuenta atrás a pincel en los 3 últimos segundos, sobre la foto (fuera de la puja, nada). Cada lote rehace la foto y con ella el número
+  const L=$('pic');if(!L)return;let el=document.getElementById('v2cd');
+  if(!el){if(!L.insertAdjacentHTML)return;L.insertAdjacentHTML('beforeend','<b class="v2-cd" id="v2cd" aria-hidden="true"></b>');el=document.getElementById('v2cd');if(!el)return}
+  const n=G&&G.phase==='bidding'&&!locked&&left>0&&left<=3?left:0,k=String(n);
+  if(el.dataset&&el.dataset.n===k)return;if(el.dataset)el.dataset.n=k;
+  el.textContent=n?String(n):'';el.className='v2-cd'+(n?' n'+n+(AW.on?' war':''):'');if(n)re2(el,'go')}
+function v2Reveal(){ // lote misterioso adjudicado o descartado: la carta se da la vuelta y aparece quién era
+  const c=cur,pic=$('pic');if(!c||c.mys||!pic)return;if(!c.img)wantImg([c],true); // sin foto aún: la emoji y, en cuanto llegue, la foto
+  pic.innerHTML=(c.img?lotImg(c):`<div class="e">${c.e}</div>`)+'<i class="v2-flip" aria-hidden="true"></i><div class="stamp" id="stamp"><span id="st"></span></div>';
+  pic.style.setProperty('--h',c.h);lotText();const nm=$('nm');if(nm&&nm.insertAdjacentHTML)nm.insertAdjacentHTML('afterbegin',`<small class="v2-was">${v2T('was')}</small>`);
+  const L=$('lot');L.classList.remove('mys');re2(L,'rev');SND.reveal()}
+function v2Refund(w,cb){ // lote dorado vendido: las monedas del reembolso saltan hasta el dinero de quien lo ha ganado
+  SND.refund(w);const m=$('m'+w),box=m&&m.parentNode;if(!box||!box.insertAdjacentHTML)return;
+  box.insertAdjacentHTML('beforeend',`<span class="v2-cb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b>+${money(cb)}</b></span>`);
+  const el=box.lastElementChild;setTimeout(()=>{if(el&&el.remove&&el.classList&&el.classList.contains('v2-cb'))el.remove()},2200)}
 
 /* ---------- ORDEN DE COMBATE (anime): antes de pelear cada jugador decide quién sale primero ----------
    Local: los dos ordenan en la misma pantalla. Online: solo ves tu equipo; el del rival sale sin orden hasta el combate. */
@@ -1397,8 +1489,12 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
   const entry=(p,c)=>tmp(`<div class="ab-entry e${sideOf(p)}" style="--c:var(--p${p+1});--on:var(--on${p+1})"><i class="en-bd"></i>${artTag(c,p,'en-art')}<span class="en-t"><small>${t('player',p+1)} · ${abT('enIn')}</small><b>${dnh(c)}</b></span></div>`,1500);
   // presentación del duelo: pantalla partida en diagonal; en cada mitad el luchador sobre su color y su trama, con nombre, serie y poder
   const vsHalf=(c,p)=>`<div class="vs-h h${sideOf(p)}" style="--c:var(--p${p+1});--on:var(--on${p+1})">${artTag(c,p,'vs-art')}<span class="vs-id"><span class="vs-pw">${abT('pw')}<b>${c.pw}</b></span><small>${t('player',p+1)} · ${an(c.a)}</small><b>${dnh(c)}</b>${c.tr?`<em style="--sc:${UNQ.has(c.tr)&&SIGC[c.tr]||'#f3ecdc'}">${UNQ.has(c.tr)?'★':'✦'} ${trT(c.tr,0)}</em>`:''}</span></div>`;
-  const vsCard=(A,B,n)=>`<div class="ab-vs">${vsHalf(A,0)}${vsHalf(B,1)}<i class="vs-cut"></i><small class="vs-n">${abT('duel')} ${n}</small><b class="vs-x"><span>${t('vs')}</span></b><b class="vs-go">${abT('go')}</b></div>`;
+  const vsCard=(A,B,n,fd)=>`<div class="ab-vs${fd?' fd':''}">${vsHalf(A,0)}${vsHalf(B,1)}<i class="vs-cut"></i>${fd?'<i class="vs-fd" aria-hidden="true">最終決戦</i>':''}<small class="vs-n">${fd?v2T('fd'):abT('duel')+' '+n}</small><b class="vs-x"><span>${t('vs')}</span></b><b class="vs-go">${abT('go')}</b></div>`;
   const koCard=txt=>tmp(`<div class="ab-ko"><i></i><b>${txt}</b></div>`,1300); // K.O.: banda de tinta que cruza la pantalla
+  // BidVerse 2.0 · el K.O. que decide el combate: fotograma en negativo, cámara lenta, banda de tinta desde el lado del ganador y 決着 («se acabó»)
+  const alive=p=>team[p].filter((_,k)=>!ko[p][k]).length;
+  const kcCard=p=>{const w=1-p;imp();flash('#f3ecdc');shake();V.slow(.22,1500);if(ABS<=2)SND.finish();
+    tmp(`<div class="v2-kc k${sideOf(w)}" style="--c:var(--p${w+1})"><i class="kc-fl"></i><i class="kc-ln"></i><i class="kc-bd"></i><span class="kc-row"><b class="kc-k">決着</b><span class="kc-t"><small>${v2T('kcS')}</small><b>K.O.</b></span></span></div>`,2400)};
   // victoria: banda del color del ganador, su luchador estrella rompiendo el marco, la palabra letra a letra y el sello rojo «勝» (empate: «引分»)
   const winCard=e=>{const w=e.w,tie=w<0,c=tie?null:(e.mvp&&e.mvp.p===w&&C(e.mvp.n))||(e.sv&&e.sv[0]&&C(e.sv[0].n))||cur[w];
     const wd=[...abT(tie?'draw':'victory').replace(/[¡!]/g,'')].map((ch,i)=>`<span style="--i:${i}">${ch===' '?'&nbsp;':ch}</span>`).join('');
@@ -1766,18 +1862,22 @@ async function run(tk,script,on){ // script = guion completo · on = combate onl
     }else if(e.t==='duel'){
       const A=C(e.a),B=C(e.b);$('abdn').textContent=++dno;
       STAGE_FX.forEach(c=>stg(c,false));[0,1].forEach(p=>{mark(p,'win',false);if(cur[p])$('abtr'+p).innerHTML=trBadge(cur[p])});
-      tmp(vsCard(A,B,dno),1750);sfx('vs');
-      const gp=A.pw-B.pw;if(Math.abs(gp)>=250){const s=gp>0?[A,B]:[B,A];com(abF(comT('gap')[dno%2],{a:dnh(s[0]),b:dnh(s[1])}))}else if(Math.abs(gp)<=40)com(comT('even'));
+      const fd=alive(0)===1&&alive(1)===1&&(team[0].length>1||team[1].length>1); // duelo final: los dos van con su último luchador
+      tmp(vsCard(A,B,dno,fd),fd?2300:1750);if(!fd)sfx('vs');else if(ABS<=2)SND.finalDuel();
+      if(fd){stg('v2fd');const hc=document.querySelector('#ab .ab-c small');if(hc)hc.textContent=v2T('fdHud');com(abF(v2T('fdCom'),{a:dnh(A),b:dnh(B)}))}
+      else{const gp=A.pw-B.pw;if(Math.abs(gp)>=250){const s=gp>0?[A,B]:[B,A];com(abF(comT('gap')[dno%2],{a:dnh(s[0]),b:dnh(s[1])}))}else if(Math.abs(gp)<=40)com(comT('even'))}
       combo={a:-1,n:0};behind=[0,0];
-      await say(`<b>${dnh(A)}</b> ${t('vs')} <b>${dnh(B)}</b>`,1650);
+      await say(`<b>${dnh(A)}</b> ${t('vs')} <b>${dnh(B)}</b>`,fd?2150:1650);
       await playHits(e.hits||[]);
     }else if(e.t==='hits'){cmClose();await reveal(e);await playHits(e.hits||[])} // un intercambio: las dos jugadas, boca arriba, y lo que pasa
     else if(e.t==='need'){ // toca elegir
       if(LB){const acts=await pickLocal(e);SRC.push(BidEngine.bStep(LB,acts))}
       else if(on&&!SRC.q.length){net.send({t:'seen',x:e.x});cmOpen(e)} // online: si ya hay más eventos, el servidor ha seguido sin esperar a este cliente
     }else if(e.t==='down'){
-      ko[e.p][e.k]=true;lastL=C(e.n);lastDown=dn(lastL);koCard('K.O.');sfx('ko');shake();STAGE_FX.filter(c=>c!=='ecl').forEach(c=>stg(c,false));
-      await say(t('down',dnh(lastL)),250);if(V.dissolve(e.p))$('abf'+e.p).classList.add('dust');$('abf'+e.p).classList.add('ko');$('abfc'+e.p).classList.add('ko');roster(e.p);await z(1300);
+      ko[e.p][e.k]=true;lastL=C(e.n);lastDown=dn(lastL);
+      const nx=SRC.q[0],kc=alive(e.p)===0&&alive(1-e.p)>0&&!(nx&&(nx.t==='down'||nx.t==='dko')); // el que decide el combate (no en un doble K.O.)
+      if(kc)kcCard(e.p);else{koCard('K.O.');sfx('ko');shake()}STAGE_FX.filter(c=>c!=='ecl').forEach(c=>stg(c,false));stg('v2fd',false);
+      await say(t('down',dnh(lastL)),250);if(V.dissolve(e.p))$('abf'+e.p).classList.add('dust');$('abf'+e.p).classList.add('ko');$('abfc'+e.p).classList.add('ko');roster(e.p);await z(kc?2000:1300);
       clearCard(e.p);
     }else if(e.t==='dko'){
       koCard(abT('dko'));sfx('ko');shake();dkoLog(e);
